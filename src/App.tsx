@@ -1,6 +1,6 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ArrowLeft, Backpack, CheckCircle, Coins, DoorOpen, Gem, Heart, HelpCircle, Shield, Shirt, Skull, Sparkles, Sword, Swords, Timer, Trophy, UserRound, Mountain, Crown, Package } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Backpack, CheckCircle, Coins, DoorOpen, Gem, Heart, HelpCircle, LoaderCircle, Shield, Shirt, Skull, Sparkles, Sword, Swords, Timer, Trophy, UserRound, Mountain, Crown, Package } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { EQUIPMENT } from './data/equipment';
 import { MONSTERS } from './data/monsters';
@@ -45,6 +45,7 @@ function App() {
   const { status, player, enemy, events, tick, setPaused } = useCombatStore();
   const expeditionState = useExpeditionStore();
   const { expedition } = expeditionState;
+  useEffect(() => { void expeditionState.hydrate().catch(() => undefined); }, [expeditionState.hydrate]);
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const currentRoom = expedition?.rooms[expedition.currentRoomIndex];
   const currentMonster = currentRoom ? getRoomMonster(currentRoom, MONSTERS) : undefined;
@@ -108,8 +109,10 @@ function App() {
   const active = status !== 'idle';
   const playerState = active ? player : { id: 'player', stats: playerStats, currentHp: playerStats.maxHp, attackProgressMs: 0 };
   const enemyState = active ? enemy : currentMonster ? { id: currentMonster.id, stats: currentMonster.stats, currentHp: currentMonster.stats.maxHp, attackProgressMs: 0 } : enemy;
+  if (!expeditionState.hydrated && expeditionState.saveError) return <div className="save-gate"><h1>Dungeonrise</h1><AlertCircle /><p>Unable to load your save</p><p>{expeditionState.saveError}</p><button className="combat-button" onClick={() => { useExpeditionStore.setState({ saveError: null }); void expeditionState.hydrate().catch(() => undefined); }}>Retry loading</button></div>;
+  if (!expeditionState.hydrated) return <div className="save-gate"><h1>Dungeonrise</h1><LoaderCircle className="loading-icon" size={32} /><p>Loading your adventure...</p></div>;
   return <div className="app-frame">
-    <header className="topbar"><div className="brand"><Swords size={28} /><h1>Dungeonrise</h1></div><div className="resource-indicators"><div className="resource-indicator gold"><Coins size={20} /><strong>{expeditionState.gold}</strong><span>Gold</span></div><div className="resource-indicator experience"><Sparkles size={20} /><strong>{expeditionState.totalXp}</strong><span>XP</span></div></div></header>
+    <header className="topbar"><div className="brand"><Swords size={28} /><h1>Dungeonrise</h1></div><div className="resource-indicators">{expeditionState.saveStatus === 'saving' && <div className="save-indicator saving"><LoaderCircle /><span>Saving...</span></div>}{expeditionState.saveStatus === 'success' && <div className="save-indicator success"><CheckCircle /><span>Game saved</span></div>}{expeditionState.saveStatus === 'error' && <div className="save-indicator error" title={expeditionState.saveError ?? ''}><AlertCircle /><span>Save failed</span></div>}<div className="resource-indicator gold"><Coins size={20} /><strong>{expeditionState.gold}</strong><span>Gold</span></div><div className="resource-indicator experience"><Sparkles size={20} /><strong>{expeditionState.totalXp}</strong><span>XP</span></div></div></header>
     {!expedition || expedition.phase === 'result' ? <main className="town-view">{inventoryOpen ? <InventoryScreen inventory={expeditionState.inventory} onBack={() => setInventoryOpen(false)} /> : <>{expedition?.phase === 'result' && <section className="expedition-summary"><h2>{expedition.result === 'completed' ? 'Expedition Completed' : expedition.result === 'failed' ? 'Expedition Failed' : 'Expedition Ended'}</h2><p>Rooms cleared: {expedition.completedRooms} · Monsters defeated: {expedition.defeatedMonsters}</p><p>Gold secured: {expedition.securedGold} · Gold lost: {expedition.lostGold} · XP earned: {expedition.earnedXp}</p><p>Active duration: {(expedition.activeElapsedMs / 1000).toFixed(1)}s</p><LootList title={expedition.result === 'failed' ? 'Loot Lost' : 'Loot Secured'} items={expedition.result === 'failed' ? expeditionState.lastLostLoot : expeditionState.lastLoot} /><p>Total loot value: {expeditionState.lootValue} Gold</p><button className="combat-button" onClick={() => useExpeditionStore.setState({ expedition: null })}>Return to Town</button></section>}<button className="secondary-button inventory-toggle" onClick={() => setInventoryOpen(true)}><Package size={18} />Inventory</button><section className="dungeon-tile"><Mountain size={38} /><div><h2>{DUNGEONS[0].name}</h2><p>{DUNGEONS[0].roomCount} rooms · {expeditionState.completedDungeonIds.includes(DUNGEONS[0].id) ? 'Completed' : 'Not completed'}</p></div><button className="combat-button" onClick={() => { resolvedCombatId.current = null; expeditionState.startExpedition(); }}>Start Expedition</button></section></>}</main> : <>
     <DungeonProgress expedition={expedition} />
     {expedition.phase === 'decision' && <RoomIntermission expedition={expedition} onContinue={() => { resolvedCombatId.current = null; expeditionState.continueExpedition(); }} onReturn={() => expeditionState.returnToTown()} />}

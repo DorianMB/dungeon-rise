@@ -12,16 +12,28 @@ import { LOOT_ITEMS, LOOT_TABLES } from '../data/loot';
 import type { Inventory } from '../game/models/item';
 import { addItems, inventoryValue } from '../game/systems/inventory/inventory';
 import { rollLoot } from '../game/systems/loot/loot';
+import { loadGame, saveGame } from '../services/save/saveService';
 
 interface ExpeditionStore {
   totalXp: number;
   gold: number;
   completedDungeonIds: string[];
+  ownedEquipment: typeof PLAYER.initialState.ownedEquipment;
+  equippedWeaponId: string;
+  equippedArmorId: string;
+  level: number;
+  availableTalentPoints: number;
+  unlockedTalents: string[];
   expedition: ExpeditionState | null;
   inventory: Inventory;
   lastLoot: Inventory;
   lastLostLoot: Inventory;
   lootValue: number;
+  hydrated: boolean;
+  saveStatus: 'idle' | 'saving' | 'success' | 'error';
+  saveError: string | null;
+  hydrate: () => Promise<void>;
+  persist: () => Promise<void>;
   startExpedition: (random?: () => number) => void;
   resolveCombat: (result: 'victory' | 'defeat', currentHp: number, elapsedMs: number) => void;
   continueExpedition: () => void;
@@ -31,10 +43,12 @@ interface ExpeditionStore {
 }
 
 const baseStats = calculatePlayerStats(PLAYER.baseStats, PLAYER.initialState, EQUIPMENT);
+let hydrationPromise: Promise<void> | null = null;
 const initialRoomState = (rooms: RoomDefinition[], currentHp: number, elapsedMs: number): ExpeditionState => ({ dungeonId: DUNGEONS[0].id, rooms, currentRoomIndex: 0, completedRooms: 0, defeatedMonsters: 0, temporaryGold: 0, earnedXp: 0, startedAt: Date.now(), activeElapsedMs: elapsedMs, currentHp, phase: 'room', securedGold: 0, lostGold: 0, loot: [], currentRoomLoot: [] });
 
 export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
-  totalXp: PLAYER.initialState.totalXp, gold: PLAYER.initialState.gold, completedDungeonIds: [...PLAYER.initialState.completedDungeonIds], expedition: null, inventory: [], lastLoot: [], lastLostLoot: [], lootValue: 0,
+  totalXp: PLAYER.initialState.totalXp, gold: PLAYER.initialState.gold, completedDungeonIds: [...PLAYER.initialState.completedDungeonIds], ownedEquipment: PLAYER.initialState.ownedEquipment, equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, level: PLAYER.initialState.level, availableTalentPoints: PLAYER.initialState.availableTalentPoints, unlockedTalents: PLAYER.initialState.unlockedTalents, expedition: null, inventory: [], lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: false, saveStatus: 'idle', saveError: null,
+  hydrate: () => { if (hydrationPromise) return hydrationPromise; hydrationPromise = (async () => { try { const save = await loadGame(); if (save) set({ gold: save.gold, totalXp: save.totalXp, inventory: save.inventory, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level: save.level, availableTalentPoints: save.availableTalentPoints, unlockedTalents: save.unlockedTalents }); set({ hydrated: true }); } catch (error) { hydrationPromise = null; set({ saveStatus: 'error', saveError: error instanceof Error ? error.message : 'Unable to load save.' }); throw error; } })(); return hydrationPromise; },
   startExpedition: (random) => {
     if (get().expedition?.phase === 'room' || get().expedition?.phase === 'decision') return;
     const rooms = generateRooms(DUNGEONS[0], random);
@@ -57,8 +71,8 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     const drops = result === 'victory' && target ? rollLoot(LOOT_TABLES[target.id]) : [];
     const expeditionLoot = addItems(expedition.loot, drops);
     const updated = { ...expedition, loot: expeditionLoot, currentRoomLoot: drops, currentHp, activeElapsedMs: expedition.activeElapsedMs + elapsedMs, completedRooms: result === 'victory' ? expedition.completedRooms + 1 : expedition.completedRooms, defeatedMonsters: result === 'victory' && target ? expedition.defeatedMonsters + 1 : expedition.defeatedMonsters, temporaryGold: expedition.temporaryGold + tempGold, earnedXp: expedition.earnedXp + earnedXp };
-    if (result === 'defeat') set({ expedition: { ...updated, phase: 'result', result: 'failed', lostGold: updated.temporaryGold, temporaryGold: 0 }, lastLostLoot: expeditionLoot, lootValue: inventoryValue(expeditionLoot, LOOT_ITEMS), totalXp: state.totalXp + earnedXp });
-    else if (room.type === 'boss') set({ expedition: { ...updated, phase: 'result', result: 'completed', securedGold: updated.temporaryGold, temporaryGold: 0 }, inventory: addItems(state.inventory, expeditionLoot), lastLoot: expeditionLoot, lootValue: inventoryValue(expeditionLoot, LOOT_ITEMS), totalXp: state.totalXp + earnedXp, gold: state.gold + updated.temporaryGold, completedDungeonIds: [...new Set([...state.completedDungeonIds, expedition.dungeonId])] });
+    if (result === 'defeat') { set({ expedition: { ...updated, phase: 'result', result: 'failed', lostGold: updated.temporaryGold, temporaryGold: 0 }, lastLostLoot: expeditionLoot, lootValue: inventoryValue(expeditionLoot, LOOT_ITEMS), totalXp: state.totalXp + earnedXp }); void get().persist(); }
+    else if (room.type === 'boss') { set({ expedition: { ...updated, phase: 'result', result: 'completed', securedGold: updated.temporaryGold, temporaryGold: 0 }, inventory: addItems(state.inventory, expeditionLoot), lastLoot: expeditionLoot, lootValue: inventoryValue(expeditionLoot, LOOT_ITEMS), totalXp: state.totalXp + earnedXp, gold: state.gold + updated.temporaryGold, completedDungeonIds: [...new Set([...state.completedDungeonIds, expedition.dungeonId])] }); void get().persist(); }
     else set({ expedition: { ...updated, phase: 'decision' }, totalXp: state.totalXp + earnedXp });
     useCombatStore.getState().reset();
   },
@@ -90,5 +104,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     const securedGold = expedition.temporaryGold;
     set({ gold: state.gold + securedGold, inventory: addItems(state.inventory, expedition.loot), lastLoot: expedition.loot, lootValue: inventoryValue(expedition.loot, LOOT_ITEMS), expedition: { ...expedition, phase: 'result', result: 'ended', securedGold, temporaryGold: 0, currentHp: baseStats.maxHp } });
     useCombatStore.getState().reset();
+    void get().persist();
   },
+  persist: async () => { const state = get(); set({ saveStatus: 'saving', saveError: null }); try { await saveGame({ gold: state.gold, totalXp: state.totalXp, inventory: state.inventory, ownedEquipment: state.ownedEquipment, equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId, completedDungeonIds: state.completedDungeonIds, level: state.level, availableTalentPoints: state.availableTalentPoints, unlockedTalents: state.unlockedTalents }); set({ saveStatus: 'success' }); window.setTimeout(() => { if (get().saveStatus === 'success') set({ saveStatus: 'idle' }); }, 3000); } catch (error) { set({ saveStatus: 'error', saveError: error instanceof Error ? error.message : 'Unable to save game.' }); } },
 }));
