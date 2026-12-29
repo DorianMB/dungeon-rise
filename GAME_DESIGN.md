@@ -402,39 +402,46 @@ Les bonus des trois branches peuvent se cumuler. Aucun choix n'interdit une autr
 ## 10. Sauvegardes
 
 ### 10.1. Contenu
-Sauvegarder le joueur, le solde et l'inventaire sécurisés, ses équipements, l'XP, les talents et les donjons terminés. Si une expédition est active, enregistrer également un marqueur d'expédition active et les données de son bilan (salles achevées, XP acquise, PO et loot temporaires, durée active). L'état de combat n'a pas à être restauré après rechargement. Conserver le bilan si son traitement est en attente. Ne pas sauvegarder les catalogues statiques ou les animations éphémères.
 
-Inclure une version de schéma et une date de sauvegarde. Les récompenses et transferts doivent être enregistrés comme partie d'une même transition d'état, de façon à éviter leur réattribution à la reprise.
+La sauvegarde contient la progression permanente du joueur : or sécurisé, XP cumulée, niveau dérivé, talents acquis, équipements et inventaires sécurisés, consommables et donjons terminés. Elle contient également un marqueur d'expédition active réduit : identifiant unique, donjon, salles terminées, or temporaire, butin temporaire, XP déjà acquise et durée active. Les jauges d'attaque, effets visuels et états internes du combat ne sont jamais restaurés.
+
+Les récompenses et transferts sont finalisés dans une seule écriture logique : le marqueur d'expédition est retiré dans la même sauvegarde que le transfert ou la perte des ressources temporaires. La version de schéma et la date d'écriture sont conservées dans la sauvegarde.
 
 ### 10.2. Stockage et chiffrement
-Utiliser localStorage et Web Crypto API (AES-256-GCM). Sérialiser l'état en JSON, chiffrer avant stockage, puis encoder le ciphertext et le vecteur d'initialisation en format compatible avec localStorage. Utiliser un IV aléatoire de 12 octets différent à chaque chiffrement sous la même clé.
 
-Enveloppe indicative : version du format, IV et ciphertext authentifié. La clé doit être stable et accessible à l'application pour permettre chargement et export/import compatibles entre installations. Convention provisoire front-end : clé propre au format de sauvegarde, intégrée au client (ne pas la présenter comme un secret).
+Utiliser localStorage et Web Crypto API avec AES-256-GCM. Sérialiser l'état en JSON, chiffrer avant stockage, puis encoder le ciphertext et le vecteur d'initialisation dans une enveloppe JSON. Utiliser un IV aléatoire de 12 octets différent à chaque chiffrement sous la même clé.
+
+L'enveloppe contient la version du schéma, l'IV et le ciphertext authentifié. La clé de chiffrement existante reste stable afin de conserver la compatibilité des sauvegardes exportées. Aucune sauvegarde de secours n'est créée.
 
 Le chiffrement dissuade les modifications naïves et détecte l'altération du ciphertext. Il ne peut pas empêcher véritablement la triche : toute la logique s'exécute sur la machine du joueur. Aucun classement compétitif ou enjeu multijoueur ne doit reposer sur cette protection.
 
 ### 10.3. Sauvegarde automatique
-Sauvegarder environ toutes les dix secondes lorsque le jeu est actif, et après les changements importants : démarrage/fin d'expédition, résolution de salle, achat, vente, équipement, consommation, acquisition de talent et progression. Enregistrer le marqueur d'expédition active avant de lancer sa première rencontre ; attendre que l'écriture soit réussie pour commencer. Enregistrer les XP attribuées, les consommables utilisés et les récompenses temporaires à chaque transition importante. Lors d'une sortie, victoire ou défaite, finaliser l'expédition et retirer son marqueur dans la même sauvegarde que le transfert ou la perte du sac. Une expédition marquée active au démarrage sera abandonnée, et non reprise.
 
-Les écritures asynchrones sont sérialisées ou versionnées pour qu'un ancien état chiffré ne remplace jamais un état plus récent. La fermeture brutale de l'onglet ne garantit pas la persistance de la dernière action ; éviter d'en faire dépendre la logique de récompense.
+Sauvegarder avant le démarrage effectif d'une expédition et attendre la réussite de l'écriture du marqueur avant de lancer le premier combat. Pendant une expédition, actualiser la sauvegarde après chaque monstre vaincu, salle de trésor terminée et potion consommée. Les XP acquises restent permanentes, tandis que l'or et le butin de l'expédition restent marqués comme temporaires.
+
+Sauvegarder également après les achats, ventes, changements d'équipement, acquisitions de talents, retraites, défaites et victoires contre le boss. La retraite, la défaite et la victoire contre le boss finalisent le résultat et retirent le marqueur actif dans la même sauvegarde que le transfert ou la perte des ressources temporaires.
+
+Sérialiser les écritures asynchrones, y compris le chiffrement, afin qu'une opération plus ancienne ne puisse pas remplacer un état plus récent. La fermeture brutale de l'onglet ne garantit pas la persistance d'une action dont l'écriture n'a pas terminé.
 
 ### 10.4. Chargement, validation et migration
-Au lancement : charger, déchiffrer, parser et valider le schéma avec Zod avant d'initialiser le store. Vérifier également les invariants métier (quantités, IDs connus ou migrés, prérequis, plages de PV). L'interface de jeu attend la fin du chargement et du traitement d'un éventuel abandon.
 
-Si la sauvegarde valide contient une expédition active, appliquer une seule fois les conséquences d'un abandon (perte du sac temporaire, conservation des ressources permanentes déjà sauvegardées, retour en ville avec PV maximum), afficher son bilan lorsque les données sont disponibles, puis sauvegarder l'état finalisé avant de permettre une nouvelle expédition. Cette règle s'applique également aux sauvegardes importées ou récupérées contenant une expédition active.
+Au lancement ou lors de l'import : lire l'enveloppe, déchiffrer son contenu, identifier la version, appliquer les migrations compatibles, puis valider le schéma avec Zod avant de restaurer le joueur. Les sauvegardes v1 sont migrées vers le schéma courant en conservant les données disponibles et en initialisant les champs ajoutés avec des valeurs vides appropriées. Les versions inconnues ou incompatibles sont refusées sans modifier ni supprimer la sauvegarde.
 
-Si aucune sauvegarde n'existe, créer une nouvelle partie. Prévoir un numéro de version et un mécanisme de migration explicite des formats compatibles. Ne pas écraser automatiquement une sauvegarde non reconnue ou invalide.
+Si une sauvegarde contient un marqueur d'expédition active, l'expédition est considérée comme abandonnée. Perdre son or et son butin temporaires, conserver l'XP déjà enregistrée, les consommables restants, les équipements et toute progression sécurisée, puis retourner en ville avec les PV maximum. Ne jamais reprendre le combat ni attribuer une deuxième fois les XP. Retirer le marqueur et enregistrer immédiatement l'état finalisé avant de permettre une nouvelle expédition. Afficher « Expedition Abandoned » avec une explication.
 
-### 10.5. Récupération et import/export
-Conserver la dernière sauvegarde valide précédente dans une clé de secours distincte. En cas d'échec du chargement principal, proposer la récupération de la sauvegarde de secours lorsqu'elle est valide. Sinon afficher un message et proposer une réinitialisation confirmée.
+Une sauvegarde absente démarre une nouvelle partie. Un onglet ou une fenêtre masqués ne provoquent pas d'abandon ; seul le chargement d'une page trouve et traite un marqueur actif.
 
-Permettre d'exporter une sauvegarde chiffrée et de l'importer sur un autre navigateur compatible. L'import vérifie le format et demande confirmation avant de remplacer la progression existante ; une sauvegarde de secours doit être conservée si possible. La réinitialisation totale demande également une confirmation explicite.
+### 10.5. Export, import et réinitialisation
+
+Depuis Settings, l'export attend la sauvegarde réussie de la progression actuelle, puis télécharge l'enveloppe chiffrée existante avec sa version. Le contenu lisible du joueur n'est jamais exporté.
+
+L'import lit et valide entièrement le fichier, le déchiffre, applique ses migrations et vérifie son schéma avant de demander confirmation. L'annulation ne modifie rien. Après confirmation, remplacer la progression et les données de sauvegarde. Si le fichier contenait une expédition active, appliquer les règles d'abandon, conserver uniquement sa progression permanente déjà sauvegardée, retirer son marqueur et retourner en ville.
+
+La réinitialisation demande une confirmation explicite, attend les écritures déjà lancées, puis supprime uniquement la clé localStorage `dungeonrise-save`. Réinitialiser les stores joueur, expédition et combat aux valeurs de départ, puis retourner en ville. Ne jamais appeler `localStorage.clear()`.
 
 ### 10.6. Limites
-Les sauvegardes appartiennent au navigateur et à l'origine web. Elles peuvent disparaître si les données du navigateur sont supprimées. L'export est prévu pour les conserver. Aucun calcul de progression hors ligne et aucun système antifraude serveur en V1.
 
----
-
+Les sauvegardes appartiennent au navigateur et à l'origine web. Elles peuvent disparaître si les données du navigateur sont supprimées ; l'export chiffré permet de les conserver ou de les déplacer. Aucune sauvegarde de secours automatique, aucune progression hors ligne et aucun système antifraude serveur ne sont prévus en V1.
 ## 11. Interface utilisateur
 
 ### 11.1. Direction artistique

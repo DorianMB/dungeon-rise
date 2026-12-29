@@ -6,7 +6,9 @@ export interface RoomDefinition { index: number; type: RoomType; monsterId?: str
 export interface EncounterOption { type: RoomType; monsterId?: string; chance: number; }
 export interface DungeonDefinition { id: string; name: string; roomCount: number; roomEncounters: EncounterOption[][]; }
 export type ExpeditionResult = 'completed' | 'ended' | 'failed';
+export interface ActiveExpeditionSave { id: string; dungeonId: string; completedRooms: number; temporaryGold: number; loot: Inventory; earnedXp: number; activeElapsedMs: number; }
 export interface ExpeditionState {
+  id: string;
   dungeonId: string;
   rooms: RoomDefinition[];
   currentRoomIndex: number;
