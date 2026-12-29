@@ -99,3 +99,24 @@ body { margin: 0; min-width: 320px; min-height: 100vh; background: #0C1017; }
 .equipment-empty { min-height: 120px; }
 @media (max-width: 760px) { .merchant-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .merchant-view > header { align-items: flex-start; flex-direction: column; }.merchant-header-actions { width: 100%; justify-content: space-between; }.merchant-view > nav { gap: 6px; }.merchant-view > nav button { padding: 7px 4px; font-size: 13px; }.merchant-grid { grid-template-columns: 1fr; }.gear-card-body { gap: 8px; } }
+.merchant-view > nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.consumable-art { height: 110px; flex: 0 0 110px; display: grid; place-items: center; color: #E77979; background: #3D2429; }
+.consumable-art svg { width: 48px; height: 48px; }
+.consumable-card .gear-card-body { min-height: 190px; }
+.consumable-effect { margin: 0; color: #9CA3AF; }
+.consumable-quantity { margin: 0; color: #9CA3AF !important; }
+.consumable-quantity strong { color: #E8E6DF; }
+.consumables-inventory { align-items: stretch; }
+.consumable-inventory-card .gear-card-body { min-height: 120px; }
+.inventory-screen > .inventory-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.inventory-screen > .inventory-tabs button { min-height: 42px; }
+.expedition-consumable { padding: 16px; display: flex; align-items: center; gap: 14px; background: #171E2A; border: 1px solid #303A49; border-radius: 10px; }
+.expedition-consumable .consumable-icon { width: 52px; height: 52px; flex: 0 0 52px; display: grid; place-items: center; color: #E77979; background: #3D2429; border-radius: 8px; }
+.expedition-consumable-copy { flex: 1; min-width: 0; }
+.expedition-consumable-copy h2 { margin: 0 0 5px; color: #D4AF65; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+.expedition-consumable-copy > strong { color: #E8E6DF; }
+.expedition-consumable-copy p { margin: 4px 0 0; color: #9CA3AF; font-size: 13px; }
+.expedition-consumable > button { min-height: 42px; padding: 9px 14px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: #81D3A6; background: #183423; border: 1px solid #36A269; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+.expedition-consumable > button:disabled { color: #9CA3AF; background: #303A49; border-color: #303A49; cursor: not-allowed; }
+.heal-feedback { display: inline-block; margin-top: 5px; color: #36A269; font-size: 13px; font-weight: 700; }
+@media (max-width: 520px) { .merchant-view > nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }.expedition-consumable { align-items: flex-start; flex-wrap: wrap; }.expedition-consumable-copy { flex-basis: calc(100% - 66px); }.expedition-consumable > button { width: 100%; } }

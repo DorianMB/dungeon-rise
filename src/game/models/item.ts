@@ -17,8 +17,12 @@ export interface EquipmentDefinition {
 export interface ConsumableDefinition {
   id: ItemId;
   name: string;
+  category: 'consumable';
+  effect: 'heal';
   purchasePrice: number;
   healing: number;
+  stackable: boolean;
+  sellable: boolean;
 }
 
 export interface LootItemDefinition {

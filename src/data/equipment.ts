@@ -12,7 +12,7 @@ export const EQUIPMENT: readonly EquipmentDefinition[] = [
 ];
 
 export const CONSUMABLES: readonly ConsumableDefinition[] = [
-  { id: 'health-potion', name: 'Health Potion', purchasePrice: 25, healing: 20 },
+  { id: 'health-potion', name: 'Health Potion', category: 'consumable', effect: 'heal', purchasePrice: 25, healing: 20, stackable: true, sellable: false },
 ];
 
 export const LOOT_ITEMS: readonly LootItemDefinition[] = [
