@@ -1,0 +1,180 @@
+﻿import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { ArrowLeft, Backpack, CheckCircle, Coins, DoorOpen, Gem, Heart, HelpCircle, Shield, Shirt, Skull, Sparkles, Sword, Swords, Timer, Trophy, UserRound, Mountain, Crown, Package } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { EQUIPMENT } from './data/equipment';
+import { MONSTERS } from './data/monsters';
+import { PLAYER } from './data/player';
+import { calculatePlayerStats } from './game/formulas/stats';
+import { getAttackProgress, getAttackRemainingMs } from './game/systems/combat/engine';
+import { useCombatStore } from './stores/combatStore';
+import { useExpeditionStore } from './stores/expeditionStore';
+import { DUNGEONS } from './data/dungeons';
+import { getRoomMonster } from './game/models/dungeon';
+import { getMonsterIcon } from './components/monsterIcons';
+import { LOOT_ITEMS } from './data/loot';
+import { inventoryValue } from './game/systems/inventory/inventory';
+import { LootItemCard } from './components/LootItemCardView';
+
+const playerStats = calculatePlayerStats(PLAYER.baseStats, PLAYER.initialState, EQUIPMENT);
+type VisualEffect = { key: number; attack: boolean; damage: number | null };
+
+function HealthBar({ current, maximum, variant }: { current: number; maximum: number; variant: 'player' | 'enemy' }) {
+  const percentage = maximum > 0 ? Math.min(100, Math.max(0, current / maximum * 100)) : 0;
+  return <section className="health-block"><div className="health-label"><span><Heart size={17} /> Health</span><strong>{current} / {maximum} HP</strong></div><div className="health-track"><div className={`health-fill health-fill-${variant}`} style={{ width: `${percentage}%` }} /></div></section>;
+}
+
+function StatCard({ icon: Icon, label, value, tone }: { icon: LucideIcon; label: string; value: string; tone: string }) {
+  return <div className="stat-card"><Icon className={tone} size={22} strokeWidth={1.8} /><strong>{value}</strong><span>{label}</span></div>;
+}
+
+function CombatantCard({ title, subtitle, portraitIcon: PortraitIcon, variant, health, maxHealth, attack, defense, interval, progress, remainingMs, effect, defeated, children }: {
+  title: string; subtitle?: string; portraitIcon: LucideIcon; variant: 'player' | 'enemy'; health: number; maxHealth: number; attack: number; defense: number; interval: number; progress: number; remainingMs: number; effect: VisualEffect | null; defeated: boolean; children: ReactNode;
+}) {
+  return <article className="combat-card">
+    <div className={`portrait portrait-${variant} ${effect?.attack ? 'portrait-attack' : ''} ${effect?.damage !== null && effect ? 'portrait-hit' : ''} ${defeated ? 'portrait-defeated' : ''}`} key={`${variant}-${effect?.key ?? 0}`}><PortraitIcon size={96} strokeWidth={1.25} />{effect?.damage !== null && effect && <span className="damage-number" key={effect.key}>-{effect.damage}</span>}</div>
+    <div className="identity"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
+    <HealthBar current={health} maximum={maxHealth} variant={variant} />
+    <div className="next-attack"><div><span>Next Attack</span><strong>{(remainingMs / 1000).toFixed(1)}s</strong></div><div className="attack-track"><div className="attack-fill" style={{ width: `${progress * 100}%` }} /></div></div>
+    <div className="stats-grid"><StatCard icon={Swords} label="Attack" value={`${attack}`} tone="tone-attack" /><StatCard icon={Shield} label="Defense" value={`${defense}`} tone="tone-defense" /><StatCard icon={Timer} label="Attack Interval" value={`${(interval / 1000).toFixed(1)}s`} tone="tone-speed" /></div>
+    <section className="details"><h3>{variant === 'player' ? 'Equipment' : 'Rewards'}</h3>{children}</section>
+  </article>;
+}
+
+function App() {
+  const { status, player, enemy, events, tick, setPaused } = useCombatStore();
+  const expeditionState = useExpeditionStore();
+  const { expedition } = expeditionState;
+  const [inventoryOpen, setInventoryOpen] = useState(false);
+  const currentRoom = expedition?.rooms[expedition.currentRoomIndex];
+  const currentMonster = currentRoom ? getRoomMonster(currentRoom, MONSTERS) : undefined;
+  const [playerEffect, setPlayerEffect] = useState<VisualEffect | null>(null);
+  const [enemyEffect, setEnemyEffect] = useState<VisualEffect | null>(null);
+  const seenEventId = useRef(0);
+  const effectTimer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    let frame = 0;
+    let previous = performance.now();
+    const update = (now: number) => {
+      const delta = now - previous;
+      previous = now;
+      if (!document.hidden) tick(delta);
+      frame = requestAnimationFrame(update);
+    };
+    const visibility = () => { setPaused(document.hidden); previous = performance.now(); };
+    document.addEventListener('visibilitychange', visibility);
+    frame = requestAnimationFrame(update);
+    return () => { cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', visibility); };
+  }, [setPaused, tick]);
+
+  useEffect(() => {
+    const newEvents = events.filter((event) => event.id > seenEventId.current);
+    if (newEvents.length === 0) return;
+    seenEventId.current = newEvents[newEvents.length - 1].id;
+    let playerFx: VisualEffect | null = null;
+    let enemyFx: VisualEffect | null = null;
+    for (const event of newEvents) {
+      if (event.type !== 'attack' || event.attackerId === undefined || event.targetId === undefined || event.damage === undefined) continue;
+      if (event.attackerId === 'player') playerFx = { key: event.id, attack: true, damage: null };
+      if (event.attackerId === enemy.id) enemyFx = { key: event.id, attack: true, damage: null };
+      if (event.targetId === 'player') playerFx = { key: event.id, attack: false, damage: event.damage };
+      if (event.targetId === enemy.id) enemyFx = { key: event.id, attack: false, damage: event.damage };
+    }
+    setPlayerEffect(playerFx);
+    setEnemyEffect(enemyFx);
+    window.clearTimeout(effectTimer.current);
+    effectTimer.current = window.setTimeout(() => { setPlayerEffect(null); setEnemyEffect(null); }, 720);
+  }, [events]);
+
+  const resolvedCombatId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!expedition || expedition.phase !== 'room' || (status !== 'victory' && status !== 'defeat')) return;
+    const key = `${expedition.dungeonId}-${expedition.currentRoomIndex}-${status}`;
+    if (resolvedCombatId.current === key) return;
+    resolvedCombatId.current = key;
+    expeditionState.resolveCombat(status, player.currentHp, useCombatStore.getState().elapsedMs);
+  }, [status, expedition, expeditionState, player.currentHp]);
+
+  useEffect(() => {
+    if (status !== 'running') return;
+    seenEventId.current = 0;
+    setPlayerEffect(null);
+    setEnemyEffect(null);
+  }, [status === 'running']);
+  useEffect(() => () => window.clearTimeout(effectTimer.current), []);
+
+  const weapon = EQUIPMENT.find((item) => item.id === PLAYER.initialState.equippedWeaponId);
+  const armor = EQUIPMENT.find((item) => item.id === PLAYER.initialState.equippedArmorId);
+  const active = status !== 'idle';
+  const playerState = active ? player : { id: 'player', stats: playerStats, currentHp: playerStats.maxHp, attackProgressMs: 0 };
+  const enemyState = active ? enemy : currentMonster ? { id: currentMonster.id, stats: currentMonster.stats, currentHp: currentMonster.stats.maxHp, attackProgressMs: 0 } : enemy;
+  return <div className="app-frame">
+    <header className="topbar"><div className="brand"><Swords size={28} /><h1>Dungeonrise</h1></div><div className="resource-indicators"><div className="resource-indicator gold"><Coins size={20} /><strong>{expeditionState.gold}</strong><span>Gold</span></div><div className="resource-indicator experience"><Sparkles size={20} /><strong>{expeditionState.totalXp}</strong><span>XP</span></div></div></header>
+    {!expedition || expedition.phase === 'result' ? <main className="town-view">{inventoryOpen ? <InventoryScreen inventory={expeditionState.inventory} onBack={() => setInventoryOpen(false)} /> : <>{expedition?.phase === 'result' && <section className="expedition-summary"><h2>{expedition.result === 'completed' ? 'Expedition Completed' : expedition.result === 'failed' ? 'Expedition Failed' : 'Expedition Ended'}</h2><p>Rooms cleared: {expedition.completedRooms} · Monsters defeated: {expedition.defeatedMonsters}</p><p>Gold secured: {expedition.securedGold} · Gold lost: {expedition.lostGold} · XP earned: {expedition.earnedXp}</p><p>Active duration: {(expedition.activeElapsedMs / 1000).toFixed(1)}s</p><LootList title={expedition.result === 'failed' ? 'Loot Lost' : 'Loot Secured'} items={expedition.result === 'failed' ? expeditionState.lastLostLoot : expeditionState.lastLoot} /><p>Total loot value: {expeditionState.lootValue} Gold</p><button className="combat-button" onClick={() => useExpeditionStore.setState({ expedition: null })}>Return to Town</button></section>}<button className="secondary-button inventory-toggle" onClick={() => setInventoryOpen(true)}><Package size={18} />Inventory</button><section className="dungeon-tile"><Mountain size={38} /><div><h2>{DUNGEONS[0].name}</h2><p>{DUNGEONS[0].roomCount} rooms · {expeditionState.completedDungeonIds.includes(DUNGEONS[0].id) ? 'Completed' : 'Not completed'}</p></div><button className="combat-button" onClick={() => { resolvedCombatId.current = null; expeditionState.startExpedition(); }}>Start Expedition</button></section></>}</main> : <>
+    <DungeonProgress expedition={expedition} />
+    {expedition.phase === 'decision' && <RoomIntermission expedition={expedition} onContinue={() => { resolvedCombatId.current = null; expeditionState.continueExpedition(); }} onReturn={() => expeditionState.returnToTown()} />}
+    {expedition.phase === 'room' && expedition.rooms[expedition.currentRoomIndex]?.type === 'treasure' && <section className="room-decision"><Gem size={32} /><h2>Treasure Found</h2><p>12 Gold added to expedition rewards.</p><button className="combat-button" onClick={() => expeditionState.collectTreasure()}>Continue</button><button className="secondary-button" onClick={() => { expeditionState.collectTreasure(); expeditionState.returnToTown(); }}>Return to Town</button></section>}
+    {expedition.phase === 'room' && expedition.rooms[expedition.currentRoomIndex]?.type !== 'treasure' && <>
+    <main className="arena"><CombatantCard title="Explorer" subtitle={`Level ${PLAYER.initialState.level}`} portraitIcon={UserRound} variant="player" health={playerState.currentHp} maxHealth={playerState.stats.maxHp} attack={playerState.stats.attack} defense={playerState.stats.defense} interval={playerState.stats.attackIntervalMs} progress={getAttackProgress(playerState)} remainingMs={getAttackRemainingMs(playerState)} effect={playerEffect} defeated={status === 'defeat'}>
+      <p><Sword size={17} />{weapon?.name}</p><p><Shirt size={17} />{armor?.name}</p>
+    </CombatantCard><div className="clash" aria-hidden="true"><Swords size={30} /></div>
+    {currentMonster && <CombatantCard title={currentMonster.name} portraitIcon={getMonsterIcon(currentMonster.id)} variant="enemy" health={enemyState.currentHp} maxHealth={enemyState.stats.maxHp} attack={enemyState.stats.attack} defense={enemyState.stats.defense} interval={enemyState.stats.attackIntervalMs} progress={getAttackProgress(enemyState)} remainingMs={getAttackRemainingMs(enemyState)} effect={enemyEffect} defeated={status === 'victory'}>
+      <p><Coins className="tone-gold" size={17} />{currentMonster.goldReward} Gold</p><p><Sparkles className="tone-xp" size={17} />{currentMonster.xpReward} XP</p>
+    </CombatantCard>}</main>
+    <section className="combat-controls">{status === 'victory' ? <p className="combat-result victory"><Trophy size={20} /> Room Victory</p> : status === 'defeat' ? <p className="combat-result defeat"><Skull size={20} /> Expedition Failed</p> : <p className="combat-result">Combat in progress</p>}</section>
+    <section className="combat-log"><h2>Combat Log</h2>{events.length === 0 ? <p className="log-empty">Combat events will appear here.</p> : <ol>{events.map((event) => <li className={`log-${event.type} ${event.attackerId === 'giant-rat' ? 'log-enemy' : ''}`} key={event.id}>{event.message}</li>)}</ol>}</section>
+    </>}
+    </>}
+  </div>;
+}
+
+function EncounterPreview({ room }: { room: import('./game/models/dungeon').RoomDefinition }) {
+  const target = getRoomMonster(room, MONSTERS);
+  if (room.type === 'treasure') return <p className="encounter-preview"><Gem size={18} /> Treasure Room</p>;
+  if (!target) return null;
+  const Portrait = getMonsterIcon(target.id);
+  return <div className={`encounter-preview ${room.type === 'boss' ? 'boss-preview' : ''}`}><div className="encounter-portrait"><Portrait size={48} /></div><div className="encounter-info"><h3>{target.name} {room.type === 'boss' && <b>Boss</b>}</h3><div className="encounter-stats"><span><Heart />{target.stats.maxHp} HP</span><span><Swords />{target.stats.attack} ATK</span><span><Shield />{target.stats.defense} DEF</span><span><Timer />{(target.stats.attackIntervalMs / 1000).toFixed(1)}s</span></div></div></div>;
+}
+
+function DungeonProgress({ expedition }: { expedition: import('./game/models/dungeon').ExpeditionState }) {
+  const current = expedition.currentRoomIndex;
+  const visibleThrough = Math.min(expedition.rooms.length - 1, current + 1);
+  return <section className="dungeon-progress"><header><strong>{DUNGEONS[0].name}</strong><span>Room {current + 1} / {expedition.rooms.length}</span></header><div className="room-cards" style={{ gridTemplateColumns: `repeat(${expedition.rooms.length}, minmax(0, 1fr))` }}>{expedition.rooms.map((room, index) => {
+    const cleared = index < expedition.completedRooms;
+    const isCurrent = index === current && expedition.phase !== 'decision';
+    const revealed = index <= visibleThrough;
+    const bossUnknown = !revealed && index === expedition.rooms.length - 1;
+    const actualRoom = revealed ? room : undefined;
+    const Icon = cleared ? CheckCircle : !revealed ? (bossUnknown ? Crown : HelpCircle) : actualRoom?.type === 'treasure' ? Gem : actualRoom?.type === 'boss' ? Crown : Swords;
+    const label = cleared ? 'Cleared' : isCurrent ? 'In Progress' : revealed ? 'Next' : bossUnknown ? 'Boss' : 'Unknown';
+    const encounterName = actualRoom?.type === 'treasure' ? 'Treasure' : actualRoom ? getRoomMonster(actualRoom, MONSTERS)?.name : undefined;
+    const tone = cleared ? 'cleared' : isCurrent ? 'current' : revealed ? 'next' : bossUnknown ? 'unknown-boss' : 'unknown';
+    return <article className={`room-card room-${tone}`} key={room.index}><Icon size={20} /><strong>Room {index + 1}</strong><span>{cleared ? encounterName ?? 'Room' : encounterName ?? label}</span><small>{label}</small></article>;
+  })}</div></section>;
+}
+
+function RoomIntermission({ expedition, onContinue, onReturn }: { expedition: import('./game/models/dungeon').ExpeditionState; onContinue: () => void; onReturn: () => void }) {
+  const previous = expedition.rooms[expedition.currentRoomIndex];
+  const next = expedition.rooms[expedition.currentRoomIndex + 1];
+  const previousMonster = getRoomMonster(previous, MONSTERS);
+  const hpPercent = playerStats.maxHp > 0 ? expedition.currentHp / playerStats.maxHp : 0;
+  const hpTone = hpPercent > .6 ? 'hp-high' : hpPercent >= .3 ? 'hp-mid' : 'hp-low';
+  return <section className="intermission">
+    <div className="summary-cards"><article><Heart /><label>Health</label><strong>{expedition.currentHp} / {playerStats.maxHp}</strong><div className="summary-health"><i className={hpTone} style={{ width: `${hpPercent * 100}%` }} /></div></article><article><Coins /><label>Unsecured Gold</label><strong className="summary-gold">{expedition.temporaryGold}</strong></article><article><Sparkles /><label>XP Earned</label><strong className="summary-xp">{expedition.earnedXp}</strong></article><article><Coins /><label>Unsecured Loot Value</label><strong>{inventoryValue(expedition.loot, LOOT_ITEMS)}</strong></article></div>
+    <div className="room-cleared"><CheckCircle /><div><h2>{previous.type === 'treasure' ? 'Treasure Found' : 'Room Cleared!'}</h2><p>{previous.type === 'treasure' ? 'Treasure Room · +12 Gold' : `${previousMonster?.name ?? 'Monster'} defeated · +${previousMonster?.goldReward ?? 0} Gold · +${previousMonster?.xpReward ?? 0} XP`}</p><LootList title="Loot Found" items={expedition.currentRoomLoot} /></div></div><LootList title="Expedition Loot" items={expedition.loot} />
+    {next && <section className="next-encounter"><h2>Next Encounter</h2><EncounterPreview room={next} /></section>}
+    <div className="decision-actions"><button onClick={onReturn}><DoorOpen />Return to Town</button><button onClick={onContinue}><Swords />Continue Expedition</button></div>
+  </section>;
+}
+
+function LootList({ title, items }: { title: string; items: import('./game/models/item').Inventory }) {
+  if (!items.length) return null;
+  return <section className={`loot-list ${title === 'Expedition Loot' ? 'expedition-loot' : ''}`}><h3>{title === 'Expedition Loot' && <Backpack size={18} />}{title}</h3><div className="loot-card-row">{items.map((entry) => { const item = LOOT_ITEMS.find((loot) => loot.id === entry.itemId); return item ? <LootItemCard key={entry.itemId} item={item} quantity={entry.quantity} variant="compact" /> : null; })}</div></section>;
+}
+
+function InventoryScreen({ inventory, onBack }: { inventory: import('./game/models/item').Inventory; onBack: () => void }) {
+  return <section className="inventory-screen"><header><h2><Backpack />Inventory</h2><div><Coins />{inventoryValue(inventory, LOOT_ITEMS)}<span>Total Value</span></div></header>{inventory.length === 0 ? <p className="inventory-empty"><Backpack />Your inventory is empty. Explore dungeons to find loot.</p> : <div className="inventory-grid">{inventory.map((entry) => { const item = LOOT_ITEMS.find((loot) => loot.id === entry.itemId); return item ? <LootItemCard key={item.id} item={item} quantity={entry.quantity} /> : null; })}</div>}<button className="secondary-button" onClick={onBack}><ArrowLeft />Back to Town</button></section>;
+}
+
+export default App;
+

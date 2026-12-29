@@ -1,0 +1,4 @@
+import type { Inventory, InventoryEntry, ItemDefinition } from '../../models/item';
+export function addItems(inventory: Inventory, incoming: Inventory): Inventory { const result = inventory.map((entry) => ({...entry})); for (const item of incoming) { const found = result.find((entry) => entry.itemId === item.itemId); if (found) found.quantity += item.quantity; else result.push({...item}); } return result; }
+export function inventoryValue(inventory: Inventory, items: readonly ItemDefinition[]): number { return inventory.reduce((sum, entry) => sum + (items.find((item) => item.id === entry.itemId)?.sellPrice ?? 0) * entry.quantity, 0); }
+export function inventoryEntry(inventory: Inventory, itemId: string): InventoryEntry | undefined { return inventory.find((entry) => entry.itemId === itemId); }

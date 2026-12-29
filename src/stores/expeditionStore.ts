@@ -1,0 +1,94 @@
+import { create } from 'zustand';
+import type { ExpeditionState, RoomDefinition } from '../game/models/dungeon';
+import { DUNGEONS } from '../data/dungeons';
+import { MONSTERS } from '../data/monsters';
+import { PLAYER } from '../data/player';
+import { calculatePlayerStats } from '../game/formulas/stats';
+import { EQUIPMENT } from '../data/equipment';
+import { generateRooms } from '../game/systems/exploration/dungeonGenerator';
+import { createCombatant } from '../game/systems/combat/engine';
+import { useCombatStore } from './combatStore';
+import { LOOT_ITEMS, LOOT_TABLES } from '../data/loot';
+import type { Inventory } from '../game/models/item';
+import { addItems, inventoryValue } from '../game/systems/inventory/inventory';
+import { rollLoot } from '../game/systems/loot/loot';
+
+interface ExpeditionStore {
+  totalXp: number;
+  gold: number;
+  completedDungeonIds: string[];
+  expedition: ExpeditionState | null;
+  inventory: Inventory;
+  lastLoot: Inventory;
+  lastLostLoot: Inventory;
+  lootValue: number;
+  startExpedition: (random?: () => number) => void;
+  resolveCombat: (result: 'victory' | 'defeat', currentHp: number, elapsedMs: number) => void;
+  continueExpedition: () => void;
+  collectTreasure: () => void;
+  resolveTreasureRoom: () => void;
+  returnToTown: () => void;
+}
+
+const baseStats = calculatePlayerStats(PLAYER.baseStats, PLAYER.initialState, EQUIPMENT);
+const initialRoomState = (rooms: RoomDefinition[], currentHp: number, elapsedMs: number): ExpeditionState => ({ dungeonId: DUNGEONS[0].id, rooms, currentRoomIndex: 0, completedRooms: 0, defeatedMonsters: 0, temporaryGold: 0, earnedXp: 0, startedAt: Date.now(), activeElapsedMs: elapsedMs, currentHp, phase: 'room', securedGold: 0, lostGold: 0, loot: [], currentRoomLoot: [] });
+
+export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
+  totalXp: PLAYER.initialState.totalXp, gold: PLAYER.initialState.gold, completedDungeonIds: [...PLAYER.initialState.completedDungeonIds], expedition: null, inventory: [], lastLoot: [], lastLostLoot: [], lootValue: 0,
+  startExpedition: (random) => {
+    if (get().expedition?.phase === 'room' || get().expedition?.phase === 'decision') return;
+    const rooms = generateRooms(DUNGEONS[0], random);
+    const expedition = initialRoomState(rooms, baseStats.maxHp, 0);
+    set({ expedition });
+    const first = rooms[0];
+    const target = first.monsterId ? MONSTERS.find((item) => item.id === first.monsterId) : undefined;
+    if (first.type !== 'treasure' && !target) throw new Error(`Unknown monster id "${first.monsterId ?? ''}" in dungeon room ${first.index + 1}.`);
+    if (target) useCombatStore.getState().startCombat(createCombatant('player', baseStats, baseStats.maxHp), createCombatant(target.id, target.stats), 'Explorer', target.name);
+  },
+  resolveCombat: (result, currentHp, elapsedMs) => {
+    const state = get(); const expedition = state.expedition;
+    if (!expedition || expedition.phase !== 'room') return;
+    const room = expedition.rooms[expedition.currentRoomIndex];
+    if (room.type === 'treasure') return;
+    const target = room.monsterId ? MONSTERS.find((item) => item.id === room.monsterId) : undefined;
+    if (!target) throw new Error(`Unknown monster id "${room.monsterId ?? ''}" in dungeon room ${room.index + 1}.`);
+    const earnedXp = result === 'victory' && target ? target.xpReward : 0;
+    const tempGold = result === 'victory' && target ? target.goldReward : 0;
+    const drops = result === 'victory' && target ? rollLoot(LOOT_TABLES[target.id]) : [];
+    const expeditionLoot = addItems(expedition.loot, drops);
+    const updated = { ...expedition, loot: expeditionLoot, currentRoomLoot: drops, currentHp, activeElapsedMs: expedition.activeElapsedMs + elapsedMs, completedRooms: result === 'victory' ? expedition.completedRooms + 1 : expedition.completedRooms, defeatedMonsters: result === 'victory' && target ? expedition.defeatedMonsters + 1 : expedition.defeatedMonsters, temporaryGold: expedition.temporaryGold + tempGold, earnedXp: expedition.earnedXp + earnedXp };
+    if (result === 'defeat') set({ expedition: { ...updated, phase: 'result', result: 'failed', lostGold: updated.temporaryGold, temporaryGold: 0 }, lastLostLoot: expeditionLoot, lootValue: inventoryValue(expeditionLoot, LOOT_ITEMS), totalXp: state.totalXp + earnedXp });
+    else if (room.type === 'boss') set({ expedition: { ...updated, phase: 'result', result: 'completed', securedGold: updated.temporaryGold, temporaryGold: 0 }, inventory: addItems(state.inventory, expeditionLoot), lastLoot: expeditionLoot, lootValue: inventoryValue(expeditionLoot, LOOT_ITEMS), totalXp: state.totalXp + earnedXp, gold: state.gold + updated.temporaryGold, completedDungeonIds: [...new Set([...state.completedDungeonIds, expedition.dungeonId])] });
+    else set({ expedition: { ...updated, phase: 'decision' }, totalXp: state.totalXp + earnedXp });
+    useCombatStore.getState().reset();
+  },
+  collectTreasure: () => {
+    get().resolveTreasureRoom();
+  },
+  resolveTreasureRoom: () => {
+    const expedition = get().expedition;
+    if (!expedition || expedition.phase !== 'room' || expedition.rooms[expedition.currentRoomIndex]?.type !== 'treasure') return;
+    const drops = rollLoot(LOOT_TABLES.treasure);
+    set({ expedition: { ...expedition, loot: addItems(expedition.loot, drops), currentRoomLoot: drops, temporaryGold: expedition.temporaryGold + 12, completedRooms: expedition.completedRooms + 1, phase: 'decision' } });
+  },
+  continueExpedition: () => {
+    const expedition = get().expedition;
+    if (!expedition || expedition.phase !== 'decision') return;
+    const nextIndex = expedition.currentRoomIndex + 1;
+    const room = expedition.rooms[nextIndex];
+    if (!room) return;
+    const next = { ...expedition, currentRoomIndex: nextIndex, phase: 'room' as const };
+    set({ expedition: next });
+    if (room.type === 'treasure') { get().resolveTreasureRoom(); return; }
+    const target = room.monsterId ? MONSTERS.find((item) => item.id === room.monsterId) : undefined;
+    if (!target) throw new Error(`Unknown monster id "${room.monsterId ?? ''}" in dungeon room ${room.index + 1}.`);
+    if (target) useCombatStore.getState().startCombat(createCombatant('player', baseStats, expedition.currentHp), createCombatant(target.id, target.stats), 'Explorer', target.name);
+  },
+  returnToTown: () => {
+    const state = get(); const expedition = state.expedition;
+    if (!expedition || expedition.phase === 'room') return;
+    const securedGold = expedition.temporaryGold;
+    set({ gold: state.gold + securedGold, inventory: addItems(state.inventory, expedition.loot), lastLoot: expedition.loot, lootValue: inventoryValue(expedition.loot, LOOT_ITEMS), expedition: { ...expedition, phase: 'result', result: 'ended', securedGold, temporaryGold: 0, currentHp: baseStats.maxHp } });
+    useCombatStore.getState().reset();
+  },
+}));
