@@ -1,7 +1,7 @@
 import type { PlayerDefinition } from '../game/models/player';
 
 export const PLAYER: PlayerDefinition = {
-  baseStats: { maxHp: 50, attack: 20, defense: 0, attackIntervalMs: 2_000 },
+  baseStats: { maxHp: 50, attack: 0, defense: 0, attackIntervalMs: 2_000 },
   initialState: {
     level: 1,
     totalXp: 0,

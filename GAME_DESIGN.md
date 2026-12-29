@@ -1,8 +1,8 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 0.2
-- **Version du jeu ciblée :** V1 (prototype jouable)
-- **Statut :** règles de la V1 validées ; valeurs d’équilibrage provisoires
+- **Version du document :** 1.1
+- **Version du jeu ciblée :** V1.1
+- **Statut :** règles de la V1.1 appliquées ; équilibrage existant des monstres de Forgotten Caverns conservé
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
@@ -641,4 +641,117 @@ Les systèmes de guilde, recrutement, salaires, expéditions, gains AFK/hors lig
 - Langue du jeu : anglais.
 
 Restent provisoires les valeurs chiffrées d'équilibrage, les conventions de détail signalées dans le document et les noms/illustrations de contenu. Ces éléments ne bloquent pas le développement.
+
+
+---
+
+## 14. Mise à jour V1.1 — Donjons et talents
+
+Cette section complète et remplace les règles V1 incompatibles des sections précédentes. La vision de guilde de la section 13 reste inchangée.
+
+### 14.1. Donjons et progression
+
+La progression personnelle utilise des définitions de donjons comprenant un identifiant stable, un nom, une description, une difficulté, un nombre de salles compris entre 1 et 10, des rencontres configurées par salle et une liste de prérequis de déblocage. Un donjon devient accessible si tous ses prérequis sont terminés. Un donjon terminé reste accessible et rejouable. La dernière salle de chaque donjon est toujours son boss; aucune salle antérieure ne peut être une salle de boss.
+
+| Donjon | Difficulté | Salles | Déblocage |
+|---|---|---:|---|
+| Rat Nest | Beginner | 2 | Accessible au début |
+| Forgotten Caverns | Intermediate | 5 | Terminer Rat Nest |
+
+Rat Nest possède des rencontres fixes : salle 1, Giant Rat; salle 2, Rat Matriarch (boss). Les statistiques et récompenses existantes du Giant Rat ne changent pas.
+
+Rat Matriarch est un boss sans capacité passive : 30 PV, 4 ATQ, 1 DEF, intervalle de 2 500 ms, récompense de 5 PO et 12 XP. Son butin garanti est un Matriarch's Fang (Common, valeur de vente 8 PO); aucune récompense bonus n'est définie.
+
+Avec le Rusty Sword et les Worn Clothes, sans potion ni talent, le parcours est déterministe : le joueur termine Rat Nest à 26 PV, reçoit 11 PO et 22 XP, et sécurise au moins 16 PO de butin. Après vente du butin, la valeur totale minimale est 27 PO.
+
+Les conditions de déblocage restent déclaratives dans les définitions de donjon. Les identifiants déjà terminés dans une sauvegarde sont conservés; un ancien joueur ayant terminé Forgotten Caverns ne perd donc pas son accès.
+
+### 14.2. Progression et coûts des talents
+
+La courbe d'XP existante reste inchangée : chaque niveau gagné accorde un point de talent. Un talent coûte un point, ne peut être acquis qu'une fois et reste permanent. Les XP cumulés ne sont jamais dépensés. L'achat est permis uniquement en ville; il vérifie les prérequis et sauvegarde la progression après réussite. Aucun choix n'est exclusif. Le joueur de niveau 1 commence sans talent et sans point disponible.
+
+L'arbre contient exactement 58 talents : Offense (14), Protection (14), Vitality (14) et Exploration (16). Chaque branche commence par une racine obligatoire, puis expose deux chemins indépendants, statistiques et talents spéciaux. Chaque talent d'un chemin dépend du précédent sur ce chemin; un talent spécial ne dépend pas des rangs statistiques qui suivent la racine.
+
+#### Offense — 14 talents — #DC5B5B — Swords
+
+| Chemin | Talents et effets | Prérequis |
+|---|---|---|
+| Statistiques | Strength I à X : +1 ATQ par rang, soit +10 au total | Le rang précédent; Strength I est la racine |
+| Spécial | Quick Strikes : −10 % intervalle; Boss Hunter : +3 ATQ contre les boss; Opening Strike : +3 dégâts à la première attaque de chaque combat; Quick Strikes II : −10 % additionnels | Chaîne Quick Strikes → Boss Hunter → Opening Strike → Quick Strikes II, rattachée à Strength I |
+
+Les deux réductions d'intervalle sont additives : 2 000 ms deviennent 1 800 ms, puis 1 600 ms.
+
+#### Protection — 14 talents — #5A9CE8 — Shield
+
+| Chemin | Talents et effets | Prérequis |
+|---|---|---|
+| Statistiques | Defense I à X : +1 DEF par rang, soit +10 au total | Le rang précédent; Defense I est la racine |
+| Spécial | Brace : −2 au premier coup reçu; Boss Ward : −2 à chaque coup d'un boss; Intimidation : +10 % à l'intervalle de tous les ennemis; Veteran Guard : −1 contre les monstres ordinaires | Chaîne Brace → Boss Ward → Intimidation → Veteran Guard, rattachée à Defense I |
+
+Les réductions applicables se cumulent. Une attaque inflige au minimum 1 dégât après les réductions. Les statistiques configurées des monstres ne sont jamais modifiées; les intervalles sont ajustés à l'initialisation du combat.
+
+#### Vitality — 14 talents — #36A269 — Heart
+
+| Chemin | Talents et effets | Prérequis |
+|---|---|---|
+| Statistiques | Constitution I à X : +5 PV maximum par rang, soit +50 au total | Le rang précédent; Constitution I est la racine |
+| Spécial | Potion Mastery : +5 PV rendus par potion; Second Wind : +3 PV après une victoire contre un monstre ordinaire; Resting Place : +5 PV en entrant dans une salle au trésor; Herbalist : potions −20 % (Health Potion à 20 PO) | Chaîne Potion Mastery → Second Wind → Resting Place → Herbalist, rattachée à Constitution I |
+
+Les soins sont plafonnés aux PV maximum et n'ont lieu que si le joueur est vivant. Second Wind ne s'applique ni à un boss ni à une défaite. Chaque activation réussie est affichée dans le résumé de salle avec le nom du talent.
+
+#### Exploration — 16 talents — #D4AF65 — Compass
+
+| Chemin | Ordre exact et effets | Prérequis |
+|---|---|---|
+| Adventurer's Knowledge | Prosperity I, Wisdom I, Prosperity II, Wisdom II, Prosperity III, Wisdom III, Prosperity IV, Wisdom IV, Prosperity V, Wisdom V. Chaque Prosperity donne +1 PO par monstre vaincu; chaque Wisdom donne +1 XP par monstre vaincu. Maximum : +5 PO et +5 XP par monstre, boss compris. | Chaîne dans l'ordre indiqué; Prosperity I est la racine |
+| Spécial | Swift Expeditions I : débloque x1.5; Appraiser : +10 % à la valeur de vente totale du loot; Treasure Hunter : 1 Ancient Coin garantie par salle au trésor; Swift Expeditions II : débloque x2; Scavenger : +10 points aux chances de loot bonus; Gold Hunter : +20 % aux PO de monstres | Chaîne dans l'ordre indiqué, rattachée à Prosperity I |
+
+Les bonus Prosperity/Wisdom ne s'appliquent pas directement aux salles au trésor. Les PO supplémentaires suivent les règles de sécurisation et de perte de l'expédition. Gold Hunter s'applique aux monstres et boss, jamais aux ventes ni à l'or direct des trésors. Appraiser concerne uniquement les ventes de loot, pas les équipements ou potions; son calcul se fait une fois sur la somme de la transaction avant arrondi inférieur. Scavenger modifie uniquement les jets bonus indépendants, jamais la quantité garantie, avec un plafond de 100 %.
+
+Les vitesses autorisées sont [1], [1, 1.5] ou [1, 1.5, 2]. L'acquisition et la détermination des vitesses sont présentes; l'accélération effective du combat et son sélecteur d'interface attendent la prochaine mise à jour. La description des deux talents Swift Expeditions l'indique.
+
+### 14.3. Formules et intégration des effets
+
+Les bonus déverrouillés sont agrégés par le système de progression, puis consommés par les systèmes concernés. Les formules sont :
+
+```text
+ATQ = base + équipement + Strength
+DEF = base + équipement + Defense
+PV max = base + Constitution
+Intervalle joueur = base × (1 − somme des réductions Quick Strikes)
+Dégâts du joueur = max(1, ATQ effective − DEF ennemie) + Opening Strike si première attaque
+Dégâts reçus = max(1, dégâts initiaux − Brace si premier coup − réduction boss/ordinaire)
+PO monstre = floor((PO de base + Prosperity) × 1.20 si Gold Hunter)
+XP monstre = XP de base + Wisdom
+Prix d'achat potion = floor(prix de base × 0.80 si Herbalist)
+Valeur d'une vente de loot = floor(somme des prix de base × 1.10 si Appraiser)
+Chance de butin bonus = min(100 %, chance de base + 10 points si Scavenger)
+```
+
+Opening Strike est ajouté après le calcul du minimum de dégâts. Les attaques simultanées restent départagées en faveur du joueur; le combat s'arrête dès qu'un combattant tombe à 0 PV. Les compteurs de première attaque sont réinitialisés uniquement au lancement d'un nouveau combat. Aucun bonus ne peut accorder plusieurs fois une récompense suite à un rendu React.
+
+Les statistiques montrées en combat sont celles effectivement utilisées : Quick Strikes pour l'intervalle joueur, Intimidation pour l'intervalle ennemi et Boss Hunter pour l'ATQ du joueur en boss. Les aperçus de récompenses calculables reflètent Prosperity, Wisdom et Gold Hunter.
+
+### 14.4. Migration des sauvegardes
+
+Le chiffrement, la clé de stockage et l'enveloppe existante sont conservés. Le schéma passe de v2 à v3. Les sauvegardes v1 et v2, y compris les fichiers importés, sont validées puis migrées avant écriture. La migration conserve XP, niveau calculé, or, inventaire et quantités, équipements possédés et équipés, consommables, donjons terminés et autres données permanentes. Elle efface uniquement les anciens identifiants de talents et crédite une seule fois les points correspondant au niveau (`niveau − 1`). Les sauvegardes v3 ne perdent pas leurs acquisitions lors d'un chargement.
+
+Une sauvegarde corrompue n'est pas effacée et n'est pas remplacée par une nouvelle partie. Une migration validée est écrite avec le format v3; les expéditions interrompues ne sont jamais reprises.
+
+### 14.5. Architecture des systèmes futurs
+
+Les règles de déblocage sont stockées dans les définitions des donjons. Les effets de talents utilisent des configurations typées par effet et un agrégat central de bonus. Les futures fonctionnalités d'automatisation pourront s'appuyer sur les identifiants de donjon terminés, les définitions de rencontres, les bonus déclaratifs et les résultats de transactions, sans coupler leurs règles aux composants d'écran. Cela conserve la vision long terme de guilde : les explorateurs salariés ne pourront être affectés qu'à un donjon terminé personnellement.
+
+Hors périmètre de cette mise à jour : capacités passives de monstres, accélération temporelle effective, choix de vitesse dans l'interface, transition et répétition automatiques, guilde, gains hors ligne, réinitialisation de talents, équipements, potions ou donjons additionnels.
+
+#### Identifiants stables de la V1.1
+
+Tous les talents coûtent 1 Talent Point. Les identifiants fonctionnels sont stables et les prérequis suivent les chaînes décrites ci-dessus.
+
+| Branche | Chemin statistique | Chemin spécial |
+|---|---|---|
+| Offense | `strength-1` à `strength-10` | `quick-strikes` → `boss-hunter` → `opening-strike` → `quick-strikes-ii` |
+| Protection | `defense-1` à `defense-10` | `brace` → `boss-ward` → `intimidation` → `veteran-guard` |
+| Vitality | `constitution-1` à `constitution-10` | `potion-mastery` → `second-wind` → `resting-place` → `herbalist` |
+| Exploration | `prosperity-i`, `wisdom-i`, `prosperity-ii`, `wisdom-ii`, `prosperity-iii`, `wisdom-iii`, `prosperity-iv`, `wisdom-iv`, `prosperity-v`, `wisdom-v` | `swift-expeditions-i` → `appraiser` → `treasure-hunter` → `swift-expeditions-ii` → `scavenger` → `gold-hunter` |
 
