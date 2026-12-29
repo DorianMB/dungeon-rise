@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
+*.tsbuildinfo
+coverage
+.vite
+Microsoft/
 
 # Editor directories and files
 .vscode/*
