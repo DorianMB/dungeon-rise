@@ -24,3 +24,16 @@ export interface PlayerDefinition {
   baseStats: CombatStats;
   initialState: PlayerState;
 }
+
+export type TalentBranch = 'offense' | 'vitality' | 'protection';
+export type TalentStat = 'attack' | 'maxHp' | 'defense';
+
+export interface TalentDefinition {
+  id: string;
+  name: string;
+  branch: TalentBranch;
+  rank: 1 | 2;
+  cost: number;
+  prerequisites: string[];
+  bonus: { stat: TalentStat; amount: number };
+}

@@ -14,6 +14,8 @@ import { addItems, inventoryValue } from '../game/systems/inventory/inventory';
 import { rollLoot } from '../game/systems/loot/loot';
 import { loadGame, saveGame } from '../services/save/saveService';
 import { resaleValue } from '../game/systems/economy/transactions';
+import { TALENTS } from '../data/talents';
+import { canUnlockTalent, getAvailableTalentPoints, getLevelFromXp, getTalentBonuses } from '../game/systems/progression/progression';
 
 interface ExpeditionStore {
   totalXp: number;
@@ -37,6 +39,7 @@ interface ExpeditionStore {
   hydrate: () => Promise<void>;
   persist: () => Promise<void>;
   buyEquipment: (itemId: string) => boolean;
+  unlockTalent: (talentId: string) => boolean;
   buyConsumable: (itemId: string) => boolean;
   useConsumable: (itemId: string) => number;
   equipEquipment: (itemId: string) => boolean;
@@ -51,13 +54,13 @@ interface ExpeditionStore {
   returnToTown: () => void;
 }
 
-function currentPlayerStats(state: Pick<ExpeditionStore, 'equippedWeaponId' | 'equippedArmorId'>) { return calculatePlayerStats(PLAYER.baseStats, { ...PLAYER.initialState, equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId }, EQUIPMENT); }
+function currentPlayerStats(state: Pick<ExpeditionStore, 'equippedWeaponId' | 'equippedArmorId' | 'unlockedTalents'>) { return calculatePlayerStats(PLAYER.baseStats, { ...PLAYER.initialState, equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId }, EQUIPMENT, getTalentBonuses(state.unlockedTalents, TALENTS)); }
 let hydrationPromise: Promise<void> | null = null;
 const initialRoomState = (rooms: RoomDefinition[], currentHp: number, elapsedMs: number): ExpeditionState => ({ dungeonId: DUNGEONS[0].id, rooms, currentRoomIndex: 0, completedRooms: 0, defeatedMonsters: 0, temporaryGold: 0, earnedXp: 0, startedAt: Date.now(), activeElapsedMs: elapsedMs, currentHp, phase: 'room', securedGold: 0, lostGold: 0, loot: [], currentRoomLoot: [] });
 
 export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
   totalXp: PLAYER.initialState.totalXp, gold: PLAYER.initialState.gold, completedDungeonIds: [...PLAYER.initialState.completedDungeonIds], ownedEquipment: PLAYER.initialState.ownedEquipment, equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, level: PLAYER.initialState.level, availableTalentPoints: PLAYER.initialState.availableTalentPoints, unlockedTalents: PLAYER.initialState.unlockedTalents, expedition: null, inventory: [], consumables: [], lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: false, saveStatus: 'idle', saveError: null,
-  hydrate: () => { if (hydrationPromise) return hydrationPromise; hydrationPromise = (async () => { try { const save = await loadGame(); if (save) set({ gold: save.gold, totalXp: save.totalXp, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level: save.level, availableTalentPoints: save.availableTalentPoints, unlockedTalents: save.unlockedTalents }); set({ hydrated: true }); } catch (error) { hydrationPromise = null; set({ saveStatus: 'error', saveError: error instanceof Error ? error.message : 'Unable to load save.' }); throw error; } })(); return hydrationPromise; },
+  hydrate: () => { if (hydrationPromise) return hydrationPromise; hydrationPromise = (async () => { try { const save = await loadGame(); if (save) { const level = getLevelFromXp(save.totalXp); const unlockedTalents = [...new Set(save.unlockedTalents)]; set({ gold: save.gold, totalXp: save.totalXp, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level, availableTalentPoints: getAvailableTalentPoints(level, unlockedTalents, TALENTS), unlockedTalents }); } set({ hydrated: true }); } catch (error) { hydrationPromise = null; set({ saveStatus: 'error', saveError: error instanceof Error ? error.message : 'Unable to load save.' }); throw error; } })(); return hydrationPromise; },
   startExpedition: (random) => {
     if (get().expedition?.phase === 'room' || get().expedition?.phase === 'decision') return;
     const rooms = generateRooms(DUNGEONS[0], random);
@@ -81,9 +84,12 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     const drops = result === 'victory' && target ? rollLoot(LOOT_TABLES[target.id]) : [];
     const expeditionLoot = addItems(expedition.loot, drops);
     const updated = { ...expedition, loot: expeditionLoot, currentRoomLoot: drops, currentHp, activeElapsedMs: expedition.activeElapsedMs + elapsedMs, completedRooms: result === 'victory' ? expedition.completedRooms + 1 : expedition.completedRooms, defeatedMonsters: result === 'victory' && target ? expedition.defeatedMonsters + 1 : expedition.defeatedMonsters, temporaryGold: expedition.temporaryGold + tempGold, earnedXp: expedition.earnedXp + earnedXp };
-    if (result === 'defeat') { set({ expedition: { ...updated, phase: 'result', result: 'failed', lostGold: updated.temporaryGold, temporaryGold: 0 }, lastLostLoot: expeditionLoot, lootValue: inventoryValue(expeditionLoot, LOOT_ITEMS), totalXp: state.totalXp + earnedXp }); void get().persist(); }
-    else if (room.type === 'boss') { set({ expedition: { ...updated, phase: 'result', result: 'completed', securedGold: updated.temporaryGold, temporaryGold: 0 }, inventory: addItems(state.inventory, expeditionLoot), lastLoot: expeditionLoot, lootValue: inventoryValue(expeditionLoot, LOOT_ITEMS), totalXp: state.totalXp + earnedXp, gold: state.gold + updated.temporaryGold, completedDungeonIds: [...new Set([...state.completedDungeonIds, expedition.dungeonId])] }); void get().persist(); }
-    else set({ expedition: { ...updated, phase: 'decision' }, totalXp: state.totalXp + earnedXp });
+    const totalXp = state.totalXp + earnedXp;
+    const level = getLevelFromXp(totalXp);
+    const availableTalentPoints = getAvailableTalentPoints(level, state.unlockedTalents, TALENTS);
+    if (result === 'defeat') { set({ expedition: { ...updated, phase: 'result', result: 'failed', lostGold: updated.temporaryGold, temporaryGold: 0 }, lastLostLoot: expeditionLoot, lootValue: inventoryValue(expeditionLoot, LOOT_ITEMS), totalXp, level, availableTalentPoints }); void get().persist(); }
+    else if (room.type === 'boss') { set({ expedition: { ...updated, phase: 'result', result: 'completed', securedGold: updated.temporaryGold, temporaryGold: 0 }, inventory: addItems(state.inventory, expeditionLoot), lastLoot: expeditionLoot, lootValue: inventoryValue(expeditionLoot, LOOT_ITEMS), totalXp, level, availableTalentPoints, gold: state.gold + updated.temporaryGold, completedDungeonIds: [...new Set([...state.completedDungeonIds, expedition.dungeonId])] }); void get().persist(); }
+    else set({ expedition: { ...updated, phase: 'decision' }, totalXp, level, availableTalentPoints });
     useCombatStore.getState().reset();
   },
   collectTreasure: () => {
@@ -117,6 +123,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     void get().persist();
   },
   buyEquipment: (itemId) => { const state = get(); const item = EQUIPMENT.find((entry) => entry.id === itemId); if (!item || item.purchasePrice === null || state.expedition || state.ownedEquipment.some((entry) => entry.itemId === itemId) || state.gold < item.purchasePrice) return false; set({ gold: state.gold - item.purchasePrice, ownedEquipment: [...state.ownedEquipment, { itemId, purchasePrice: item.purchasePrice }] }); void get().persist(); return true; },
+  unlockTalent: (talentId) => { const state = get(); if (state.expedition && state.expedition.phase !== 'result') return false; const level = getLevelFromXp(state.totalXp); const availableTalentPoints = getAvailableTalentPoints(level, state.unlockedTalents, TALENTS); if (!canUnlockTalent(talentId, state.unlockedTalents, availableTalentPoints, TALENTS)) return false; const unlockedTalents = [...state.unlockedTalents, talentId]; const remainingPoints = getAvailableTalentPoints(level, unlockedTalents, TALENTS); const stats = currentPlayerStats({ ...state, unlockedTalents }); set({ unlockedTalents, level, availableTalentPoints: remainingPoints, expedition: state.expedition?.phase === 'result' ? { ...state.expedition, currentHp: stats.maxHp } : state.expedition }); void get().persist(); return true; },
   buyConsumable: (itemId) => { const state = get(); const item = CONSUMABLES.find((entry) => entry.id === itemId); if (!item || state.expedition || state.gold < item.purchasePrice) return false; set({ gold: state.gold - item.purchasePrice, consumables: addItems(state.consumables, [{ itemId, quantity: 1 }]) }); void get().persist(); return true; },
   useConsumable: (itemId) => { const state = get(); const item = CONSUMABLES.find((entry) => entry.id === itemId); const expedition = state.expedition; const owned = state.consumables.find((entry) => entry.itemId === itemId); if (!item || item.effect !== 'heal' || !expedition || expedition.phase !== 'decision' || !owned || owned.quantity < 1) return 0; const maxHp = currentPlayerStats(state).maxHp; if (expedition.currentHp >= maxHp) return 0; const restored = Math.min(item.healing, maxHp - expedition.currentHp); const consumables = state.consumables.flatMap((entry) => entry.itemId !== itemId ? [entry] : entry.quantity > 1 ? [{ ...entry, quantity: entry.quantity - 1 }] : []); set({ consumables, expedition: { ...expedition, currentHp: expedition.currentHp + restored } }); return restored; },
   equipEquipment: (itemId) => { const state = get(); const item = EQUIPMENT.find((entry) => entry.id === itemId); if (!item || state.expedition || !state.ownedEquipment.some((entry) => entry.itemId === itemId)) return false; set(item.slot === 'weapon' ? { equippedWeaponId: itemId } : { equippedArmorId: itemId }); void get().persist(); return true; },
