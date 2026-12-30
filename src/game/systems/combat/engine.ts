@@ -42,6 +42,7 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
   let enemyAttackCount = snapshot.enemyAttackCount;
 
   const addEvent = (event: Omit<CombatEvent, 'id'>) => { events.push({ ...event, id: ++eventId }); };
+  const passiveMessage = (message: string | undefined, fallback: string) => (message ?? fallback).replaceAll('{monster}', names.enemy);
   const setPassiveState = (nextState: MonsterPassiveState) => {
     passiveStates = passiveStates.map((state) => state.passiveId === nextState.passiveId ? nextState : state);
   };
@@ -57,13 +58,13 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
         enemy.stats.attackIntervalMs = Math.max(1, Math.round(oldInterval * ability.effect.multiplier));
         enemy.attackProgressMs = relativeProgress * enemy.stats.attackIntervalMs;
         setPassiveState({ passiveId: 'frenzy', active: true });
-        addEvent({ type: 'passive', passiveId: ability.id, passiveAction: 'activated', targetId: enemy.id, message: ability.messages.activated ?? `${ability.name} activated!` });
+        addEvent({ type: 'passive', passiveId: ability.id, passiveAction: 'activated', targetId: enemy.id, message: passiveMessage(ability.messages.activated, `${ability.name} activated!`) });
       } else if (ability.effect.type === 'attack-bonus') {
         const state = passiveStates.find((entry) => entry.passiveId === ability.id);
         if (state?.passiveId !== 'enrage' || state.active) continue;
         enemy.stats.attack += ability.effect.amount;
         setPassiveState({ passiveId: 'enrage', active: true });
-        addEvent({ type: 'passive', passiveId: ability.id, passiveAction: 'activated', targetId: enemy.id, message: ability.messages.activated ?? `${ability.name} activated!` });
+        addEvent({ type: 'passive', passiveId: ability.id, passiveAction: 'activated', targetId: enemy.id, message: passiveMessage(ability.messages.activated, `${ability.name} activated!`) });
       }
     }
   };
@@ -96,7 +97,7 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
           const reduced = Math.min(boneAbility.effect.amount, Math.max(0, damage - 1));
           damage = Math.max(1, damage - reduced);
           setPassiveState({ passiveId: 'bone-armor', consumed: true, lastDamageReduction: reduced });
-          addEvent({ type: 'passive', passiveId: boneAbility.id, passiveAction: 'consumed', targetId: enemy.id, damage: reduced, message: (boneAbility.messages.consumed ?? `${boneAbility.name} absorbs {damage} damage.`).replace('{damage}', String(reduced)) });
+          addEvent({ type: 'passive', passiveId: boneAbility.id, passiveAction: 'consumed', targetId: enemy.id, damage: reduced, message: passiveMessage(boneAbility.messages.consumed, `${boneAbility.name} absorbs {damage} damage.`).replace('{damage}', String(reduced)) });
         }
       }
       enemy.currentHp = Math.max(0, enemy.currentHp - damage);
@@ -114,7 +115,7 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
       const nextAttackCount = enemyAttackCount + 1;
       const heavyAbility = snapshot.rules.enemyPassives.find((ability) => ability.effect.type === 'attack-multiplier');
       const heavyStrike = heavyAbility?.effect.type === 'attack-multiplier' && heavyAbility.trigger.type === 'every-nth-attack' && nextAttackCount % heavyAbility.trigger.count === 0;
-      if (heavyStrike && heavyAbility) addEvent({ type: 'passive', passiveId: heavyAbility.id, passiveAction: 'attack', attackerId: enemy.id, targetId: player.id, message: heavyAbility.messages.attack ?? `${heavyAbility.name}!` });
+      if (heavyStrike && heavyAbility) addEvent({ type: 'passive', passiveId: heavyAbility.id, passiveAction: 'attack', attackerId: enemy.id, targetId: player.id, message: passiveMessage(heavyAbility.messages.attack, `${heavyAbility.name}!`) });
       const effectiveAttack = heavyStrike && heavyAbility?.effect.type === 'attack-multiplier' ? Math.floor(enemy.stats.attack * heavyAbility.effect.multiplier) : enemy.stats.attack;
       const baseDamage = calculateDamage(effectiveAttack, player.stats.defense);
       const damage = applyDamageReductions(baseDamage, playerHitCount === 0 ? snapshot.rules.firstHitReduction : 0, snapshot.rules.isBoss ? snapshot.rules.bossDamageReduction : 0, snapshot.rules.isBoss ? 0 : snapshot.rules.regularDamageReduction);

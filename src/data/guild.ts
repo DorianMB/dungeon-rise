@@ -1,0 +1,27 @@
+import type { GuildDungeonDefinition } from '../game/models/guild';
+
+export const GUILD_CREATION_COST = 500;
+export const GUILD_COMMISSION_RATE = 0.1;
+
+export const LEGACY_EXPLORERS = [
+  { id: 'explorer-1', name: 'Explorer I', explorationPower: 1, speed: 1, recruitmentCost: 100 },
+  { id: 'explorer-2', name: 'Explorer II', explorationPower: 1, speed: 1.1, recruitmentCost: 175 },
+  { id: 'explorer-3', name: 'Explorer III', explorationPower: 2, speed: 1.15, recruitmentCost: 300 },
+  { id: 'explorer-4', name: 'Explorer IV', explorationPower: 2, speed: 1.2, recruitmentCost: 450 },
+  { id: 'explorer-5', name: 'Explorer V', explorationPower: 3, speed: 1.25, recruitmentCost: 700 },
+  { id: 'explorer-6', name: 'Explorer VI', explorationPower: 4, speed: 1.3, recruitmentCost: 1000 },
+] as const;
+
+export const RECRUITMENT_CANDIDATE_COUNT = 3;
+export const RECRUITMENT_REFRESH_COST_PER_RANK = 50;
+export const EXPLORER_NAME_POOL = [
+  'Edric', 'Rowan', 'Kaelen', 'Alden', 'Brenna', 'Lyra', 'Mira', 'Thalia', 'Elara', 'Cedric', 'Gareth', 'Alaric',
+  'Nessa', 'Riven', 'Soren', 'Dorian', 'Freya', 'Maeve', 'Corvin', 'Eira', 'Sylas', 'Leif', 'Talia', 'Orin',
+] as const;
+
+export const GUILD_DUNGEONS: readonly GuildDungeonDefinition[] = [
+  { id: 'rat-nest', rank: 1, baseDurationMs: 120_000, directGold: { min: 4, max: 8 }, xp: { min: 4, max: 6 }, guaranteedLoot: [{ itemId: 'rat-tooth', min: 1, max: 2 }], bonusLoot: [{ itemId: 'metal-scrap', quantity: 1, chance: 0.2 }] },
+  { id: 'forgotten-caverns', rank: 2, baseDurationMs: 300_000, directGold: { min: 16, max: 24 }, xp: { min: 12, max: 18 }, guaranteedLoot: [{ itemId: 'goblin-ear', min: 1, max: 2 }, { itemId: 'skeleton-bone', min: 1, max: 1 }], bonusLoot: [{ itemId: 'hobgoblin-badge', quantity: 1, chance: 0.15 }] },
+  { id: 'abandoned-mines', rank: 3, baseDurationMs: 480_000, directGold: { min: 35, max: 55 }, xp: { min: 25, max: 40 }, guaranteedLoot: [{ itemId: 'spider-silk', min: 1, max: 2 }, { itemId: 'rusted-pickaxe-head', min: 1, max: 1 }], bonusLoot: [{ itemId: 'guardian-core', quantity: 1, chance: 0.3 }] },
+  { id: 'sunken-crypt', rank: 4, baseDurationMs: 720_000, directGold: { min: 75, max: 110 }, xp: { min: 55, max: 80 }, guaranteedLoot: [{ itemId: 'tarnished-emblem', min: 1, max: 2 }, { itemId: 'ectoplasm', min: 1, max: 1 }], bonusLoot: [{ itemId: 'engraved-rune', quantity: 1, chance: 0.2 }] },
+];

@@ -11,13 +11,14 @@ export interface TalentBonuses {
   lootChanceIncrease: number; goldRewardIncrease: number; combatSpeeds: CombatSpeed[];
 }
 export const EMPTY_TALENT_BONUSES: TalentBonuses = { maxHp: 0, attack: 0, defense: 0, attackIntervalReduction: 0, bossAttack: 0, openingStrikeDamage: 0, firstHitReduction: 0, bossDamageReduction: 0, enemyAttackIntervalIncrease: 0, regularDamageReduction: 0, potionHealing: 0, victoryHealing: 0, treasureHealing: 0, potionPriceReduction: 0, goldPerKill: 0, xpPerKill: 0, lootSaleIncrease: 0, treasureItems: [], lootChanceIncrease: 0, goldRewardIncrease: 0, combatSpeeds: [1] };
-export function calculatePlayerStats(baseStats: CombatStats, player: PlayerState, equipment: readonly EquipmentDefinition[], talents: TalentBonuses = EMPTY_TALENT_BONUSES): CombatStats {
+export interface TemporaryStatBonuses { attack?: number; defense?: number; }
+export function calculatePlayerStats(baseStats: CombatStats, player: PlayerState, equipment: readonly EquipmentDefinition[], talents: TalentBonuses = EMPTY_TALENT_BONUSES, temporary: TemporaryStatBonuses = {}): CombatStats {
   const weapon = equipment.find((item) => item.id === player.equippedWeaponId);
   const armor = equipment.find((item) => item.id === player.equippedArmorId);
   return {
     maxHp: baseStats.maxHp + talents.maxHp,
-    attack: baseStats.attack + (weapon?.slot === 'weapon' ? weapon.statBonus : 0) + talents.attack,
-    defense: baseStats.defense + (armor?.slot === 'armor' ? armor.statBonus : 0) + talents.defense,
+    attack: baseStats.attack + (weapon?.slot === 'weapon' ? weapon.statBonus : 0) + talents.attack + (temporary.attack ?? 0),
+    defense: baseStats.defense + (armor?.slot === 'armor' ? armor.statBonus : 0) + talents.defense + (temporary.defense ?? 0),
     attackIntervalMs: Math.max(1, Math.round(baseStats.attackIntervalMs * (1 - Math.min(1, talents.attackIntervalReduction)))),
   };
 }

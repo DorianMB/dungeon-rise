@@ -12,18 +12,23 @@ export interface EquipmentDefinition {
   statBonus: number;
   purchasePrice: number | null;
   resalePrice: number | null;
+  unlockDungeonId?: string;
 }
 
-export interface ConsumableDefinition {
+interface ConsumableBase {
   id: ItemId;
   name: string;
   category: 'consumable';
-  effect: 'heal';
   purchasePrice: number;
-  healing: number;
   stackable: boolean;
   sellable: boolean;
+  unlockDungeonId?: string;
 }
+
+export type ConsumableDefinition =
+  | (ConsumableBase & { effect: 'heal'; healing: number })
+  | (ConsumableBase & { effect: 'attack-boost'; amount: number })
+  | (ConsumableBase & { effect: 'defense-boost'; amount: number });
 
 export interface LootItemDefinition {
   id: ItemId;
@@ -35,3 +40,5 @@ export interface LootDrop {
   guaranteed: Array<{ itemId: ItemId; quantity: number }>;
   bonus: Array<{ itemId: ItemId; quantity: number; chance: number }>;
 }
+
+export interface TreasureReward extends LootDrop { goldReward: number; }

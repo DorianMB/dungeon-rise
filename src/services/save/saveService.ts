@@ -4,9 +4,14 @@ import type { ActiveExpeditionSave } from '../../game/models/dungeon';
 import type { CombatSpeed } from '../../game/models/combat';
 import type { Inventory } from '../../game/models/item';
 import type { OwnedEquipment } from '../../game/models/player';
+import type { GuildState, LegacyGuildState } from '../../game/models/guild';
+import { createEmptyGuildState } from '../../game/models/guild';
+import { migrateLegacyGuildState } from '../../game/systems/guild/guild';
 
 const KEY = 'dungeonrise-save';
-const CURRENT_SCHEMA_VERSION = 4;
+const RESET_TOKEN_KEY = 'dungeonrise-save-reset-token';
+const WRITE_LEASE_KEY = 'dungeonrise-save-write-lease';
+const CURRENT_SCHEMA_VERSION = 6;
 const inventorySchema = z.array(z.object({ itemId: z.string(), quantity: z.number().int().positive() }));
 const activeExpeditionSchema = z.object({ id: z.string().min(1), dungeonId: z.string().min(1), completedRooms: z.number().int().nonnegative(), temporaryGold: z.number().nonnegative(), loot: inventorySchema, earnedXp: z.number().nonnegative(), activeElapsedMs: z.number().nonnegative() });
 const legacySaveFields = {
@@ -17,22 +22,61 @@ const legacySaveFields = {
 };
 const combatSpeedSchema = z.union([z.literal(1), z.literal(1.5), z.literal(2)]).catch(1);
 const saveFields = { ...legacySaveFields, combatSpeed: combatSpeedSchema };
+const guildRewardPoolSchema = z.object({ grossValue: z.number().nonnegative(), commissionPaid: z.number().nonnegative(), netGold: z.number().nonnegative(), xp: z.number().nonnegative(), loot: inventorySchema, completedMissions: z.number().int().nonnegative() });
+const legacyGuildStateSchema = z.object({ founded: z.boolean(), revision: z.number().int().nonnegative(), explorers: z.array(z.object({ profileId: z.string(), status: z.enum(['idle', 'exploring']), dungeonId: z.string().nullable(), missionElapsedMs: z.number().nonnegative(), missionCycle: z.number().int().nonnegative(), pending: guildRewardPoolSchema })).max(6) });
+const explorerNameSchema = z.string().min(1).max(30).refine((name) => name.trim().length > 0 && !/[\u0000-\u001F\u007F-\u009F]/.test(name));
+const recruitmentCandidateSchema = z.object({ id: z.string().min(1), name: explorerNameSchema, explorationPower: z.number().int().positive(), speed: z.number().positive(), recruitmentCost: z.number().int().nonnegative() });
+const recruitmentSelectionSchema = z.object({ id: z.string().min(1), dungeonRank: z.number().int().min(3), candidates: z.array(recruitmentCandidateSchema).length(3).refine((candidates) => new Set(candidates.map((candidate) => candidate.id)).size === 3) });
+const guildExplorerSchema = recruitmentCandidateSchema.extend({ status: z.enum(['idle', 'exploring']), dungeonId: z.string().nullable(), missionElapsedMs: z.number().nonnegative(), missionCycle: z.number().int().nonnegative(), pending: guildRewardPoolSchema });
+const guildStateSchema = z.object({ founded: z.boolean(), revision: z.number().int().nonnegative(), explorers: z.array(guildExplorerSchema).refine((explorers) => new Set(explorers.map((explorer) => explorer.id)).size === explorers.length), recruitmentSelection: recruitmentSelectionSchema.nullable().default(null) });
 const v1Schema = z.object({ schemaVersion: z.literal(1), ...legacySaveFields });
 const v2Schema = z.object({ schemaVersion: z.literal(2), ...legacySaveFields, activeExpedition: activeExpeditionSchema.nullable().default(null) });
 const v3Schema = z.object({ schemaVersion: z.literal(3), ...legacySaveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), combatSpeed: combatSpeedSchema });
-const v4Schema = z.object({ schemaVersion: z.literal(CURRENT_SCHEMA_VERSION), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null) });
+const v4Schema = z.object({ schemaVersion: z.literal(4), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null) });
+const v5Schema = z.object({ schemaVersion: z.literal(5), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: legacyGuildStateSchema.default({ founded: false, revision: 0, explorers: [] }) });
+const v6Schema = z.object({ schemaVersion: z.literal(CURRENT_SCHEMA_VERSION), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()) });
 const envelopeSchema = z.object({ schemaVersion: z.number().int().positive(), iv: z.string(), ciphertext: z.string() });
 export interface SaveData {
   schemaVersion: number; savedAt: string; gold: number; totalXp: number; inventory: Inventory; consumables: Inventory;
   ownedEquipment: OwnedEquipment[]; equippedWeaponId: string; equippedArmorId: string; completedDungeonIds: string[];
-  level: number; availableTalentPoints: number; unlockedTalents: string[]; activeExpedition: ActiveExpeditionSave | null; combatSpeed: CombatSpeed;
+  level: number; availableTalentPoints: number; unlockedTalents: string[]; activeExpedition: ActiveExpeditionSave | null; combatSpeed: CombatSpeed; guild: GuildState;
 }
 export type SaveSnapshot = Omit<SaveData, 'schemaVersion' | 'savedAt'>;
 export interface SaveEnvelope { schemaVersion: number; iv: string; ciphertext: string; }
 let writeQueue: Promise<void> = Promise.resolve();
 function enqueueWrite<T>(operation: () => Promise<T> | T): Promise<T> { const result = writeQueue.then(operation); writeQueue = result.then(() => undefined, () => undefined); return result; }
-function refundOldTalents(previous: Omit<SaveData, 'schemaVersion' | 'combatSpeed'> & { schemaVersion: number; combatSpeed?: CombatSpeed }): SaveData {
-  return { ...previous, schemaVersion: CURRENT_SCHEMA_VERSION, combatSpeed: previous.combatSpeed ?? 1, availableTalentPoints: Math.max(0, previous.level - 1), unlockedTalents: [], activeExpedition: null };
+async function withWriteLock<T>(operation: () => Promise<T> | T): Promise<T> {
+  if (navigator.locks) return navigator.locks.request('dungeonrise-save-write-v1', { mode: 'exclusive' }, operation);
+  const owner = crypto.randomUUID();
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    let lease: { owner: string; expiresAt: number } | null = null;
+    try {
+      const raw = localStorage.getItem(WRITE_LEASE_KEY);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (typeof parsed === 'object' && parsed !== null && 'owner' in parsed && 'expiresAt' in parsed && typeof parsed.owner === 'string' && typeof parsed.expiresAt === 'number') lease = { owner: parsed.owner, expiresAt: parsed.expiresAt };
+      }
+    } catch { lease = null; }
+    if (!lease || lease.expiresAt <= Date.now()) {
+      const leaseRaw = JSON.stringify({ owner, expiresAt: Date.now() + 30_000 });
+      localStorage.setItem(WRITE_LEASE_KEY, leaseRaw);
+      if (localStorage.getItem(WRITE_LEASE_KEY) === leaseRaw) {
+        try { return await operation(); }
+        finally {
+          try {
+            const current = localStorage.getItem(WRITE_LEASE_KEY);
+            if (current) { const parsed = JSON.parse(current) as { owner?: unknown }; if (parsed.owner === owner) localStorage.removeItem(WRITE_LEASE_KEY); }
+          } catch { /* The lease will expire if storage becomes unavailable. */ }
+        }
+      }
+    }
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 20 + Math.floor(Math.random() * 30)));
+  }
+  throw new Error('Unable to acquire the save write lock. Close other game tabs and retry.');
+}
+function refundOldTalents(previous: Omit<SaveData, 'schemaVersion' | 'combatSpeed' | 'guild'> & { schemaVersion: number; combatSpeed?: CombatSpeed }): SaveData {
+  return { ...previous, combatSpeed: previous.combatSpeed ?? 1, guild: createEmptyGuildState(), availableTalentPoints: Math.max(0, previous.level - 1), unlockedTalents: [], activeExpedition: null };
 }
 async function decodeEnvelope(serialized: string): Promise<SaveData> {
   let parsedJson: unknown;
@@ -53,16 +97,41 @@ async function decodeEnvelope(serialized: string): Promise<SaveData> {
   if (version !== envelope.schemaVersion) throw new Error('The save envelope and its contents have different versions.');
   if (version === 1) { const result = v1Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 1 save failed validation and cannot be loaded.'); return refundOldTalents({ ...result.data, activeExpedition: null }); }
   if (version === 2) { const result = v2Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 2 save failed validation and cannot be loaded.'); return refundOldTalents(result.data); }
-  if (version === 3) { const result = v3Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 3 save failed validation and cannot be loaded.'); return { ...result.data, schemaVersion: CURRENT_SCHEMA_VERSION }; }
-  if (version === CURRENT_SCHEMA_VERSION) { const result = v4Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return result.data; }
+  if (version === 3) { const result = v3Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 3 save failed validation and cannot be loaded.'); return { ...result.data, guild: createEmptyGuildState() }; }
+  if (version === 4) { const result = v4Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 4 save failed validation and cannot be loaded.'); return { ...result.data, guild: createEmptyGuildState() }; }
+  if (version === 5) { const result = v5Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 5 save failed validation and cannot be loaded.'); return { ...result.data, schemaVersion: CURRENT_SCHEMA_VERSION, guild: migrateLegacyGuildState(result.data.guild as LegacyGuildState) }; }
+  if (version === CURRENT_SCHEMA_VERSION) { const result = v6Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return result.data; }
   throw new Error(`Save schema version ${version} is not supported.`);
 }
 export async function saveGame(data: SaveSnapshot): Promise<string> {
   const savedAt = new Date().toISOString(); const snapshot = { ...data, schemaVersion: CURRENT_SCHEMA_VERSION, savedAt };
-  await enqueueWrite(async () => { const validated = v4Schema.parse(snapshot); const encrypted = await encrypt(JSON.stringify(validated)); const envelope: SaveEnvelope = { schemaVersion: CURRENT_SCHEMA_VERSION, ...encrypted }; localStorage.setItem(KEY, JSON.stringify(envelope)); });
+  const resetToken = localStorage.getItem(RESET_TOKEN_KEY);
+  await enqueueWrite(async () => {
+    const write = async () => {
+      if (localStorage.getItem(RESET_TOKEN_KEY) !== resetToken) throw new Error('The save was cancelled because the game was reset in another tab.');
+      let guild = snapshot.guild;
+      const currentSerialized = localStorage.getItem(KEY);
+      if (currentSerialized) {
+        try {
+          const current = await decodeEnvelope(currentSerialized);
+          if (current.guild.revision > guild.revision) guild = current.guild;
+        } catch { /* The caller's validated in-memory snapshot remains authoritative if storage is unreadable. */ }
+      }
+      const validated = v5Schema.parse({ ...snapshot, guild });
+      const encrypted = await encrypt(JSON.stringify(validated));
+      const envelope: SaveEnvelope = { schemaVersion: CURRENT_SCHEMA_VERSION, ...encrypted };
+      localStorage.setItem(KEY, JSON.stringify(envelope));
+    };
+    await withWriteLock(write);
+  });
   return savedAt;
 }
 export async function loadGame(): Promise<SaveData | null> { await writeQueue; const raw = localStorage.getItem(KEY); return raw ? decodeEnvelope(raw) : null; }
 export async function validateSaveFile(serialized: string): Promise<SaveData> { return decodeEnvelope(serialized); }
 export async function getEncryptedSave(): Promise<string> { await writeQueue; const serialized = localStorage.getItem(KEY); if (!serialized) throw new Error('There is no saved game to export yet.'); return serialized; }
-export async function deleteSavedGame(): Promise<void> { await enqueueWrite(() => localStorage.removeItem(KEY)); }
+export async function deleteSavedGame(): Promise<void> {
+  await enqueueWrite(async () => {
+    const remove = () => { localStorage.setItem(RESET_TOKEN_KEY, crypto.randomUUID()); localStorage.removeItem(KEY); };
+    await withWriteLock(remove);
+  });
+}

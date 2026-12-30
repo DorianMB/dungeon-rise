@@ -1,0 +1,35 @@
+import { DoorOpen, Skull, Trophy } from 'lucide-react';
+import { DUNGEONS } from '../data/dungeons';
+import type { ExpeditionState } from '../game/models/dungeon';
+import type { Inventory } from '../game/models/item';
+import { isDungeonUnlocked } from '../game/models/dungeon';
+import { LootItemCard } from './LootItemCardView';
+import { LOOT_ITEMS } from '../data/loot';
+
+export function ExpeditionSummaryView({ expedition, completedDungeonIds, loot, lootValue, onReturn }: {
+  expedition: ExpeditionState;
+  completedDungeonIds: readonly string[];
+  loot: Inventory;
+  lootValue: number;
+  onReturn: () => void;
+}) {
+  const dungeon = DUNGEONS.find((entry) => entry.id === expedition.dungeonId);
+  const title = expedition.result === 'completed' ? 'Expedition Completed' : expedition.result === 'failed' ? 'Expedition Failed' : 'Expedition Ended';
+  const newUnlocks = expedition.result === 'completed' ? DUNGEONS.filter((entry) => entry.id !== expedition.dungeonId && entry.unlockRequirements.includes(expedition.dungeonId) && isDungeonUnlocked(entry, completedDungeonIds)) : [];
+  const ResultIcon = expedition.result === 'completed' ? Trophy : expedition.result === 'failed' ? Skull : DoorOpen;
+  return <main className="expedition-summary-page">
+    <section className={`expedition-summary expedition-summary-${expedition.result}`}>
+      <div className="summary-result-icon"><ResultIcon size={30} /></div>
+      <span className="summary-eyebrow">EXPEDITION REPORT</span>
+      <h2>{title}</h2>
+      <h3 className="summary-dungeon-name">{dungeon?.name ?? expedition.dungeonId}</h3>
+      {expedition.result === 'completed' && <p className="summary-boss-victory"><Trophy size={17} />Boss defeated. Dungeon completed.</p>}
+      <div className="summary-stat-grid"><article><span>Rooms cleared</span><strong>{expedition.completedRooms}</strong></article><article><span>Monsters defeated</span><strong>{expedition.defeatedMonsters}</strong></article><article><span>Gold secured</span><strong>{expedition.securedGold}</strong></article><article><span>Gold lost</span><strong>{expedition.lostGold}</strong></article><article><span>XP earned</span><strong>{expedition.earnedXp}</strong></article><article><span>Active duration</span><strong>{(expedition.activeElapsedMs / 1000).toFixed(1)}s</strong></article></div>
+      {newUnlocks.length > 0 && <div className="summary-unlocks"><strong>New dungeon unlocked</strong>{newUnlocks.map((entry) => <span key={entry.id}>{entry.name}</span>)}</div>}
+      {loot.length > 0 && <section className="loot-list"><h3>{expedition.result === 'failed' ? 'Loot Lost' : 'Loot Secured'}</h3><div className="loot-card-row">{loot.map((entry) => { const item = LOOT_ITEMS.find((definition) => definition.id === entry.itemId); return item ? <LootItemCard key={entry.itemId} item={item} quantity={entry.quantity} variant="compact" /> : null; })}</div></section>}
+      {loot.length === 0 && <p className="summary-empty-loot">No loot {expedition.result === 'failed' ? 'recovered' : 'collected'}.</p>}
+      <p className="summary-loot-value">Total loot value: <strong>{lootValue} Gold</strong></p>
+      <button className="summary-return-button" onClick={onReturn}><DoorOpen size={18} />Return to Town</button>
+    </section>
+  </main>;
+}

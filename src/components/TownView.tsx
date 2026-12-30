@@ -1,0 +1,25 @@
+import { Backpack, Mountain, Sparkles, Store, Users } from 'lucide-react';
+import { TownNavigationCard } from './TownNavigationCard';
+
+export type TownDestination = 'town' | 'exploration' | 'inventory' | 'merchant' | 'talents' | 'guild';
+
+export function TownView({ completedDungeonCount, dungeonCount, talentPoints, guildUnlocked, guildFounded, activeExplorerCount, onNavigate }: {
+  completedDungeonCount: number;
+  dungeonCount: number;
+  talentPoints: number;
+  guildUnlocked: boolean;
+  guildFounded: boolean;
+  activeExplorerCount: number;
+  onNavigate: (destination: TownDestination) => void;
+}) {
+  return <main className="town-hub">
+    <header className="town-hub-heading"><span>WELCOME BACK</span><h2>Town</h2><p>Choose your next step, Explorer.</p></header>
+    <section className="town-navigation-grid" aria-label="Town destinations">
+      <TownNavigationCard featured icon={Mountain} title="Exploration" description="Explore dungeons, defeat monsters and collect loot." tone="gold" metric={`${completedDungeonCount} / ${dungeonCount} dungeons completed`} onClick={() => onNavigate('exploration')} />
+      <TownNavigationCard icon={Backpack} title="Inventory" description="Manage your loot and equipment." tone="blue" onClick={() => onNavigate('inventory')} />
+      <TownNavigationCard icon={Store} title="Merchant" description="Buy equipment and sell your loot." tone="gold" onClick={() => onNavigate('merchant')} />
+      <TownNavigationCard icon={Sparkles} title="Talents" description="Improve your explorer's abilities." tone="purple" metric={`${talentPoints} talent points available`} onClick={() => onNavigate('talents')} />
+      <TownNavigationCard icon={Users} title="Explorer's Guild" description="Manage your hired explorers." tone="green" metric={guildFounded ? `${activeExplorerCount} explorers on expeditions` : undefined} status={!guildUnlocked ? 'Complete Abandoned Mines to unlock' : guildFounded ? 'Guild founded' : 'Available to found'} onClick={() => onNavigate('guild')} />
+    </section>
+  </main>;
+}

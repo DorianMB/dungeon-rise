@@ -1,13 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.1
-- **Version du jeu ciblée :** V1.1
-- **Statut :** règles de la V1.1 appliquées ; équilibrage existant des monstres de Forgotten Caverns conservé
+- **Version du document :** 1.3
+- **Dernière mise à jour :** 30 décembre 2026
+- **Version du jeu validée :** V1.2.2 (V1.2.0, V1.2.1 et refonte Town validées manuellement par le joueur)
+- **Version du jeu ciblée :** V1.3 — Guild Expansion, en quatre lots successifs (§19 à §22)
+- **Statut :** V1.2.2 fonctionnelle selon les retours du joueur ; V1.3 spécifiée et approuvée, pas encore développée
+- **Source de départ :** GDD v1.2 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges du prototype. Les principes de gameplay et les grandes orientations techniques reprennent les décisions validées. Les valeurs chiffrées du chapitre 12 et les conventions signalées comme provisoires sont des propositions de départ, à ajuster en jouant. Les fonctionnalités futures du chapitre 13 sont exclues de la V1.
-
+> Ce document constitue le cahier des charges de Dungeonrise. Les chapitres 1 à 11 définissent les règles générales ; le §12 conserve les données historiques de V1.0, le §14 les modifications de V1.1, le §15 le contenu de V1.2.0 et le §16 la guilde initiale V1.2.1. Le §18 documente la navigation V1.2.2. Les §19 (recrutement), §20 (progression), §21 (améliorations) et §22 (hors ligne) sont les nouvelles spécifications V1.3 approuvées par le joueur. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; conserver toutes les autres règles, tables de données et fonctionnalités. Le §23 définit l'ordre de développement. Les valeurs sont validées pour le premier équilibrage V1.3, à ajuster uniquement après playtest. Ne pas implémenter les quatre lots simultanément.
 ---
 
 ## 1. Vision du jeu
@@ -32,9 +34,11 @@ Pour la V1, ce contexte suffit. L'histoire détaillée du monde, les factions et
 - Survivre à des salles de plus en plus difficiles.
 - Accumuler de l'or et de l'expérience.
 - Acquérir de meilleurs équipements et développer des talents permanents.
-- Vaincre le premier boss et terminer le premier donjon.
+- Vaincre les boss et débloquer de nouveaux donjons dans l'ordre de progression.
+- V1.2 : terminer Abandoned Mines, financer la création de la guilde et progresser vers Sunken Crypt.
+- À terme, faire des revenus des explorateurs un levier de progression incrémentale.
 
-La première victoire contre le boss constitue l'objectif de validation de la V1, mais ne termine pas définitivement la partie. Le joueur peut continuer à rejouer le donjon.
+La première victoire contre Rat Matriarch est une victoire d'introduction, pas la fin de la partie. Les donjons terminés restent rejouables.
 
 ### 1.5. Piliers du gameplay
 1. Exploration volontaire, salle par salle.
@@ -46,10 +50,21 @@ La première victoire contre le boss constitue l'objectif de validation de la V1
 ### 1.6. Vision à long terme
 Le rôle du joueur évoluera d'explorateur indépendant vers fondateur, puis maître de guilde. Les employés fourniront progressivement des revenus et de l'expérience automatiques. Le joueur se concentrera alors sur les nouveaux donjons et les boss à butin prestigieux.
 
-### 1.7. Périmètre de la V1
-La V1 comprend un personnage, un donjon de cinq salles, trois types de salles, quatre monstres classiques, un boss, un marchand, un inventaire, des armes, des armures, un consommable, un arbre de talents minimal et une sauvegarde locale.
+### 1.7. Périmètre et état du projet
 
-La guilde, les employés, les revenus automatisés, les quêtes, le crafting, les classes, les enchantements, les effets de statut, les résistances et la génération aléatoire de statistiques d'équipement sont hors périmètre.
+| Version | Contenu | Statut |
+|---|---|---|
+| V1.0 | Boucle personnelle, combat, inventaire, marchand, équipement, potion, XP, talents initiaux, sauvegarde | Historique, validée |
+| V1.1 | Rat Nest, deux donjons, six monstres, 58 talents, vitesse de combat ×1/×1,5/×2, capacités passives ennemies | Implémentée et validée |
+| V1.2.0 | Abandoned Mines et Sunken Crypt, huit monstres, huit équipements, huit loots, quatre nouvelles potions (deux soins et deux buffs), trésors par donjon, catalogue verrouillable | Implémentée et validée (§15) |
+| V1.2.1 | Guilde achetable, six explorateurs, affectations, récompenses aléatoires, commission et collecte manuelle, progression AFK onglet ouvert | Implémentée et validée (§16) |
+| V1.2.2 | Hub Town, écran Exploration distinct, retour unique après bilan | Implémentée et validée (§18) |
+| V1.3.0 | Recrutement aléatoire, capacité dynamique, renvoi et renommage | Spécifiée, approuvée (§19) |
+| V1.3.1 | XP, niveaux et bonus individuels | Spécifiée, approuvée (§20) |
+| V1.3.2 | Quatre améliorations de guilde | Spécifiée, approuvée (§21) |
+| V1.3.3 | Progression hors ligne de la guilde, limitée à 24 heures | Spécifiée, approuvée (§22) |
+
+Hors périmètre de V1.3 : automatisation des expéditions personnelles, équipement et simulation de combat des employés, blessures/échecs des salariés, classes et spécialisations, nouveaux donjons et équipements, quêtes, crafting, enchantements et revente automatique.
 
 ---
 
@@ -70,7 +85,7 @@ La guilde, les employés, les revenus automatisés, les quêtes, le crafting, le
 | localStorage | Persistance locale |
 | Vercel | Hébergement statique prévu |
 
-Le projet est une SPA entièrement front-end. Aucun backend, compte, API externe ou base de données distante n'est requis. La Web Crypto API et localStorage sont natifs du navigateur. Les vérifications seront réalisées manuellement en jouant ; Vitest est installé mais les tests unitaires ne sont pas un livrable de la V1. Git pourra être initialisé ultérieurement.
+Le projet est une SPA entièrement front-end. Aucun backend, compte, API externe ou base de données distante n'est requis. La Web Crypto API et localStorage sont natifs du navigateur. Les vérifications sont réalisées manuellement en jouant ; Vitest est installé mais les tests unitaires ne sont pas un livrable demandé. Le projet est versionné dans le dépôt GitHub DorianMB/dungeon-rise. Vérifier la compilation avec le script existant (sur Windows : `npm.cmd run build`).
 
 ### 2.2. Structure du projet
 Organisation recommandée, à créer uniquement au fur et à mesure des besoins :
@@ -119,11 +134,11 @@ Les récompenses, dépenses et modifications d'inventaire doivent être appliqu�
 | CombatStats | PV max, attaque, défense, intervalle d'attaque (ms) |
 | CombatantState | Identifiant, statistiques calculées, PV actuels, progression de l'attaque |
 | MonsterDefinition | ID stable, nom, stats, XP, or, table de loot, indicateur de boss, IDs de passifs |
-| DungeonDefinition | ID, nom, nombre de salles, ensembles de rencontres par position, boss |
-| ItemDefinition | ID, nom, catégorie, prix, bonus ou effet, empilement |
+| DungeonDefinition | ID, nom, difficulté, nombre de salles, ensembles de rencontres par position, boss, prérequis, table de trésor optionnelle (V1.2.0) |
+| ItemDefinition | ID, nom, catégorie, prix, bonus ou effet, empilement, prérequis d’achat optionnels (V1.2.0) |
 | TalentDefinition | ID, nom, branche, coût en points, prérequis, bonus |
 | LootTable | Entrées d'objets, probabilités et quantités |
-| ExpeditionState | ID du donjon, salles tirées, position, PV, or et loot temporaires, XP obtenue, temps écoulé, état de salle/combat |
+| ExpeditionState | ID du donjon, salles tirées, position, PV, or et loot temporaires, XP obtenue, temps écoulé, état de salle/combat, buffs de potion propres à l’expédition (V1.2.0) |
 | SaveData | Version, joueur, progression des donjons, expédition éventuellement active, bilan non acquitté si nécessaire, métadonnées |
 
 Les références aux objets, monstres, donjons et talents utilisent leurs identifiants stables, jamais leurs libellés. Les valeurs affichées (statistiques finales, valeur de l'inventaire, pourcentages) sont dérivées des données lorsque possible.
@@ -139,7 +154,7 @@ Les définitions et valeurs d'équilibrage résident dans des fichiers TypeScrip
 - Les règles non définies par le document ne doivent pas être inventées silencieusement : retenir une convention minimale provisoire et la signaler si nécessaire.
 
 ### 2.8. Évolutivité
-Le système de combat oppose deux entités génériques et n'est pas couplé au personnage principal. Les récompenses et la progression peuvent être attribuées depuis différentes sources. La réussite personnelle d'un donjon est enregistrée pour pouvoir autoriser les futures expéditions de guilde. Ne pas implémenter la guilde ou une simulation AFK dans la V1.
+Le système de combat oppose deux entités génériques et n'est pas couplé au personnage principal. Les récompenses et la progression peuvent être attribuées depuis différentes sources. La réussite personnelle d'un donjon est enregistrée pour pouvoir autoriser les futures expéditions de guilde. La V1.2.1 a ajouté un système d’expéditions de guilde séparé du moteur de combat personnel (§16). La V1.3 l'étend sans le remplacer (§19 à §22).
 
 ---
 
@@ -158,7 +173,7 @@ Ville → Vente du butin → Achat et équipement → Talents
 ```
 
 ### 3.2. Première partie
-Le joueur arrive en ville avec son équipement de départ et aucun or ni XP. Le premier donjon est accessible immédiatement. Il débute une expédition, affronte un ennemi faible, puis décide s'il poursuit. Une sortie volontaire sécurise les gains récoltés. Après plusieurs expéditions, il peut financer un équipement plus puissant et débloquer ses premiers talents. Sa portée dans le donjon augmente jusqu'à la victoire contre le boss. Un exemple chiffré est donné au chapitre 12.
+Le joueur arrive en ville avec son équipement de départ et aucun or ni XP. Le premier donjon est accessible immédiatement. Il débute une expédition, affronte un ennemi faible, puis décide s'il poursuit. Une sortie volontaire sécurise les gains récoltés. Après plusieurs expéditions, il peut financer un équipement plus puissant et débloquer ses premiers talents. Sa portée dans le donjon augmente jusqu'à la victoire contre le boss. Rat Nest peut être terminé dès la première expédition avec l’équipement initial (voir §14.1). Le chapitre 12 contient les exemples historiques de la V1.0.
 
 ### 3.3. Exploration active
 Le joueur choisit de lancer une expédition et confirme l'entrée dans chaque nouvelle salle. Il ne contrôle pas les attaques. Il décide de continuer ou de se retirer entre les salles et peut utiliser un consommable entre deux combats. Il ne peut ni changer d'équipement, ni acheter, ni dépenser ses points de talent pendant une expédition.
@@ -180,12 +195,12 @@ L'expérience des monstres vaincus est conservée immédiatement, même en cas d
 - **Boss vaincu :** donjon terminé, récompenses du boss et gains temporaires sécurisés, marqueur de réussite personnelle sauvegardé.
 - **Défaite :** perte de tout le loot et des PO temporaires de l'expédition, conservation de l'XP, de l'équipement et des ressources déjà sécurisées ; retour en ville.
 - **Abandon d'une expédition :** fermer ou recharger la page alors qu'une expédition est active entraîne les mêmes pertes que la défaite. À la prochaine ouverture, le joueur est en ville ; l'XP déjà acquise, les équipements et les ressources sécurisées sont conservés.
-- Dans tous les cas de retour en ville, le joueur récupère tous ses PV.
+- Dans tous les cas de retour en ville, le joueur récupère tous ses PV et, à partir de V1.2.0, les buffs d’expédition sont retirés.
 
 ### 3.8. Rythme de progression
-Le premier combat doit être aisément réalisable avec l'équipement initial ; la deuxième salle est potentiellement accessible, alors que les suivantes nécessitent des améliorations.
+Rat Nest est volontairement très facile et réalisable dès la première tentative ; l’objectif est une première victoire en moins de deux minutes, puis l’amélioration progressive du personnage pour terminer Forgotten Caverns.
 
-Le repère envisagé est de 30 à 60 minutes pour la première victoire contre le boss. Il s'agit d'un objectif indicatif à mesurer et non d'une durée garantie par les chiffres provisoires.
+En V1.2.0, les donjons III et IV demandent des investissements supplémentaires en équipement, talents et potions. La guilde ne doit pas rendre inutile l’exploration personnelle dès son acquisition. Le temps de progression et les valeurs de récompenses restent à évaluer en playtest.
 
 ---
 
@@ -204,9 +219,9 @@ Un seul personnage jouable, sans choix de classe, création complexe ou personna
 | Intervalle d'attaque | Temps nécessaire entre deux attaques ; plus il est faible, plus l'entité attaque vite |
 
 ### 4.3. Calcul des statistiques finales
-Statistique finale = valeur de base du personnage + bonus des équipements équipés + bonus permanents des talents. Pour la V1, les bonus sont additifs. L'intervalle d'attaque reste fixe pour le joueur ; le modèle permet de futures variations.
+Statistique finale = valeur de base du personnage + bonus des équipements équipés + bonus permanents des talents + éventuels bonus temporaires applicables. Les bonus d’ATQ, DEF et PV sont additifs. L’intervalle d’attaque peut être réduit par Quick Strikes ; la vitesse globale de combat reste un multiplicateur de temps indépendant (§14.2.1).
 
-Les statistiques de base et bonus concrets sont définis au chapitre 12. Une montée de niveau n'accorde pas directement de statistiques, seulement un point de talent.
+Les valeurs de base historiques figurent au §12.1, les talents et formules V1.1 au §14.3, et les effets temporaires de potions prévus en V1.2.0 au §15.6. Une montée de niveau n’accorde pas directement de statistiques, seulement un point de talent.
 
 ### 4.4. Points de vie et récupération
 Les PV actuels sont conservés au cours d'une expédition, y compris entre deux salles. Ils ne peuvent dépasser les PV maximum ni devenir négatifs. Le retour en ville soigne intégralement le personnage, sans frais ni délai. Les consommables permettent de récupérer des PV avant une prochaine rencontre.
@@ -277,7 +292,7 @@ Cible indicative : 5 à 20 secondes pour un combat classique correctement équil
 ### 5.8. Interruption
 Si le joueur ferme ou recharge la page durant une expédition active, l'expédition est considérée comme abandonnée au prochain chargement, qu'un combat soit en cours ou que le joueur se trouve entre deux salles. Perdre le butin et les PO temporaires, conserver l'XP et les ressources permanentes déjà sauvegardées, puis retourner en ville avec tous ses PV. Aucun combat ne reprend après rechargement.
 
-Une simple bascule vers un autre onglet, sans fermeture ni rechargement, ne constitue pas un abandon : convention V1, le combat est mis en pause tant que la page est masquée, puis reprend en mémoire au retour, sans gains pendant l'absence.
+Une simple bascule vers un autre onglet, sans fermeture ni rechargement, ne constitue pas un abandon : le **combat personnel** est mis en pause tant que la page est masquée, puis reprend en mémoire au retour, sans progression personnelle de combat pendant l’absence. Depuis V1.2.1, cette pause ne s’applique pas aux expéditions de guilde (voir §16.7). À partir de V1.3.3, la guilde bénéficie également du rattrapage hors ligne (§22).
 
 ---
 
@@ -302,7 +317,7 @@ Les activations et absorptions génèrent des événements uniques dans le journ
 ## 6. Donjons
 
 ### 6.1. Structure générale
-Un donjon possède une longueur fixe configurable de 1 à 10 salles. Le premier donjon de la V1 contient cinq salles. Un donjon d'une seule salle contient uniquement son boss.
+Un donjon possède une longueur fixe configurable de 1 à 10 salles. Rat Nest contient deux salles ; Forgotten Caverns en contient cinq. Les nouveaux donjons prévus en V1.2.0 possèdent six et sept salles. Un donjon d’une seule salle contient uniquement son boss.
 
 Une expédition commence toujours à la première salle ; il n'existe pas de point de reprise au milieu du donjon après sortie volontaire, défaite ou abandon.
 
@@ -326,7 +341,7 @@ Pour les donjons de plusieurs salles :
 Pas de carte, de déplacement libre, de pièges, d'énigmes ni de choix de chemins.
 
 ### 6.4. Transition entre les salles
-Après une salle résolue, afficher le résultat, les PV actuels, la valeur du sac temporaire, les PO temporaires et la prochaine rencontre. Le joueur peut utiliser une potion s'il en possède, entrer dans la salle suivante ou rentrer en ville avec ses gains.
+Après une salle résolue, afficher le résultat, les PV actuels, la valeur du sac temporaire, les PO temporaires et la prochaine rencontre. Le joueur peut utiliser une potion compatible s’il en possède, entrer dans la salle suivante ou rentrer en ville avec ses gains. En V1.2.0, afficher également les buffs actifs et les potions de statistiques (§15.6).
 
 La première salle démarre à l'entrée dans le donjon. Chaque salle suivante démarre seulement après confirmation du joueur.
 
@@ -339,7 +354,7 @@ La retraite volontaire est disponible après chaque salle résolue, mais pas pen
 Afficher le résultat (retraite, boss vaincu, défaite ou abandon), le nombre de salles résolues, le nombre de monstres vaincus, l'XP acquise, les PO et objets récupérés ou perdus, leur valeur de vente totale et la durée active de l'expédition. Les PV temporaires sont remis au maximum en ville.
 
 ### 6.7. Déblocage
-Le premier donjon est accessible dès le début. La structure de données prend en charge les futurs niveaux de donjons et mémorise les donjons terminés. Aucun deuxième donjon n'est nécessaire pour valider la V1.
+Rat Nest est accessible dès le début. Forgotten Caverns se débloque après Rat Nest. En V1.2.0, Abandoned Mines se débloque après Forgotten Caverns, puis Sunken Crypt après Abandoned Mines. Les prérequis sont déclaratifs ; un donjon terminé reste rejouable. La progression personnelle déjà enregistrée est conservée. L’accès à Sunken Crypt ne dépend pas de la création de la guilde.
 
 ---
 
@@ -358,36 +373,36 @@ Chaque définition d'objet possède un ID stable, un nom, une catégorie, un pri
 | Butin | Destiné à être revendu au marchand |
 
 ### 7.3. Équipements
-Quatre armes et quatre armures sont prévues, équipements initiaux compris. Les objets équipables ont des statistiques fixes et sont exclusivement obtenus auprès du marchand, à l'exception des équipements initiaux attribués à la création du personnage. Les équipements possédés sont uniques par ID et non empilables. Acheter un équipement déjà possédé est refusé.
+La V1.1 contient quatre armes et quatre armures, équipements initiaux compris ; la V1.2.0 en ajoutera quatre de chaque type. Les objets équipables ont des statistiques fixes et sont exclusivement obtenus auprès du marchand, à l’exception des équipements initiaux. Les équipements possédés sont uniques par ID et non empilables. Acheter un équipement déjà possédé est refusé. Le catalogue complet est visible dès le début ; les nouveaux paliers ne sont achetables qu’après validation de leur donjon prérequis (§15.5).
 
 Règle validée : les récompenses de combat, y compris le boss, fournissent uniquement de l'or et des objets de butin destinés à la vente en V1. Les équipements trouvés directement dans les donjons pourront être ajoutés ultérieurement si souhaité.
 
 ### 7.4. Consommables
-Une potion de soin est disponible. L'utilisation restaure un nombre fixe de PV sans dépasser le maximum et consomme une unité. Elle est utilisable seulement entre les salles, impossible à PV maximum, et jamais pendant un combat automatique. Elle peut être achetée et stockée en ville sans limite d'empilement.
+La V1.1 dispose de Health Potion. La V1.2.0 prévoit Greater Health Potion, Superior Health Potion, Attack Potion et Defense Potion. Les potions de soin restaurent un nombre fixe de PV sans dépasser le maximum ; elles ne sont pas utilisables à PV maximum. Les potions de statistiques confèrent un bonus temporaire jusqu’à la fin de l’expédition en cours. Les consommables sont utilisés entre les salles, jamais pendant un combat, et leur consommation est définitive même en cas d’échec. Stock illimité, aucun prix de revente. Voir §15.6 pour les effets et cumuls.
 
 ### 7.5. Butin et tables de loot
-Chaque monstre et salle de trésor possède une configuration de récompenses. Une entrée de loot indique une probabilité indépendante entre 0 et 100 % et une quantité fixe (ou une plage entière si un besoin apparaît). Une probabilité de 100 % assure une récompense.
+Chaque monstre et salle de trésor possède une configuration de récompenses. À partir de V1.2.0, les nouveaux donjons peuvent définir une table de trésor spécifique, avec la table historique comme valeur par défaut. Une entrée de loot indique une probabilité indépendante entre 0 et 100 % et une quantité fixe (ou une plage entière si un besoin apparaît). Une probabilité de 100 % assure une récompense.
 
 Toutes les récompenses sont déterminées une seule fois lors de la résolution victorieuse de la salle. Les quantités des objets identiques s'additionnent dans le sac temporaire.
 
 ### 7.6. Raretés
-Hors périmètre de la V1 : pas de système de rareté, de bonus aléatoires, d'enchantements, de durabilité ni de création d'objet. Le butin du boss se distingue simplement par un objet exclusif à sa table et sa valeur de vente plus élevée.
+Jusqu’à V1.2 incluse : pas de système de rareté ayant un effet gameplay, de bonus aléatoires d’équipement, d’enchantements, de durabilité ni de création d’objet. Le butin du boss se distingue simplement par un objet exclusif à sa table et sa valeur de vente plus élevée.
 
 ---
 
 ## 8. Économie
 
 ### 8.1. Monnaie et sources de revenus
-Une seule monnaie : les pièces d'or (PO). Le joueur gagne de l'or directement lors des rencontres et indirectement en revendant son butin sécurisé. Il n'existe aucun revenu passif dans la V1.
+Une seule monnaie : les pièces d’or (PO). Le joueur gagne de l’or directement lors des rencontres et indirectement en revendant son butin sécurisé. Il n’existe pas encore de revenu passif jusqu’à la V1.2.0 incluse ; la V1.2.1 introduira les revenus de guilde avec commission et collecte manuelle (§16).
 
 ### 8.2. Marchand
-Un marchand unique en ville propose le catalogue des équipements et de la potion. Le stock est illimité. Les prix sont fixes et issus de la configuration.
+Un marchand unique en ville propose le catalogue des équipements et des potions. Le stock est illimité. Les prix de base et les prérequis de déblocage proviennent des configurations. À partir de V1.2.0, afficher le catalogue complet dès le début, y compris les objets non achetables, avec leur condition de déblocage.
 
 ### 8.3. Achat
-L'interface montre le prix et les bonus avant achat. Une action d'achat n'est autorisée qu'en ville, si le solde de PO sécurisé est suffisant et si l'équipement n'est pas déjà possédé. Déduire le coût et ajouter l'objet dans une même action. Le joueur équipe ensuite l'objet depuis son inventaire ou l'écran du personnage.
+L’interface montre le prix, les bonus et le prérequis avant achat. Une action d’achat n’est autorisée qu’en ville si le solde de PO sécurisé est suffisant, le prérequis de donjon est satisfait (si applicable), et l’équipement n’est pas déjà possédé. Les consommables restent empilables. Déduire le coût et ajouter l'objet dans une même action. Le joueur équipe ensuite l'objet depuis son inventaire ou l'écran du personnage.
 
 ### 8.4. Vente
-Le joueur peut vendre les objets de butin de son inventaire sécurisé, individuellement, par quantité ou via une action « Sell All Loot » limitée aux objets de butin. La vente rapporte exactement le prix unitaire multiplié par la quantité.
+Le joueur peut vendre les objets de butin de son inventaire sécurisé, individuellement, par quantité ou via une action « Sell All Loot » limitée aux objets de butin. La vente rapporte la somme des prix unitaires multipliés par les quantités, éventuellement majorée par Appraiser (+10 %, arrondi inférieur sur le total de la transaction, §14.3).
 
 Les équipements achetés peuvent être revendus à 50 % de leur prix d'achat (arrondi à l'entier inférieur si nécessaire). La vente retire l'équipement de la liste des équipements possédés et crédite l'or dans une seule action. Le joueur peut racheter ultérieurement un équipement vendu.
 
@@ -401,19 +416,19 @@ Les revenus augmentent lorsqu'un explorateur accède à des salles plus profonde
 ## 9. Progression du personnage
 
 ### 9.1. Expérience et niveaux
-Seuls les monstres vaincus accordent de l'expérience dans la V1. L'XP est attribuée immédiatement, y compris lors d'une expédition qui échoue ensuite. Les niveaux sont déterminés par des seuils cumulés. Le joueur commence au niveau 1.
+Jusqu’à V1.2.0 incluse, seuls les monstres vaincus accordent de l’expérience. L’XP personnelle est attribuée immédiatement, y compris lors d’une expédition qui échoue ensuite. En V1.2.1, la guilde attribuera aussi de l’XP au moment de la collecte manuelle des récompenses. Les niveaux sont déterminés par des seuils cumulés. Le joueur commence au niveau 1.
 
 Formule provisoire : XP nécessaire pour passer du niveau N au niveau N+1 = 50 + 30 × (N - 1). Ainsi, les seuils cumulés pour atteindre les niveaux 2, 3 et 4 sont respectivement 50, 130 et 240 XP. Toute XP excédentaire est conservée ; plusieurs montées de niveau peuvent intervenir sur une seule récompense.
 
 ### 9.2. Points de talent
 Chaque nouveau niveau accorde exactement 1 point de talent. Les points non dépensés restent disponibles. Les talents peuvent être acquis uniquement en ville, lorsque le joueur possède suffisamment de points et remplit tous les prérequis. Une acquisition déduit son coût et ajoute définitivement ses bonus.
 
-Les talents sont uniques et non répétables dans la V1. Il n'existe pas de réinitialisation de l'arbre. Le niveau et l'XP peuvent continuer à augmenter après l'acquisition des six talents ; les points supplémentaires sont conservés pour une extension future.
+Les talents sont uniques et non répétables. Il n’existe pas de réinitialisation de l’arbre. Le niveau et l’XP peuvent continuer à augmenter après l’acquisition des 58 talents ; les points supplémentaires sont conservés pour une extension future.
 
-### 9.3. Arbre initial
-Trois branches de deux talents chacune : offensive, vitalité et défense. Le talent de rang II d'une branche exige l'acquisition de son rang I. Tous coûtent 1 point. Consulter le chapitre 12 pour les bonus exacts.
+### 9.3. Arbre actuel
+Quatre branches : Offense (14), Protection (14), Vitality (14) et Exploration (16), soit 58 talents. Chaque branche possède une racine et deux voies indépendantes reliées par des prérequis. Tous coûtent 1 point. La définition exacte est au §14.2 ; l’ancien arbre de six talents au §12.9 est conservé comme référence historique de migration.
 
-Les bonus des trois branches peuvent se cumuler. Aucun choix n'interdit une autre branche ; aucun gain de statistique ne provient directement du niveau.
+Les bonus des quatre branches peuvent se cumuler. Aucun choix n’interdit une autre branche ; aucun gain de statistique ne provient directement du niveau. La V1.2 conserve exactement les 58 talents.
 
 ---
 
@@ -459,29 +474,31 @@ La réinitialisation demande une confirmation explicite, attend les écritures d
 
 ### 10.6. Limites
 
-Les sauvegardes appartiennent au navigateur et à l'origine web. Elles peuvent disparaître si les données du navigateur sont supprimées ; l'export chiffré permet de les conserver ou de les déplacer. Aucune sauvegarde de secours automatique, aucune progression hors ligne et aucun système antifraude serveur ne sont prévus en V1.
+Les sauvegardes appartiennent au navigateur et à l'origine web. Elles peuvent disparaître si les données du navigateur sont supprimées ; l'export chiffré permet de les conserver ou de les déplacer. Aucune sauvegarde de secours automatique ni aucun système antifraude serveur ne sont prévus. Jusqu'à V1.3.2 incluse, la guilde ne progresse que tant que le jeu est ouvert (§16). V1.3.3 ajoute une progression hors ligne plafonnée à 24 heures, exclusivement pour la guilde (§22). Le chiffrement reste inchangé et ne peut pas garantir une protection contre la manipulation de l'horloge.
 ## 11. Interface utilisateur
 
 ### 11.1. Direction artistique
 Fantasy médiévale, interface sobre, lisible et orientée gestion RPG. Le design définitif et les illustrations finales ne doivent pas bloquer le gameplay. Utiliser des portraits/illustrations temporaires originaux ou autorisés, ou des placeholders. Pas de reproduction d'assets de jeux existants.
 
 ### 11.2. Structure et navigation
-Nom Dungeonrise visible, état permanent du joueur accessible (niveau, or sécurisé et statistiques principales) et navigation simple entre les écrans. Pendant une expédition, conserver uniquement les actions autorisées ; la ville et le marchand ne sont pas accessibles directement.
+Nom Dungeonrise visible, Gold, XP et Settings dans la navbar globale. Depuis V1.2.2, Town est un hub central avec cinq grandes cartes cliquables (Exploration, Inventory, Merchant, Talents, Explorer's Guild). La liste des donjons est sur un écran Exploration indépendant. Les bilans d'expédition ne contiennent qu'une action de navigation, Return to Town (§18). Pendant une expédition, conserver uniquement les actions autorisées ; la ville et le marchand ne sont pas accessibles directement.
 
 ### 11.3. Écrans nécessaires
 
 | Écran | Informations et actions |
 |---|---|
-| Ville | Donjon disponible, démarrer une expédition, accès au personnage, marchand et talents |
+| Town | Hub : Exploration, Inventory, Merchant, Talents, Explorer's Guild |
+| Exploration | Liste dynamique des donjons, prérequis, Start Expedition, Back to Town |
 | Personnage / inventaire | Statistiques finales, XP et niveau, équipements portés/possédés, objets et quantités, équiper un objet |
 | Donjon / combat | Nom du donjon, index de salle, deux combattants, barres de PV et d'attaque, dégâts, statistiques, journal |
 | Résultat de salle | Récompenses, PV, sac temporaire, prochaine rencontre, soin consommable, continuer ou partir |
 | Bilan d'expédition | Résultat, salles, monstres, gains conservés/perdus, XP, valeur, durée ; retour ville |
-| Marchand | Catalogue, prix, comparaison de statistiques, achat, revente des équipements non équipés et vente globale du butin sécurisé |
+| Marchand | Catalogue, prix, comparaison de statistiques, achat, revente des équipements non équipés, vente globale du butin sécurisé ; prérequis visibles sur les articles verrouillés en V1.2.0 |
 | Talents | Points disponibles, branches, nœuds acquis/déblocables, prix, bonus et prérequis, acquisition |
 | Paramètres | Export, import, réinitialisation confirmée de sauvegarde |
+| Guilde (V1.2.1+) | Création, recrutement, affectation, temps restant, récompenses cumulées, commission, collecte et rappel ; à partir de V1.3 : modale de recrutement, renvoi, renommage, niveaux, Upgrades et bilan hors ligne selon les lots |
 
-L'interface de combat doit présenter les deux entités en même temps sur ordinateur, rapprocher chaque jauge de son portrait et différencier clairement les PV de la jauge d'attaque. La progression du combat doit rester observable même sans lire le journal.
+L'interface de combat doit présenter les deux entités en même temps sur ordinateur, rapprocher chaque jauge de son portrait et différencier clairement les PV de la jauge d'attaque. La progression du combat doit rester observable même sans lire le journal. Sur ordinateur, les deux cartes côte à côte ont la même hauteur dynamique, leur contenu est aligné en haut et leurs portraits, titres, jauges et statistiques sont alignés. Une carte plus courte conserve du vide en bas. L’icône d’épées centrale reste centrée ; sur mobile, les cartes empilées conservent leur hauteur naturelle.
 
 ### 11.4. Ergonomie
 Afficher uniquement les actions disponibles ou les désactiver avec une explication utile. Les décisions importantes (retrait, défaite, boss, achat, talents) ont un retour visuel clair. Montrer les valeurs réelles des gains et leur statut temporaire ou sécurisé. Les actions normales sont courtes et ne nécessitent pas de dialogue inutile.
@@ -491,9 +508,9 @@ Priorité à une interface desktop, lisible sur une fenêtre d'ordinateur classi
 
 ---
 
-## 12. Contenu initial de la V1
+## 12. Contenu initial de la V1 — référence historique
 
-> Toutes les valeurs de ce chapitre sont **provisoires**. Elles forment une configuration de départ utilisable pour coder et jouer, pas un équilibrage final. Les noms fantasy sont également temporaires. Une fois la boucle jouable, les ajustements se feront dans les fichiers de données.
+> Historique de la V1.0 : les valeurs inchangées de Forgotten Caverns, du personnage, des objets et de l’économie restent utiles. Pour toutes les règles incompatibles (premier donjon, ancien arbre de six talents, exemples de progression), se référer au §14 (V1.1 implémentée). Les ajouts V1.2.0 sont spécifiés au §15 et la guilde au §16. Ne pas réintroduire l’ancien arbre ni verrouiller Rat Nest.
 
 ### 12.1. État initial du joueur
 
@@ -645,7 +662,7 @@ Cette section préserve la vision à long terme sans imposer de développement s
 
 Le rendement d'un employé sera inférieur au rendement individuel du joueur à difficulté comparable, mais le rendement cumulé des équipes doit largement dépasser celui du joueur seul au fil de la progression.
 
-Les systèmes de guilde, recrutement, salaires, expéditions, gains AFK/hors ligne, économie avancée, nouveaux contenus et équipements légendaires seront spécifiés seulement lorsque leur développement sera prévu. Aucun détail ou valeur de ces systèmes n'est requis pour la V1.
+La première guilde est implémentée et validée (§16). La V1.3 définit le recrutement aléatoire, la montée de niveau des employés, les améliorations de guilde et les gains hors connexion (§19 à §22). Les équipements légendaires et l’automatisation des expéditions personnelles restent des évolutions ultérieures.
 
 ---
 
@@ -665,7 +682,7 @@ Restent provisoires les valeurs chiffrées d'équilibrage, les conventions de d�
 
 ## 14. Mise à jour V1.1 — Donjons et talents
 
-Cette section complète et remplace les règles V1 incompatibles des sections précédentes. La vision de guilde de la section 13 reste inchangée.
+Cette section décrit la V1.1 implémentée et validée. Elle complète et remplace les règles V1 incompatibles des sections précédentes. Les chapitres 15 et 16 décrivent les ajouts futurs ; ne pas modifier la configuration V1.1 sauf là où ces spécifications l’exigent.
 
 ### 14.1. Donjons et progression
 
@@ -759,7 +776,7 @@ Les statistiques montrées en combat sont celles effectivement utilisées : Quic
 
 ### 14.4. Migration des sauvegardes
 
-Le chiffrement, la clé de stockage et l'enveloppe existante sont conservés. Le schéma courant est v4. Les sauvegardes v1 et v2 sont validées puis migrées en remboursant une seule fois les talents legacy; les sauvegardes v3 conservent leurs talents V1.1 et reçoivent x1 comme vitesse initiale. Les sauvegardes v4 valident la vitesse parmi x1, x1.5 et x2. Une vitesse invalide ou non débloquée revient à x1. XP, niveau, or, inventaire et quantités, équipements, consommables, donjons terminés et autres données permanentes sont conservés. Les états de combat et passifs temporaires ne sont jamais persistés.
+Le chiffrement, la clé de stockage et l'enveloppe existante sont conservés. Dans la V1.1 validée, le schéma courant est v4. Les sauvegardes v1 et v2 sont validées puis migrées en remboursant une seule fois les talents legacy; les sauvegardes v3 conservent leurs talents V1.1 et reçoivent x1 comme vitesse initiale. Les sauvegardes v4 valident la vitesse parmi x1, x1.5 et x2. Une vitesse invalide ou non débloquée revient à x1. XP, niveau, or, inventaire et quantités, équipements, consommables, donjons terminés et autres données permanentes sont conservés. Les états de combat et passifs temporaires ne sont jamais persistés.
 
 Une sauvegarde corrompue n'est pas effacée et n'est pas remplacée par une nouvelle partie. Les expéditions interrompues ne sont jamais reprises.
 
@@ -789,3 +806,789 @@ Tous les talents coûtent 1 Talent Point. Les identifiants fonctionnels sont sta
 | Vitality | `constitution-1` à `constitution-10` | `potion-mastery` → `second-wind` → `resting-place` → `herbalist` |
 | Exploration | `prosperity-i`, `wisdom-i`, `prosperity-ii`, `wisdom-ii`, `prosperity-iii`, `wisdom-iii`, `prosperity-iv`, `wisdom-iv`, `prosperity-v`, `wisdom-v` | `swift-expeditions-i` → `appraiser` → `treasure-hunter` → `swift-expeditions-ii` → `scavenger` → `gold-hunter` |
 
+---
+
+## 15. V1.2.0 — Content Expansion (historique, implémentée et validée)
+
+### 15.1. Objectifs et périmètre
+
+Le deuxième playtest de la V1.1 est concluant. La priorité est de prolonger la boucle personnelle avant d'introduire la guilde.
+
+**Décisions validées :**
+
+- Ajouter Abandoned Mines et Sunken Crypt, avec huit nouveaux monstres, huit nouveaux équipements et huit nouveaux objets de loot.
+- Ajouter Greater Health Potion, Superior Health Potion, Attack Potion et Defense Potion.
+- Débloquer l'achat des nouveaux objets après validation du donjon précédent, tout en affichant le catalogue complet dès le début. Les objets déjà disponibles en V1.1 ne sont pas reverrouillés.
+- Prévoir l'accès à la guilde après la première victoire personnelle dans Abandoned Mines ; la guilde coûtera 500 PO mais son achat et son fonctionnement seront développés uniquement en V1.2.1 (§16).
+- Conserver les 58 talents et les réglages actuels de Rat Nest et Forgotten Caverns, leurs monstres, leurs récompenses et les objets existants.
+- Réutiliser les quatre passifs existants. Ne pas ajouter de nouvelles catégories d'équipement, de passifs complexes ni de système de rareté ou de statistiques aléatoires.
+
+Les statistiques, coûts détaillés et probabilités retenus ci-dessous constituent l'équilibrage initial à vérifier par playtest. Le nom, le coût et les conditions de création de la guilde sont des décisions validées ; les valeurs détaillées de son fonctionnement sont traitées dans le lot suivant. 
+
+### 15.2. Progression des donjons
+
+| Rang | ID | Nom | Difficulté | Salles | Condition d'accès |
+|---:|---|---|---|---:|---|
+| 1 | `rat-nest` | Rat Nest | Beginner | 2 | Disponible au début |
+| 2 | `forgotten-caverns` | Forgotten Caverns | Intermediate | 5 | Terminer Rat Nest |
+| 3 | `abandoned-mines` | Abandoned Mines | Advanced | 6 | Terminer Forgotten Caverns |
+| 4 | `sunken-crypt` | Sunken Crypt | Expert | 7 | Terminer Abandoned Mines |
+
+Description Abandoned Mines : *Once a prosperous mining complex, its depths are now inhabited by twisted creatures and ancient stone guardians.*
+
+Description Sunken Crypt : *Beneath the ruins of an ancient sanctuary, restless spirits and cursed warriors protect a forgotten burial chamber.*
+
+Les quatre donjons sont visibles depuis la ville dès le début. Un donjon inaccessible affiche son état Locked et le prérequis, un donjon accessible affiche Unlocked, un donjon terminé affiche Completed et reste rejouable. Les définitions existantes doivent être étendues, pas remplacées par une logique spécifique à chaque donjon. Les victoires personnelles déjà sauvegardées ne sont jamais annulées.
+
+**Point important :** Sunken Crypt et les nouveaux paliers du marchand sont accessibles dès la validation d'Abandoned Mines, même sans acheter la guilde. Le joueur choisira librement d'investir son or dans son équipement ou dans ses futurs employés.
+
+#### Abandoned Mines — rencontres
+
+| Salle | Rencontres possibles | Total |
+|---:|---|---:|
+| 1 | Cave Spider : 100 % | 100 % |
+| 2 | Cave Spider : 65 % ; Miner Revenant : 20 % ; Treasure : 15 % | 100 % |
+| 3 | Miner Revenant : 70 % ; Stone Guardian : 15 % ; Treasure : 15 % | 100 % |
+| 4 | Stone Guardian : 65 % ; Miner Revenant : 20 % ; Treasure : 15 % | 100 % |
+| 5 | Stone Guardian : 80 % ; Miner Revenant : 10 % ; Treasure : 10 % | 100 % |
+| 6 | Deepstone Golem (Boss) : 100 % | 100 % |
+
+#### Sunken Crypt — rencontres
+
+| Salle | Rencontres possibles | Total |
+|---:|---|---:|
+| 1 | Bone Knight : 100 % | 100 % |
+| 2 | Bone Knight : 60 % ; Wraith : 25 % ; Treasure : 15 % | 100 % |
+| 3 | Wraith : 70 % ; Bone Knight : 15 % ; Treasure : 15 % | 100 % |
+| 4 | Crypt Sentinel : 70 % ; Wraith : 15 % ; Treasure : 15 % | 100 % |
+| 5 | Crypt Sentinel : 45 % ; Wraith : 40 % ; Treasure : 15 % | 100 % |
+| 6 | Crypt Sentinel : 80 % ; Wraith : 10 % ; Treasure : 10 % | 100 % |
+| 7 | Crypt Warden (Boss) : 100 % | 100 % |
+
+Utiliser les règles actuelles de tirage pondéré des rencontres (valeurs 0–1 dans les configurations), génération au lancement, révélation progressive, conservation des PV, choix de poursuivre ou de se retirer et résolution finale du boss. Aucun nouveau type de salle.
+
+### 15.3. Monstres et capacités passives
+
+| ID | Monstre | PV max | ATQ | DEF | Intervalle (ms) | XP | Gold | Passif | Boss |
+|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| `cave-spider` | Cave Spider | 65 | 12 | 3 | 2 000 | 55 | 30 | Frenzy | Non |
+| `miner-revenant` | Miner Revenant | 90 | 15 | 5 | 2 500 | 75 | 45 | Bone Armor | Non |
+| `stone-guardian` | Stone Guardian | 125 | 19 | 8 | 3 200 | 105 | 65 | Heavy Strike | Non |
+| `deepstone-golem` | Deepstone Golem | 220 | 24 | 10 | 3 200 | 250 | 160 | Enrage | Oui |
+| `bone-knight` | Bone Knight | 150 | 24 | 11 | 2 500 | 120 | 75 | Bone Armor | Non |
+| `wraith` | Wraith | 125 | 26 | 8 | 1 800 | 145 | 90 | Frenzy | Non |
+| `crypt-sentinel` | Crypt Sentinel | 210 | 32 | 15 | 3 200 | 190 | 120 | Heavy Strike | Non |
+| `crypt-warden` | Crypt Warden | 380 | 40 | 19 | 3 000 | 450 | 300 | Enrage | Oui |
+
+Réutiliser les IDs existants `frenzy`, `bone-armor`, `heavy-strike` et `enrage` exactement tels que définis au §5.9 et au §14.6. Aucun changement de leur seuil, de leurs dégâts ou de leur multiplicateur. Le nom du monstre réel doit figurer dans le Combat Log et non le nom du monstre pour lequel le passif avait été initialement conçu. Enrage ajoute +3 ATQ au boss concerné, et non un pourcentage. Les récompenses d'XP et Gold du tableau sont les valeurs de base, avant les talents.
+
+Icônes Lucide proposées : Bug (Cave Spider), Skull (Miner Revenant), Shield (Stone Guardian), Mountain (Deepstone Golem), Shield (Bone Knight), Ghost (Wraith), Swords (Crypt Sentinel), Crown (Crypt Warden). Associer les couleurs et les icônes au monstre réel dans le système de présentation centralisé. Les capacités sont affichées en combat et dans Next Encounter selon les règles actuelles.
+
+### 15.4. Loot et trésors
+
+#### Nouveaux objets
+
+| ID | Objet | Prix de revente unitaire (PO) | Source |
+|---|---|---:|---|
+| `spider-silk` | Spider Silk | 12 | Cave Spider |
+| `rusted-pickaxe-head` | Rusted Pickaxe Head | 35 | Miner Revenant |
+| `guardian-core` | Guardian Core | 60 | Stone Guardian, bonus Deepstone Golem |
+| `deepstone-heart` | Deepstone Heart | 220 | Deepstone Golem, exclusif au boss |
+| `tarnished-emblem` | Tarnished Emblem | 30 | Bone Knight |
+| `ectoplasm` | Ectoplasm | 75 | Wraith, bonus Crypt Sentinel et trésor |
+| `engraved-rune` | Engraved Rune | 110 | Crypt Sentinel, bonus Crypt Warden et trésor |
+| `wardens-crown` | Warden's Crown | 450 | Crypt Warden, exclusif au boss |
+
+Tous sont des objets de catégorie loot empilables et revendables au marchand ; ce ne sont pas des équipements. Ne pas introduire de système de rareté ayant un effet gameplay.
+
+#### Tables de loot des monstres
+
+| Monstre | Loot garanti | Loot bonus (jets indépendants) |
+|---|---|---|
+| Cave Spider | 2 Spider Silk | 20 % : 1 Crystal Shard |
+| Miner Revenant | 1 Rusted Pickaxe Head | 25 % : 2 Metal Scrap |
+| Stone Guardian | 1 Guardian Core | 30 % : 1 Crystal Shard |
+| Deepstone Golem | 1 Deepstone Heart | 50 % : 1 Guardian Core |
+| Bone Knight | 2 Tarnished Emblem | 25 % : 1 Guardian Core |
+| Wraith | 1 Ectoplasm | 25 % : 1 Crystal Shard |
+| Crypt Sentinel | 1 Engraved Rune | 30 % : 1 Ectoplasm |
+| Crypt Warden | 1 Warden's Crown | 50 % : 1 Engraved Rune |
+
+Scavenger augmente de 10 points de pourcentage les seuls jets bonus, plafond 100 %. Prosperity, Wisdom et Gold Hunter s'appliquent comme auparavant aux monstres et boss. Appraiser s'applique à la revente des objets de loot, indépendamment de leur donjon d'origine.
+
+#### Tables de trésor par donjon
+
+| Donjon | Gold garanti | Loot garanti | Loot bonus | XP |
+|---|---:|---|---|---:|
+| Rat Nest | — | — | — | — |
+| Forgotten Caverns | 12 | 1 Ancient Coin | 30 % : 1 Crystal Shard | 0 |
+| Abandoned Mines | 30 | 2 Ancient Coin | 30 % : 1 Crystal Shard | 0 |
+| Sunken Crypt | 60 | 1 Engraved Rune | 30 % : 1 Ectoplasm | 0 |
+
+Rat Nest ne contient aucune salle de trésor. Forgotten Caverns conserve la table historique. Pour les deux nouveaux donjons, définir les récompenses de trésor dans la configuration du donjon, ou via une référence à une table déclarative, avec la table historique comme valeur par défaut lorsque la table est absente. Ne pas modifier le modèle de résolution des salles.
+
+Treasure Hunter donne 1 Ancient Coin supplémentaire dans chaque salle de trésor ; Resting Place rend jusqu'à 5 PV ; Scavenger augmente les chances des loots bonus. Prosperity, Wisdom et Gold Hunter ne modifient pas les récompenses directes des salles de trésor. Les récompenses d'une salle ne peuvent être attribuées qu'une fois.
+
+Le dépôt V1.1 contient des définitions de loot et de tables réparties entre `src/data/equipment.ts`, `src/data/loot.ts` et `src/data/monsters.ts`. Avant édition, vérifier quelles définitions sont effectivement utilisées par les systèmes de génération, de prix, de validation de sauvegarde et d'affichage. Conserver une source de vérité pour chaque propriété ou dériver les différentes représentations d'une définition commune. Ne pas introduire d'IDs incohérents ni supprimer une exportation consommée par un module existant.
+
+### 15.5. Équipements et catalogue progressif
+
+Conserver uniquement les emplacements weapon et armor et les règles de la V1.1. Aucun équipement n'est looté. Le joueur achète, puis équipe explicitement l'objet depuis l'inventaire. Si le joueur possède déjà l'équipement, l'achat est refusé. Les nouveaux objets sont visibles dans le catalogue dès le départ mais leur action Buy est verrouillée jusqu'au prérequis personnel de donjon. Le contrôle doit être appliqué dans la transaction métier, pas seulement dans l'interface.
+
+| ID | Arme | ATQ | Achat (PO) | Revente (PO) | Prérequis |
+|---|---|---:|---:|---:|---|
+| `tempered-sword` | Tempered Sword | 26 | 480 | 240 | Forgotten Caverns |
+| `runed-sword` | Runed Sword | 34 | 950 | 475 | Forgotten Caverns |
+| `knights-blade` | Knight's Blade | 44 | 1 800 | 900 | Abandoned Mines |
+| `obsidian-sword` | Obsidian Sword | 56 | 3 400 | 1 700 | Abandoned Mines |
+
+| ID | Armure | DEF | Achat (PO) | Revente (PO) | Prérequis |
+|---|---|---:|---:|---:|---|
+| `tempered-plate` | Tempered Plate | 12 | 560 | 280 | Forgotten Caverns |
+| `runed-plate` | Runed Plate | 17 | 1 150 | 575 | Forgotten Caverns |
+| `knights-plate` | Knight's Plate | 23 | 2 100 | 1 050 | Abandoned Mines |
+| `obsidian-plate` | Obsidian Plate | 30 | 3 900 | 1 950 | Abandoned Mines |
+
+Les huit équipements existants sont inchangés, y compris leurs prix et leur disponibilité. Au total : huit armes et huit armures, objets de départ compris. La revente des équipements achetés et non équipés reste égale à la moitié du prix de base (arrondi inférieur). Les équipements initiaux ne sont pas revendables. Aucun bonus Appraiser sur la revente d'équipement.
+
+Un objet verrouillé affiche ses statistiques, son prix et une indication telle que « Complete Forgotten Caverns to unlock ». L'état Locked est distinct de Not Enough Gold, Owned et Equipped. Après validation du prérequis, la fiche se déverrouille immédiatement ; le joueur n'a pas besoin de recharger la page. Les anciens équipements déjà possédés ou portés restent valides. Le catalogue et l'inventaire doivent permettre de consulter les nouveaux articles sans dégrader les filtres actuels.
+
+### 15.6. Consommables de soin et buffs d'expédition
+
+| ID | Nom | Effet de base | Prix d'achat de base (PO) | Prérequis |
+|---|---|---|---:|---|
+| `health-potion` | Health Potion | Restaure jusqu'à 20 PV | 25 | Aucun (existant) |
+| `greater-health-potion` | Greater Health Potion | Restaure jusqu'à 40 PV | 45 | Forgotten Caverns |
+| `superior-health-potion` | Superior Health Potion | Restaure jusqu'à 70 PV | 75 | Abandoned Mines |
+| `attack-potion` | Attack Potion | +4 ATQ jusqu'à la fin de l'expédition | 70 | Forgotten Caverns |
+| `defense-potion` | Defense Potion | +3 DEF jusqu'à la fin de l'expédition | 80 | Forgotten Caverns |
+
+**Conventions proposées pour le premier équilibrage des deux nouvelles potions de statistiques :** bonus fixes +4 ATQ et +3 DEF, prix 70 et 80 PO, déblocage après Forgotten Caverns. Ces valeurs n'ont pas fait l'objet d'une décision chiffrée explicite et pourront être modifiées lors du playtest.
+
+#### Acquisition et utilisation
+
+- Tous les consommables sont affichés au marchand dès le départ, avec leur condition de déblocage le cas échéant. Achat uniquement en ville, stock et empilement illimités, aucun prix de revente.
+- Maintenir les règles existantes : utilisation uniquement entre les salles d'une expédition personnelle active, avant de lancer le prochain combat. Ne pas ajouter un écran de préparation ni une consommation avant la première salle dans ce lot. Jamais de consommation pendant un combat, après la fin de l'expédition ou lorsque le joueur est à 0 PV.
+- Les soins sont refusés à PV maximum et plafonnés à la quantité de PV manquante. Les potions de statistiques sont utilisables même à PV maximum.
+- La consommation vérifie l'ID, la catégorie, le stock et l'état de l'expédition. Elle retire une unité de l'inventaire sécurisé dans la même action que l'application de l'effet, puis utilise la sauvegarde existante. Une utilisation refusée ne consomme rien.
+- Potion Mastery ajoute 5 PV à la quantité de soin de chacune des trois potions de soin, mais ne renforce pas Attack Potion ou Defense Potion.
+- Herbalist applique 20 % de réduction (arrondi inférieur) au prix d'achat de **toutes les potions**, y compris les deux potions de statistiques. Les prix affichés, vérifiés et débités utilisent la même formule. Exemples : 25 → 20, 45 → 36, 75 → 60, 70 → 56, 80 → 64 PO.
+
+#### Portée, durée et non-cumul des buffs
+
+- Attack Potion ajoute un bonus de +4 ATQ immédiatement après utilisation et pour toutes les salles restantes de l'expédition, y compris le boss.
+- Defense Potion ajoute un bonus de +3 DEF sur la même durée.
+- Les buffs ne se cumulent pas avec une seconde potion du même type. Une tentative de réutilisation d'Attack Potion alors qu'Attack Boost est actif, ou de Defense Potion alors que Defense Boost est actif, est refusée sans consommation. Les deux buffs différents peuvent être actifs simultanément.
+- Les bonus se cumulent normalement avec équipement et talents. Ils n'affectent ni les statistiques des monstres, ni l'intervalle d'attaque, ni la vitesse globale de combat, ni les récompenses.
+- La durée est liée à l'identifiant de l'expédition et non à une horloge : continuer dans la salle suivante, passer par un trésor, mettre l'onglet en pause ou changer la vitesse de combat ne retire pas le buff.
+- La victoire contre le boss, la retraite volontaire, la défaite et l'abandon (y compris rechargement) suppriment tous les buffs. Aucune restitution des potions consommées.
+- Les bonus permanents du joueur en ville ne sont jamais modifiés ; une nouvelle expédition démarre sans buff.
+- Aucun soin rétroactif, aucune prévention de mort à 0 PV.
+
+#### Formules révisées pour les statistiques effectives
+
+Les formules §14.3 restent valides en l'absence de buff ; pendant une expédition :
+
+```text
+ATQ effective hors bonus de rencontre = ATQ de base + bonus arme + Strength
+                                      + bonus Attack Potion actif
+ATQ effective contre boss = ATQ effective hors bonus de rencontre
+                          + Boss Hunter si acquis
+DEF effective = DEF de base + bonus armure + Defense talents
+                + bonus Defense Potion actif
+Soins potion = min(PV manquants, soin de base + 5 si Potion Mastery)
+```
+
+Utiliser le système de statistiques centralisé, avec un état de buffs propre à l'expédition. Ne pas modifier en place les définitions statiques ou les attributs permanents du joueur. Conserver l'ensemble des réductions et bonus de première attaque (Opening Strike, Brace, Boss Ward, Veteran Guard, Bone Armor) et le minimum final de 1 dégât.
+
+Les statistiques affichées dans la carte de combat doivent correspondre à celles consommées par le moteur. Afficher des indicateurs de buff explicites, par exemple « Attack Boost +4 ATK — Until expedition ends » et « Defense Boost +3 DEF — Until expedition ends », avec icône et état actif. Afficher aussi les effets actifs entre les salles et les raisons de désactivation des boutons Use (Full Health, Already Active, Not Owned). Afficher la restauration réelle des PV si le soin est partiellement plafonné.
+
+### 15.7. Équilibrage et objectifs de progression
+
+Cible : avec le haut de gamme actuel et les premiers talents, un joueur peut entrer dans Abandoned Mines et commencer à sécuriser les gains, mais le boss nécessite de meilleures statistiques, une stratégie d'utilisation de potions et/ou davantage de talents. Le palier Tempered améliore la capacité à atteindre les salles intermédiaires ; Runed facilite la victoire. Sunken Crypt reprend ce principe avec Knight puis Obsidian.
+
+Valeurs attendues par expédition complète réussie, calculées sur les probabilités des salles et des loots de base (sans bonus de talents, ni coût des consommables, ni prime de première victoire) :
+
+| Donjon | Gold direct + valeur moyenne du loot (PO) | XP moyenne |
+|---|---:|---:|
+| Rat Nest | 28 | 22 |
+| Forgotten Caverns | ≈ 282 | ≈ 190 |
+| Abandoned Mines | ≈ 847 | ≈ 599 |
+| Sunken Crypt | ≈ 1 967 | ≈ 1 263 |
+
+Ce ne sont pas des garanties de gain : les récompenses et les rencontres sont variables, et seul le retour victorieux ou volontaire sécurise les gains temporaires. Le montant est brut avant potions, équipements, achats et futurs salaires de guilde. Les XP moyennes sont calculées uniquement sur les monstres vaincus. Le coût de 500 PO de la future guilde est donc significatif, mais atteignable sans longue session de farm après le troisième donjon.
+
+Repères non contraignants : les nouveaux donjons doivent rester réalisables avec une progression raisonnable, y compris un joueur orienté défense ou vitalité. Les prix, gains, statistiques, probabilités et durée de progression seront ajustés après un véritable playtest. Ne pas modifier les monstres V1.1 pour compenser les ajouts sans décision d'équilibrage distincte.
+
+### 15.8. Architecture et persistance
+
+Fichiers de données actuellement identifiés dans le dépôt : `src/data/dungeons.ts`, `src/data/monsters.ts`, `src/data/monsterAbilities.ts`, `src/data/equipment.ts`, `src/data/loot.ts`. Inspecter les modèles et les systèmes réels avant modification. Les IDs de tout le contenu existant sont stables. Étendre déclarativement les données et le modèle des prérequis d'achat, les tables de trésor et les effets de consommables. Les nouveaux monstres réutilisent les passifs et le moteur de combat existants ; aucune simulation parallèle n'est nécessaire dans ce lot.
+
+Préserver le chiffrement, la clé de stockage, la file d'écritures asynchrones, la version de schéma existante et les migrations V1.1. Ne faire évoluer le schéma que si les nouveaux champs le nécessitent ; ne pas créer un numéro de version arbitraire sans examiner le schéma réel.
+
+- Les anciens inventaires, achats, équipements, talents, XP, PO, donjons terminés et paramètres sont compatibles.
+- Les nouvelles définitions sont reconnues par la validation et les nouveaux objets achetés ou gagnés sont persistés avec leurs IDs et quantités.
+- Les déblocages du catalogue sont dérivés de la progression personnelle enregistrée et ne nécessitent aucune attribution répétée de récompense.
+- Les stocks de consommables sont sauvegardés immédiatement après consommation. Les buffs actifs sont temporaires et ne sont **jamais** restaurés lors d'un chargement qui abandonne l'expédition. Une éventuelle extension du marqueur d'expédition ne doit pas permettre de reprendre le combat ni de restituer les consommables consommés.
+- Ne pas attribuer automatiquement un nouveau donjon terminé ni la guilde aux sauvegardes V1.1 existantes.
+- Une éventuelle migration doit conserver toute la progression permanente et ne jamais réinitialiser l'arbre de talents de V1.1.
+
+Ne pas implémenter les modèles de guilde actifs, achat de guilde, salariés, récompenses passives ou progression hors connexion dans V1.2.0. Ils sont spécifiés au chapitre 16 pour la prochaine tâche, après validation du contenu.
+
+### 15.9. Interface et critères de validation du lot
+
+Conserver le thème actuel Fantasy RPG sombre, les icônes Lucide React et les fonds colorés sans illustrations externes. Le code et l'interface restent en anglais, ce document en français. Préserver la largeur responsive et l'alignement vertical dynamique des cartes de combat validé en V1.1.
+
+**Vérifications manuelles :**
+
+- [ ] Nouvelle partie : Rat Nest est accessible, les trois autres donjons affichent leurs prérequis.
+- [ ] Les deux donjons existants conservent leurs rencontres, leurs prix, leurs récompenses et leur comportement.
+- [ ] Les donjons III et IV possèdent six et sept salles et le boss est toujours dans la dernière.
+- [ ] Les huit nouveaux monstres ont exactement leurs stats, récompenses, passifs, noms et icônes.
+- [ ] Les nouveaux loots sont correctement attribués, empilés, valorisés et revendables ; une récompense n'est jamais attribuée deux fois.
+- [ ] Les nouvelles tables de trésor et les talents compatibles sont correctement appliqués.
+- [ ] Le catalogue affiche dès le départ tous les nouveaux articles ; les objets verrouillés ne peuvent être achetés ni via l'interface ni via les actions métier.
+- [ ] Les nouvelles armes et armures peuvent être achetées après validation du prérequis, équipées et revendues à 50 % du prix de base.
+- [ ] L'équipement porté et les talents sont utilisés par le moteur de combat ; les statistiques affichées correspondent à celles réellement appliquées.
+- [ ] Greater et Superior Health Potion soignent la bonne quantité, plafonnée aux PV manquants.
+- [ ] Herbalist et Potion Mastery s'appliquent aux consommables conformément au §15.6.
+- [ ] Attack Potion et Defense Potion sont utilisables entre les salles, se cumulent l'une avec l'autre mais pas avec elles-mêmes, et modifient bien les statistiques effectives.
+- [ ] Les buffs persistent entre les salles, y compris les trésors, et sont retirés après chaque forme de fin d'expédition ; les potions consommées restent perdues.
+- [ ] Les sauvegardes V1.1 restent compatibles ; les nouveaux objets, consommables et donjons terminés se restaurent correctement.
+- [ ] Un rechargement pendant une expédition n'accorde pas les buffs, ne restaure pas le combat et ne recrédite pas les potions utilisées.
+- [ ] Les animations, la vitesse ×1/×1,5/×2 et l'ensemble des talents continuent de fonctionner.
+- [ ] La victoire dans Abandoned Mines déverrouille Sunken Crypt et les articles concernés ; la guilde n'est pas encore implémentée.
+- [ ] `npm.cmd run build` termine sans erreur. Pas de tests automatisés demandés.
+
+Le résultat du playtest doit être validé avant de commencer la V1.2.1.
+
+---
+
+## 16. V1.2.1 — Explorer's Guild (historique, implémentée et validée)
+
+### 16.1. Objectif et décisions validées
+
+Le joueur passe d'explorateur indépendant à fondateur d'une guilde. Les employés créent une seconde boucle de progression, en complément des expéditions personnelles. À terme seulement, le rendement cumulé de la guilde dépassera celui des expéditions personnelles et le joueur se consacrera aux nouveaux donjons et aux boss prestigieux.
+
+| Règle | Décision validée |
+|---|---|
+| Condition de création | Terminer personnellement le troisième donjon, Abandoned Mines |
+| Prix de création | 500 PO, paiement unique |
+| Recrutement | Coût unique croissant pour chaque nouvel explorateur |
+| Nombre initial d'explorateurs disponibles | 6, avec 2 profils déverrouillés par chacun des trois premiers donjons |
+| Salaire | 10 % de la valeur totale rapportée, Gold direct + valeur de revente de base du loot |
+| Récompenses | Aléatoires selon le donjon affecté |
+| Collecte | Manuelle, via Claim Rewards |
+| Accès aux missions | Uniquement les donjons personnellement terminés, dans les limites du profil de l'explorateur |
+| Activité | Même en arrière-plan tant que le jeu est ouvert |
+| Progression hors connexion | Aucune dans cette version |
+| Talents personnels | Aucun bonus direct sur les explorateurs ou leurs missions ; progression indépendante |
+| Force des explorateurs | Profils progressivement plus puissants à mesure que le joueur termine des donjons |
+
+Le détail ci-dessous constitue la spécification historique de la guilde, validée fonctionnellement par le joueur. Conserver les tables et durées existantes. Le §19 remplace le recrutement fixe, le §20 enrichit les statistiques, le §21 ajoute des bonus collectifs et le §22 ajoute le hors ligne ; uniquement à partir de leurs lots respectifs.
+
+### 16.2. Création et déblocage
+
+La ville affichera un accès Explorer's Guild. Avant la victoire personnelle dans Abandoned Mines, afficher Locked et « Complete Abandoned Mines to unlock ». Après la victoire, afficher le coût unique de 500 Gold et l'action Found Guild ; vérifier la progression personnelle et le solde d'or sécurisé, en ville.
+
+Lorsque le joueur confirme l'achat, déduire 500 PO et enregistrer `guildFounded` dans une même transaction. Sauvegarder immédiatement ; refuser tout second achat. L'achat ne recrute aucun explorateur gratuitement et ne bloque pas la progression personnelle. La guilde reste accessible jusqu'à une réinitialisation de partie.
+
+Les prérequis de profils sont évalués à partir des victoires personnelles, même avant l'achat de la guilde : à la création, les six profils des trois premiers donjons seront normalement tous autorisés au recrutement, mais pas nécessairement financièrement abordables. Le joueur peut les recruter progressivement.
+
+### 16.3. Recrutement et profils
+
+Six explorateurs prédéfinis, chacun unique par ID. Ce sont des employés à profil fixe, non équipables et sans arbre de talents ni montée de niveau individuelle dans cette première version. Le rang et les statistiques de mission sont indépendants du joueur. Aucun licenciement/revente ni coût fixe de maintenance pour l'instant.
+
+Proposition de calibrage des profils (nom provisoire, prérequis confirmé ; coûts et paramètres à confirmer) :
+
+| ID | Nom | Rang | Donjon prérequis personnel | Coût (PO) | Exploration Power (rang max du donjon) | Speed (multiplicateur) |
+|---|---|---|---|---:|---:|---:|
+| `explorer-1` | Explorer I | Recruit | Rat Nest | 100 | 1 | 1,00 |
+| `explorer-2` | Explorer II | Recruit | Rat Nest | 175 | 1 | 1,10 |
+| `explorer-3` | Explorer III | Trained | Forgotten Caverns | 300 | 2 | 1,15 |
+| `explorer-4` | Explorer IV | Trained | Forgotten Caverns | 450 | 2 | 1,20 |
+| `explorer-5` | Explorer V | Veteran | Abandoned Mines | 700 | 3 | 1,25 |
+| `explorer-6` | Explorer VI | Veteran | Abandoned Mines | 1 000 | 4 | 1,30 |
+
+Le choix de six explorateurs applique exactement la règle 2 + 2 + 2. Le dernier profil, plus expérimenté, pourra explorer Sunken Crypt seulement lorsque le joueur l'aura terminé personnellement. De nouveaux profils pourront être ajoutés lors des extensions de contenu, mais le plafond de la V1.2.1 est de six.
+
+L'Exploration Power est une statistique abstraite d'éligibilité, pas une statistique de combat. Un multiplicateur Speed plus élevé réduit la durée des missions. Afficher les caractéristiques avant recrutement. Un profil de rang supérieur peut également explorer les donjons de rang inférieur s'ils sont terminés. La guilde ne peut pas découvrir ou valider un donjon à la place du joueur.
+
+Coût total indicatif des six recrutements : 2 725 PO, soit 3 225 PO avec la création de guilde, hors autres achats. Ces valeurs sont provisoires.
+
+### 16.4. Affectation et missions automatiques
+
+La guilde possède un système de missions séparé du moteur de combat personnel : aucune génération ni simulation de combat individuel par employé, aucun HP temporaire, aucune utilisation d'équipements ou de potions personnels, aucune défaite aléatoire dans cette première version. Le risque du joueur est l'investissement économique et le choix d'affectation.
+
+- Chaque employé recruté peut être Idle ou Exploring. Un seul donjon affecté à la fois, plusieurs explorateurs peuvent être affectés au même donjon.
+- L'affectation vérifie que la guilde est fondée, l'employé recruté, le donjon personnellement terminé et son rang compatible avec l'Exploration Power.
+- Une mission a une durée réelle déterminée par le donjon et le profil. Le multiplicateur de vitesse du joueur (Swift Expeditions) n'a aucun effet.
+- Chaque mission terminée génère automatiquement un nouvel ensemble de récompenses aléatoires et se relance sur le même donjon jusqu'à rappel ou réaffectation.
+- Convention proposée : le rappel arrête la mission inachevée sans récompense partielle ; les récompenses déjà accumulées restent disponibles. Une réaffectation arrête la mission inachevée et redémarre la nouvelle mission à zéro. L'interface précise la conséquence avant validation si nécessaire.
+- Les employés travaillent en parallèle de l'expédition personnelle. Ils n'occupent pas le combat, le sac temporaire ou les PV du joueur.
+
+Durées de référence proposées et configurables :
+
+| Donjon | Durée de base (min) |
+|---|---:|
+| Rat Nest | 2 |
+| Forgotten Caverns | 5 |
+| Abandoned Mines | 8 |
+| Sunken Crypt | 12 |
+
+Durée effective en millisecondes = durée de base en millisecondes / Speed de l'explorateur (arrondie à un entier strictement positif). Le nombre de missions terminées dépend du temps écoulé réel, jamais du nombre de ticks. Le joueur doit avoir personnellement terminé le donjon, même s'il est accessible et que l'employé a une puissance suffisante.
+
+### 16.5. Récompenses aléatoires et commission
+
+Chaque donjon dispose d'une table dédiée aux missions de guilde, distincte de la table des rencontres personnelles. À la fin de chaque mission, tirer une seule fois les quantités de PO, XP, objets garantis et objets bonus. Les plages entières sont inclusives ; les jets bonus sont indépendants. La commission doit être calculée sur la valeur brute complète de chaque mission, jamais uniquement sur le loot et jamais sur l'XP.
+
+Proposition initiale de tables, à confirmer après le playtest V1.2.0 :
+
+| Donjon | Gold direct (min–max) | XP (min–max) | Loot garanti | Loot bonus |
+|---|---:|---:|---|---|
+| Rat Nest | 4–8 | 4–6 | 1–2 Giant Rat Tooth | 20 % : 1 Metal Scrap |
+| Forgotten Caverns | 16–24 | 12–18 | 1–2 Goblin Ear, 1 Skeleton Bone | 15 % : 1 Hobgoblin Badge |
+| Abandoned Mines | 35–55 | 25–40 | 1–2 Spider Silk, 1 Rusted Pickaxe Head | 30 % : 1 Guardian Core |
+| Sunken Crypt | 75–110 | 55–80 | 1–2 Tarnished Emblem, 1 Ectoplasm | 20 % : 1 Engraved Rune |
+
+Les gains de chaque employé doivent, à difficulté comparable, demeurer inférieurs à ceux de l'exploration personnelle d'un joueur correctement équipé. Le rendement cumulé des équipes peut dépasser celui du joueur seul au fil des extensions. Les probabilités et durées restent réglables sans modifier les règles métier. Les missions ne rapportent pas les trophées exclusifs aux boss : Matriarch's Fang, Goblin Chief Brooch, Deepstone Heart ou Warden's Crown. Les explorations personnelles restent indispensables pour débloquer de nouveaux donjons et obtenir ces objets.
+
+#### Salaire de 10 % de la valeur totale
+
+Pour chaque mission réussie :
+
+```text
+LootBaseValue = somme(prix de revente de base de chaque objet × quantité)
+GrossValue = DirectGold + LootBaseValue
+Salary = floor(GrossValue × 0.10)
+NetGold = DirectGold - Salary
+```
+
+- Les PO nettes, XP et objets complets sont ajoutés au solde de récompenses en attente, après prélèvement de la commission.
+- La commission est payée avec les PO directement rapportées par l'employé, sans débiter le portefeuille du joueur.
+- Définir les tables pour que le minimum de Gold direct soit suffisant à couvrir le salaire maximal possible. Vérifier cette contrainte pour chaque donjon. Ne jamais produire de Gold négatif, supprimer arbitrairement un loot ou débiter le joueur à son insu.
+- Calculer le salaire une fois par mission, avec arrondi inférieur. Ne pas recalculer la commission lors de la collecte, de la revente ou du changement de talent du joueur.
+- La valeur du loot prise en compte est son prix de base, avant Appraiser. L'XP n'entre pas dans la valeur monétaire. Aucun coût fixe par minute.
+
+**Exemple validant la formule :** un explorateur rapporte 100 PO directes, du loot valant 200 PO au prix de base et 40 XP. La valeur totale brute est de 300 PO, la commission de 30 PO. Le joueur pourra réclamer 70 PO, les objets intacts et 40 XP, soit une valeur nette de 270 PO après revente au prix de base.
+
+### 16.6. Collecte et progression indépendante
+
+Les récompenses des missions terminées s'accumulent jusqu'à la collecte. Ce fonctionnement est souhaité afin de préserver une intervention du joueur, sans nécessiter un clic après chaque mission.
+
+- Présenter pour chaque explorateur la mission actuelle, la progression, les PO nettes, l'XP, le loot en attente et la commission totale. Un résumé global peut présenter les totaux de la guilde et les estimations de rendement.
+- Recommandation d'interface : bouton `Claim Rewards` par explorateur et `Claim All` global pour récupérer toutes les récompenses en attente.
+- Collecte autorisée en ville depuis l'écran de guilde. Transférer atomiquement les PO nettes au solde sécurisé, les objets dans l'inventaire sécurisé et l'XP au système de progression du joueur ; vider le solde correspondant dans la même action puis sauvegarder.
+- Ne pas créditer automatiquement la progression du joueur lorsque la mission se termine. La collecte est le seul moment où Gold, XP et objets deviennent utilisables.
+- Une collecte répétée sur un solde vide n'accorde rien. Le solde en attente n'a pas de limite de capacité dans ce premier prototype ; agréger les quantités par ID au lieu de créer un journal de tous les loots.
+- Le retour d'une expédition personnelle, une défaite ou une retraite n'affectent ni les employés ni leurs récompenses en attente.
+
+Les talents personnels et l'équipement porté n'améliorent ni la force des employés, ni leurs temps de mission, ni leurs probabilités de loot, ni l'XP/Gold directe de guilde. Prosperity, Wisdom, Gold Hunter, Scavenger et Swift Expeditions ne sont pas appliqués aux missions. Les objets réclamés deviennent des objets classiques de l'inventaire sécurisé : Appraiser peut alors modifier leur valeur lors d'une future vente au marchand, mais il ne change pas la table de guilde ni le salaire déjà prélevé. L'XP réclamée suit la courbe de niveau et les points de talent du joueur.
+
+### 16.7. Temps, activité en arrière-plan et sauvegarde
+
+La progression de la guilde est autorisée tant que le jeu est ouvert, y compris si l'onglet est masqué ou si le joueur effectue une expédition personnelle. Le combat personnel continue, lui, de suivre ses règles de pause actuelles. Aucun gain hors connexion ni simulation de temps écoulé depuis la précédente sauvegarde.
+
+- Le scheduler de guilde est indépendant de l'écran React et du moteur de combat. Les callbacks de navigateur peuvent être retardés ou suspendus en arrière-plan ; utiliser le temps écoulé monotone de la session en cours et traiter les missions arrivées à échéance lors d'une mise à jour ou du retour sur l'onglet.
+- Ne pas créer de chronomètre indépendant produisant des récompenses à chaque re-render. Traiter les missions terminées une seule fois au moyen d'un identifiant/compteur de cycle et d'un état persistant.
+- Conserver la progression de temps non terminée dans la sauvegarde, mais au chargement repartir de cette durée **sans ajouter la période pendant laquelle le jeu était fermé**. Initialiser l'horloge de session à la nouvelle ouverture. Une page déchargée par le navigateur ne peut pas garantir une progression continue ; ne pas promettre un comportement hors connexion.
+- Les récompenses accumulées doivent être sauvegardées après les fins de mission, les collectes, créations, recrutements, affectations et rappels. Sauvegarder périodiquement la progression partielle à une fréquence raisonnable, pas à chaque frame.
+- Éviter les doubles attributions en cas de rechargement, de rafraîchissement du scheduler et d'import/export ; la collecte et son débit du coffre d'attente doivent être sauvegardés dans la même transaction. Un seul onglet doit être autorisé à écrire la progression de guilde ; prévoir un mécanisme compatible avec l'architecture existante pour empêcher deux instances concurrentes de distribuer les mêmes gains.
+- Le chiffrement reste identique ; ajouter les données de guilde au schéma existant et fournir une migration compatible (guilde non fondée, zéro explorateur, aucun gain en attente pour les anciennes sauvegardes). Ne jamais réinitialiser les données personnelles. Le reset de partie réinitialise également la guilde.
+- L'abandon d'une expédition personnelle lors d'un rechargement ne supprime pas les ressources de guilde déjà accumulées et sauvegardées.
+
+### 16.8. Architecture de données et interface cible
+
+Les noms suivants constituent une architecture cible indicative, à adapter aux conventions du code existant. Ne pas créer ces systèmes pendant la V1.2.0.
+
+| Modèle | Champs principaux |
+|---|---|
+| GuildState | Fondée ou non, profils recrutés, missions actives, soldes en attente, compteurs de cycles |
+| ExplorerDefinition | ID stable, nom, rang, prix, prérequis de donjon, Exploration Power, Speed |
+| ExplorerState | ID du profil, statut Idle/Exploring, affectation, temps de mission, compteur de cycle |
+| GuildDungeonDefinition | ID de donjon existant, rang, durée de base, table de récompenses de guilde |
+| GuildRewardPool | Gold brut, commission payée/Gold net, XP, loot empilé par ID, nombre de missions terminées |
+
+Créer une page Explorer's Guild accessible depuis la ville :
+
+- Avant déblocage : état Locked et condition de victoire.
+- Après déblocage mais avant achat : description, coût 500 Gold, bouton Found Guild et indication du solde.
+- Après création : résumé des employés recrutés sur six, PO/XP en attente, actions de collecte, taux approximatif de revenus.
+- Liste des six profils avec nom, rang, statistiques, coût de recrutement et état Locked / Available / Recruited.
+- Carte d'un explorateur recruté : icône, donjon affecté, état, barre de progression, temps restant, gains en attente, salaire, Change Dungeon et Recall.
+- Le sélecteur d'affectation montre les donjons compatibles et la raison des autres verrouillages (Complete dungeon first, Insufficient Exploration Power).
+- Les gains et statistiques de rendement sont calculés par les systèmes métier, pas inventés par l'interface.
+- Conserver la direction artistique et les conventions d'accessibilité actuelles.
+
+### 16.9. Critères de validation de la future guilde
+
+- [ ] Impossible de créer la guilde avant victoire personnelle dans Abandoned Mines ou sans 500 PO.
+- [ ] Le coût de création est déduit une seule fois, puis la guilde est permanente.
+- [ ] Les 6 profils sont disponibles selon les prérequis 2 + 2 + 2, et les coûts augmentent.
+- [ ] Un employé ne peut être recruté qu'une fois et est affecté uniquement à un donjon personnellement terminé et compatible.
+- [ ] Plusieurs employés travaillent simultanément, y compris durant une exploration personnelle.
+- [ ] Les missions se répètent automatiquement, avec résultats aléatoires persistés une seule fois, sans trophées exclusifs aux boss.
+- [ ] Les commissions sont de 10 % de Gold direct + valeur de base du loot, avec arrondi inférieur, sans débit du portefeuille du joueur.
+- [ ] La collecte manuelle seule attribue Gold net, XP et loot, sans double attribution.
+- [ ] La page masquée ne suspend pas les missions de guilde ; le combat personnel reste en pause.
+- [ ] Le rechargement restaure la progression de mission déjà sauvée et les gains en attente sans comptabiliser le temps de fermeture.
+- [ ] Aucun bonus de talent ou d'équipement personnel n'affecte directement les missions.
+- [ ] Les sauvegardes antérieures et l'export/import restent compatibles ; reset confirme puis efface la guilde avec le reste de la progression.
+- [ ] Le build passe. Le playtest compare le rendement individuel actif et les revenus passifs.
+
+### 16.10. Évolutions reportées
+
+Progression hors connexion plafonnée, expérience et niveau individuel des employés, équipement des employés, amélioration des bâtiments de guilde, augmentation du nombre de profils, automatisation configurable des actions personnelles (Auto Advance, Safe Retreat, Repeat Expedition), gains légendaires exclusifs à certaines activités et automatisation de la vente du loot. Ces systèmes ne sont pas intégrés à la V1.2.
+
+---
+
+## 17. Synthèse historique des décisions et ordre de développement V1.2
+
+1. **Content Expansion (V1.2.0)** : implémenter et tester uniquement le chapitre 15.
+2. **Playtest contenu** : mesurer la difficulté, le prix des objets, la valeur des buffs et le temps jusqu'à la victoire du troisième donjon.
+3. **Explorer's Guild (V1.2.1)** : confirmer les valeurs de recrutement/récompenses provisoires du chapitre 16 à partir du playtest, puis implémenter la guilde. Les décisions utilisateur de la section 16.1 sont actées : 500 PO, six explorateurs (2 + 2 + 2), commission de 10 % de la valeur totale Gold + loot, collecte manuelle, récompenses aléatoires, progression en arrière-plan tant que l'onglet du jeu reste ouvert, aucun effet direct des talents personnels.
+4. **Playtest guilde** : ajuster les rendements, vérifier la sauvegarde et l'absence d'attributions multiples.
+5. Les futurs systèmes d'automatisation avancée restent hors périmètre.
+
+Les développements V1.2.0, V1.2.1 et V1.2.2 ont été confirmés fonctionnels par le joueur. Avant chaque tâche, prendre connaissance du GDD et de l'état réel du code, puis modifier et vérifier uniquement le lot demandé. Les listes de contrôle historiques ci-dessus ne sont pas de nouvelles tâches V1.3.
+
+---
+
+## 18. V1.2.2 — Town & Navigation Improvement (implémentée et validée)
+
+### 18.1. Hub Town
+
+Town est l'écran principal au démarrage normal et à chaque retour en ville. La liste des donjons n'est plus affichée directement dans Town.
+
+Cinq cartes de navigation, entièrement cliquables et accessibles au clavier, remplacent les petits boutons : Exploration (largeur complète), puis Inventory, Merchant, Talents et Explorer's Guild (grille deux colonnes, une sur les petits écrans). Les compteurs de donjons terminés, points de talents et explorateurs actifs reposent sur l'état réel. La guilde conserve ses états Locked, Available et Founded, le prérequis Abandoned Mines et le coût de 500 Gold.
+
+Conserver la navbar globale : Dungeonrise, Gold, XP et Settings. Le style reste dark fantasy, notamment fond #0F121B, cartes #171C28, bordures #303644, texte #EAE6DB, secondaire #9CA8B8, or #D4B46A, bleu #83ADDB, violet #B399ED et vert #72BD96. Utiliser Lucide React et des icônes centrées sur fond coloré.
+
+### 18.2. Navigation et bilan
+
+- Exploration est un écran distinct avec la liste dynamique des donjons et une action Back to Town.
+- Inventory, Merchant, Talents et Explorer's Guild conservent leurs fonctionnalités et leur retour vers Town.
+- Tout bilan d'expédition (retraite, défaite, victoire) affiche les informations de résultat et une seule action de navigation, Return to Town. Les récompenses et la sauvegarde sont déjà finalisées par la logique métier ; le bouton ne les résout pas une seconde fois.
+- Le changement d'écran ne doit ni arrêter ni dupliquer le scheduler de guilde, modifier les missions ou effacer les récompenses.
+
+---
+
+## 19. V1.3.0 — Random Recruitment (spécification validée)
+
+### 19.1. Périmètre
+
+Remplacer le catalogue fixe de six profils par le recrutement dynamique de candidats, avec capacité de guilde croissante, noms modifiables et renvoi. Conserver le fonctionnement des missions, durées, tables de gains, collecte, commission de 10 % et condition d'achat de la guilde (§16). Ne pas introduire encore les niveaux, bonus de guilde ou progression hors ligne.
+
+### 19.2. Capacité et éligibilité
+
+- GuildFounded reste acquis après le paiement unique de 500 Gold, accessible après victoire personnelle dans Abandoned Mines.
+- D est le rang explicite du donjon le plus avancé terminé personnellement ; calculer le rang via les données de donjons, non via des identifiants textuels ou l'ordre d'affichage. C est le nombre de donjons distincts terminés personnellement.
+- Capacité de recrutement = 2 × C. Dans la progression linéaire actuelle, C = D. À la fondation après le troisième donjon : six places. Après Sunken Crypt : huit places. Après un sixième donjon futur : douze places. Rejouer un donjon ne crée aucune place.
+- Les emplacements occupés sont les employés actuellement recrutés, Idle ou Exploring. Un renvoi libère une place. La capacité ne peut être achetée ni augmentée autrement dans V1.3.
+- Les employés restent exclusivement affectables aux donjons personnellement terminés et de rang inférieur ou égal à Power. Vérifier également l'existence des données de mission de guilde du donjon. Aucun déblocage de donjon par les salariés.
+
+### 19.3. Génération et prix des candidats
+
+Lorsque la guilde est fondée, une sélection est générée et sauvegardée au plus tard à la première ouverture de la modale Recruit Explorer. Chaque sélection contient trois candidats distincts par identifiant, générés indépendamment, sans obligation de statistiques différentes. Les valeurs sont tirées uniformément sur les plages entières inclusives.
+
+| Donjon le plus avancé D | Power de base P | Speed de base S |
+|---:|---|---|
+| 3 | 1–3 | 1,00–1,30 |
+| 4 | 2–4 | 1,10–1,40 |
+| 5 | 3–5 | 1,20–1,50 |
+| 6 | 4–6 | 1,30–1,60 |
+| 10 | 8–10 | 1,70–2,00 |
+
+Formules générales (tirages indépendants) :
+
+```text
+Pmin = max(1, D - 2)
+Pmax = D
+Smin100 = 100 + 10 × (D - 3)
+Smax100 = Smin100 + 30
+P = randomInteger(Pmin, Pmax)
+S100 = randomInteger(Smin100, Smax100)
+S = S100 / 100
+RecruitmentCost = 50 × P × (P + 1) + (S100 - Smin100)
+RefreshCost = 50 × D
+```
+
+D est au moins 3 au moment de la génération. Utiliser les centièmes entiers pour le tirage de vitesse et son supplément de prix afin d'éviter les imprécisions flottantes. Les coûts sont en Gold entiers. Le prix est fixé lors de la génération et sauvegardé avec le candidat.
+
+| Power | Prix de base (hors supplément Speed) |
+|---:|---:|
+| 1 | 100 |
+| 2 | 300 |
+| 3 | 600 |
+| 4 | 1 000 |
+| 5 | 1 500 |
+| 6 | 2 100 |
+| 7 | 2 800 |
+| 8 | 3 600 |
+| 9 | 4 500 |
+| 10 | 5 500 |
+
+Exemples pour D=3 : Power 1 / Speed 1,25 = 125 Gold ; Power 2 / Speed 1,30 = 330 Gold ; Power 3 / Speed 1,15 = 615 Gold. Le label d'origine reste Recruit (P=1), Trained (P=2) ou Veteran (P≥3, jusqu'à une extension ultérieure) ; Power est le seul critère de puissance, pas le label. Le prix n'est pas recalculé après recrutement.
+
+Les noms fantasy sont tirés dans une liste locale (proposition de données initiales : Edric, Rowan, Kaelen, Alden, Brenna, Lyra, Mira, Thalia, Elara, Cedric, Gareth, Alaric, Nessa, Riven, Soren, Dorian, Freya, Maeve, Corvin, Eira, Sylas, Leif, Talia, Orin). Aucun service externe. Un identifiant stable unique, jamais le nom, identifie chaque candidat et employé. Deux personnages peuvent porter le même prénom sans partager leur progression.
+
+### 19.4. Cycle de vie des offres et transactions
+
+- Persister la sélection (ID de sélection, rang D à la génération, trois candidats avec IDs, nom, P, S, prix). Réouvrir, fermer, recharger, changer de page ou renvoyer un employé ne permet pas de relancer gratuitement les tirages.
+- Un nouveau rang maximum personnellement terminé invalide une seule fois la sélection antérieure, puis génère gratuitement trois offres du nouveau palier. Terminer encore un donjon déjà terminé ne change rien.
+- Recruit : vérifier la guilde fondée, la sélection courante, l'ID du candidat, une place libre et le Gold suffisant. Débiter une seule fois le prix, convertir le candidat en employé à ID stable, Idle, aucune mission ni gain en attente, puis remplacer les trois offres par trois nouvelles. Sauvegarder la transaction entière ; une action répétée sur un ancien ID échoue sans coût.
+- Refresh : renouveler les trois candidats, pour 50 Gold × D. Vérifier guilde fondée, place disponible, solde suffisant et sélection actuelle ; débit et nouveau tirage sont sauvegardés ensemble. Un refus ne débite rien.
+- Lorsque la guilde est pleine, désactiver Recruit et Refresh avec une explication ; le renvoi peut libérer une place. Pas de renouvellement gratuit en fonction du temps.
+
+### 19.5. Renommage et renvoi
+
+Rename Explorer permet de modifier gratuitement le prénom affiché d'un employé, sans toucher à son ID ni à ses statistiques, mission, gains ou progression. Valider un nom non vide après trim (1 à 30 caractères, pas de caractères de contrôle ; rendu texte React, pas de HTML). Annuler n'a aucun effet ; une sauvegarde réussie conserve le nom.
+
+Dismiss Explorer demande confirmation : « Dismiss [name]? Completed rewards will be claimed. Current expedition progress and this explorer will be permanently lost. Recruitment cost will not be refunded. »
+
+Au moment de la confirmation, résoudre les missions déjà arrivées à échéance selon l'horloge de guilde, puis :
+
+1. Créditer atomiquement les Gold nets, l'XP joueur et le loot déjà en attente par l'action métier de collecte existante (pas de recalcul de salaire, pas de vente automatique).
+2. Annuler la mission inachevée, sans gains partiels.
+3. Supprimer l'employé et ses données individuelles ; libérer une place sans remboursement. Le scheduler ne peut plus distribuer de gains pour son ID.
+4. Sauvegarder le crédit, le retrait du solde d'attente et la suppression dans une seule transaction logique. Répéter une confirmation obsolète ne produit rien.
+
+La collecte automatique lors du renvoi est la seule exception à la collecte manuelle ordinaire. Le renvoi ne génère pas une nouvelle sélection de candidats.
+
+### 19.6. Migration et architecture
+
+- Inspecter l'implémentation actuelle et le schéma de sauvegarde avant de modifier. Réutiliser les IDs des six employés déjà recrutés et reconstruire leurs stats à partir des définitions historiques si elles étaient référencées par ID : conserver nom, rang, Power, Speed, coût historique si disponible, statut, affectation, progression partielle, compteurs, commission et récompenses en attente. L'ancien Explorer VI Power 4 reste Power 4 même si D=3 (acquis antérieur).
+- Les anciens profils non recrutés disparaissent du catalogue au profit des offres dynamiques. Un ancien profil déjà recruté n'est ni remplacé, ni remboursé, ni réinitialisé ; aucun duplicata n'est ajouté. La migration est idempotente et ne facture jamais de recrutement.
+- Les employés sont des instances persistées avec ID, nom, Power de base, Speed de base et données de mission. Les candidats sont des instances distinctes sauvegardées dans la guilde. Ne plus exiger un ID parmi les six anciennes définitions pour les nouvelles recrues.
+- Adapter Zod, migrations, export/import/reset et commandes de guilde sans changer la clé AES ou les données personnelles. Garder les anciennes définitions le temps nécessaire à la migration, pas comme catalogue parallèle actif.
+- Les actions économiques et changements de mission utilisent le scheduler central et la sauvegarde sérialisée existante. Aucune minuterie liée à la modale ou au composant Guild.
+- Respecter le principe d'un seul écrivain actif par sauvegarde ; empêcher les doubles attributions et les mutations sur un état périmé.
+
+### 19.7. Interface
+
+Conserver le hub Town (§18) et la page Explorer's Guild. Remplacer le nombre fixe de six par recruited / capacity dérivé de la progression. Afficher Recruit Explorer (désactivé si complet) et une modale contenant trois cartes de candidats : prénom, rang, Power, Speed, prix, Recruit. Afficher Refresh · [cost] Gold, Cancel et le Gold disponible. Réutiliser le thème sombre, Lucide, les couleurs de rang et les cartes responsive. Sur petits écrans, empiler les cartes. Afficher les raisons de désactivation et les conséquences de Dismiss.
+
+Les employés recrutés conservent les commandes Assign/Change Dungeon, Recall et Claim Rewards. Ajouter Rename et Dismiss, et conserver Claim All. Les niveaux ne sont pas encore affichés en V1.3.0 ; leur implémentation est réservée à V1.3.1.
+
+### 19.8. Critères de validation
+
+- [ ] La guilde reste verrouillée avant le troisième boss et coûte toujours 500 Gold.
+- [ ] Une sauvegarde ancienne conserve absolument tous ses employés et gains, notamment l'Explorer VI s'il existait.
+- [ ] Capacité 6 après le troisième donjon, 8 après le quatrième ; rejouer n'ajoute pas de place.
+- [ ] Trois candidats persistés, tirages et prix conformes ; fermer/recharger ne les renouvelle pas.
+- [ ] Recruit débite exactement une fois, crée un employé Idle et trois nouvelles offres ; impossible de recruter au-delà de la capacité ou du solde.
+- [ ] Refresh débite 50 × D, refus sans effet si solde insuffisant ou guilde pleine.
+- [ ] Un nouveau donjon maximum génère une nouvelle offre gratuite correspondant au nouveau rang ; un ancien donjon rejoué ne le fait pas.
+- [ ] Le nouveau candidat peut être affecté comme tout autre employé ; les règles de puissance et de victoire personnelle sont respectées.
+- [ ] Rename conserve l'identité, les stats et les gains.
+- [ ] Dismiss ne rembourse pas, sécurise les gains terminés une seule fois, annule l'inachevé et libère une place ; une annulation n'a aucun effet.
+- [ ] Les expéditions simultanées, commissions, collecte normale et sauvegardes restent fonctionnelles ; pas encore de progression hors ligne, de niveaux ni de bonus collectifs.
+- [ ] Export/import/reset et anciennes sauvegardes compatibles ; build sans erreur.
+
+---
+
+## 20. V1.3.1 — Explorer Progression (spécification validée)
+
+### 20.1. Expérience et niveaux
+
+Chaque salarié possède une XP individuelle cumulée (Explorer XP) et un niveau calculé (1 à 10). Les recrues commencent au niveau 1, zéro XP. La migration ajoute ces champs à tous les salariés existants sans modifier leurs stats de base, missions en cours ou ressources. Pas d'XP rétroactive pour les missions antérieures au déploiement. À chaque mission terminée, créditer une fois l'Explorer XP selon le donjon, même lorsque les récompenses du joueur ne sont pas encore collectées. Le rappel, le renvoi et la réaffectation ne récompensent pas la fraction inachevée.
+
+| Donjon | Explorer XP par mission terminée |
+|---|---:|
+| Rat Nest | 10 |
+| Forgotten Caverns | 30 |
+| Abandoned Mines | 55 |
+| Sunken Crypt | 90 |
+
+Configurer cette valeur dans les données de mission de chaque donjon ; les futurs donjons déclareront explicitement leur valeur. L'XP individuelle n'est pas l'XP joueur de la table §16.5. Les talents du joueur et les améliorations collectives Research Archives ne l'affectent pas. Une fois 2 250 XP atteintes, plafonner l'XP individuelle et afficher MAX LEVEL. Les missions et gains du joueur continuent normalement.
+
+XP nécessaire du niveau L au niveau L+1 = 50 × L (L de 1 à 9). Seuil cumulatif pour atteindre L = 25 × L × (L-1).
+
+| Niveau | XP cumulée | Bonus Speed | Bonus Rewards | Bonus Power |
+|---:|---:|---:|---:|---:|
+| 1 | 0 | 0 % | 0 % | 0 |
+| 2 | 50 | 5 % | 3 % | 0 |
+| 3 | 150 | 10 % | 6 % | 0 |
+| 4 | 300 | 15 % | 9 % | 0 |
+| 5 | 500 | 20 % | 12 % | 1 |
+| 6 | 750 | 25 % | 15 % | 1 |
+| 7 | 1 050 | 30 % | 18 % | 1 |
+| 8 | 1 400 | 35 % | 21 % | 1 |
+| 9 | 1 800 | 40 % | 24 % | 1 |
+| 10 | 2 250 | 45 % | 27 % | 2 |
+
+```text
+SpeedLevelBonusPercent = 5 × (L - 1)
+RewardLevelBonusPercent = 3 × (L - 1)
+EffectivePower = BasePower + (L >= 5 ? 1 : 0) + (L >= 10 ? 1 : 0)
+EffectiveSpeed = BaseSpeed × (1 + SpeedLevelBonusPercent / 100)
+```
+
+EffectivePower autorise les donjons de rang correspondant uniquement lorsque le joueur les a personnellement terminés. Un Power dépassant le rang maximal existant n'ouvre aucun contenu inexistant. Pas d'affectation automatique à un nouveau donjon, même en cas de montée de niveau.
+
+### 20.2. Récompenses et chronologie
+
+- Chaque mission tire d'abord les récompenses historiques de §16.5. Pour Gold et XP joueur, multiplier par (100 + RewardLevelBonusPercent)/100 puis arrondir à l'entier inférieur.
+- Pour chaque ID de loot effectivement tiré, agréger la quantité q de la mission, puis calculer q × (100 + RewardLevelBonusPercent)/100. Conserver la partie entière ; ajouter 1 objet avec une probabilité égale à la partie décimale. Utiliser des produits entiers en centièmes (quotient entier + tirage uniforme 0..99 inférieur au reste) pour garantir une probabilité exacte. Un bonus ne crée pas d'objet dont le jet de loot initial a échoué.
+- Calculer la commission de 10 % sur le Gold brut bonifié et la valeur de base du loot bonifié, après tous les tirages et arrondis ; XP joueur et Explorer XP ne sont pas taxées. Créditer le Gold net et les autres gains dans le solde d'attente, pas dans le portefeuille.
+- Les bonus applicables à la mission terminée sont ceux du niveau avant crédit d'Explorer XP. Créditer ensuite l'Explorer XP, dériver le nouveau niveau, puis lancer la mission suivante avec la nouvelle vitesse et les nouveaux bonus. Une mission peut franchir plusieurs niveaux.
+- Dans une session ralentie, traiter toutes les missions dues chronologiquement, sans utiliser le niveau final pour les cycles précédents. La fréquence de rendu n'influence pas les gains.
+- La durée de mission = round(baseDurationMs / EffectiveSpeed), minimum 1 ms. Une mission déjà entamée à la migration conserve sa fraction de progression. Les talents du joueur et sa vitesse de combat n'ont aucun effet.
+
+### 20.3. Interface et sauvegarde
+
+Afficher sur chaque fiche d'employé : Level, barre Explorer XP vers prochain niveau (ou MAX LEVEL), Base / Effective Power, Base / Effective Speed, Rewards Bonus et indicateur de niveau gagné. Distinguer visuellement Explorer XP de l'XP joueur disponible dans les récompenses. Conserver les actions de V1.3.0. Le renvoi supprime aussi l'XP personnelle de l'employé, sans remboursement.
+
+Persister l'XP cumulée avec le résultat de mission et le cycle correspondant. Le niveau et les statistiques effectives peuvent être dérivés à partir des champs validés ; ne pas accumuler plusieurs fois les bonus de niveau lors d'un chargement ou d'une migration.
+
+### 20.4. Critères de validation
+
+- [ ] Tous les anciens employés commencent au niveau 1, conservent leurs stats et gains ; nouveau recrutement au niveau 1.
+- [ ] Explorer XP créditée par mission terminée, avant Claim Rewards ; la collecte ne l'attribue pas à nouveau.
+- [ ] Seuils et bonus conformes, progression jusqu'au niveau 10 exactement ; paliers Power 5 et 10.
+- [ ] Gold, XP joueur, quantités et commission suivent les formules et les arrondis ; aucun loot bonus absent n'est créé.
+- [ ] La durée et les récompenses suivantes tiennent compte du nouveau niveau, même si plusieurs missions sont résolues en une mise à jour.
+- [ ] Les affectations restent compatibles avec la puissance et le donjon terminé personnellement.
+- [ ] Rename et Refresh n'altèrent pas les niveaux ; Dismiss supprime uniquement l'employé concerné et préserve ses gains terminés.
+- [ ] Sauvegarde/rechargement sans progression hors ligne, build sans erreur.
+
+---
+
+## 21. V1.3.2 — Guild Upgrades (spécification validée)
+
+### 21.1. Améliorations indépendantes
+
+Quatre améliorations achetables après fondation de la guilde, cinq rangs chacune. Chaque rang ajoute 10 points de pourcentage au bonus correspondant, sans toucher au personnage principal. Aucun prérequis inter-branche ni coût de maintenance. Utiliser les IDs stables ci-dessous.
+
+| ID | Nom anglais | Effet | Icône / couleur |
+|---|---|---|---|
+| expedition-logistics | Expedition Logistics | +10 % Speed par rang | Timer / bleu |
+| trade-network | Trade Network | +10 % Gold brut par rang | Coins / or |
+| research-archives | Research Archives | +10 % XP joueur par rang | BookOpen / violet |
+| loot-specialists | Loot Specialists | +10 % quantité de loot par rang | Package / vert |
+
+| Rang acheté | Prix du rang (Gold) | Bonus total de la branche |
+|---:|---:|---:|
+| I | 500 | 10 % |
+| II | 1 500 | 20 % |
+| III | 4 000 | 30 % |
+| IV | 10 000 | 40 % |
+| V | 25 000 | 50 % |
+
+Coût d'une branche complète : 41 000 Gold ; quatre branches : 164 000 Gold. Le niveau initial 0 est gratuit. Un achat paie le prix du rang immédiatement supérieur uniquement, vérifie le rang actuel (maximum 5) et le solde, déduit le Gold puis ajoute exactement un rang. Aucun remboursement, aucune réinitialisation de branche dans ce lot.
+
+### 21.2. Formules cumulées
+
+Les pourcentages de progression individuelle et de branche de guilde s'additionnent, ils ne sont pas multipliés entre eux.
+
+```text
+LevelSpeedPct = 5 × (L - 1)
+LevelRewardPct = 3 × (L - 1)
+SpeedPct = LevelSpeedPct + 10 × ExpeditionLogisticsRank
+GoldPct = LevelRewardPct + 10 × TradeNetworkRank
+PlayerXpPct = LevelRewardPct + 10 × ResearchArchivesRank
+LootPct = LevelRewardPct + 10 × LootSpecialistsRank
+EffectiveSpeed = BaseSpeed × (100 + SpeedPct) / 100
+EffectivePower = BasePower + (L >= 5 ? 1 : 0) + (L >= 10 ? 1 : 0)
+DirectGold = floor(BaseRollGold × (100 + GoldPct) / 100)
+PlayerXp = floor(BaseRollPlayerXp × (100 + PlayerXpPct) / 100)
+```
+
+Loot : arrondi probabiliste par ID comme §20.2, avec LootPct. L'Explorer XP garde la valeur fixe du donjon. La commission = floor((DirectGold + somme(quantité finale × prix de revente de base)) / 10). Les récompenses du joueur restent en attente jusque Claim ou Dismiss. Appraiser intervient uniquement lors de la vente ultérieure du loot.
+
+Exemple : niveau 10 et rang V Trade Network donne +27 % +50 % = +77 % Gold. Un jet de 45 Gold donne floor(45 × 1,77) = 79 Gold bruts, avant commission. Aucun bonus de guilde sur le joueur personnel, ni inversement.
+
+Vérifier que même dans le pire cas de quantité arrondie vers le haut et de branches indépendamment développées, le Gold direct couvre le salaire. Avec les tables et prix actuels, évaluer exhaustivement les quatre donjons, tous les niveaux et les rangs pertinents (Gold/Loot). Vérification théorique sur les tables du §16.5 : en prenant le Gold minimum, tous les loots possibles aux quantités maximales arrondies au supérieur, les niveaux 1–10 et les rangs Gold/Loot 0–5, les minimums de Gold net restent positifs (Rat Nest 1, Forgotten Caverns 6, Abandoned Mines 9, Sunken Crypt 21). Refaire cette vérification sur les données du code réel. Si une future table ne respecte pas cette contrainte, la corriger avant sa mise en production : ne pas masquer une commission avec un solde négatif, une suppression de loot ou un débit du portefeuille.
+
+### 21.3. Effet sur les missions actives
+
+Avant tout achat, résoudre les fins de mission dues selon les anciens bonus jusqu'à l'instant de l'action. Puis appliquer le nouveau rang. Pour Expedition Logistics, préserver la fraction déjà accomplie de chaque mission en cours ; redimensionner sa durée restante selon la nouvelle EffectiveSpeed et ne pas remettre la jauge à zéro. Les autres bonus s'appliquent aux missions terminées postérieurement à l'achat ; les missions déjà résolues et leurs gains en attente ne sont jamais recalculés. Toute progression doit être cohérente en arrière-plan.
+
+### 21.4. Interface, sauvegarde et validation
+
+Ajouter un onglet Upgrades à la page Explorer's Guild, avec une carte par branche : nom, effet, rang actuel / 5, barre à cinq segments, bonus actif, bonus au prochain rang et prix de l'action Upgrade. Désactiver à rang maximum (MAXED) ou si Gold insuffisant. Tous les chiffres proviennent du système métier.
+
+Sauvegarder les quatre rangs (entiers 0 à 5) avec chaque achat ; migration à rang 0 sans débit ni récompense rétroactive. Les niveaux individuels, le catalogue de candidats et les données de mission restent inchangés hors effet de l'achat.
+
+- [ ] Quatre branches indépendantes, coûts et bonus conformes à chaque rang.
+- [ ] Pas d'achat à rang 5, pas de débit en cas de solde insuffisant, clics répétés sans double mutation d'une transaction.
+- [ ] Bonus additifs, calcul de commission après les bonus ; les quantités de loot et leur arrondi sont corrects.
+- [ ] Achat de vitesse préserve la progression en cours ; aucune récompense passée n'est modifiée.
+- [ ] Aucune influence sur l'exploration personnelle, ni sur l'Explorer XP.
+- [ ] Sauvegardes, export/import/reset, migration et scheduler indépendants de la navigation.
+- [ ] Les quatre donjons ne peuvent jamais produire une commission supérieure au Gold direct dans les configurations valides.
+- [ ] Build sans erreur ; pas encore de gains hors ligne.
+
+---
+
+## 22. V1.3.3 — Offline Progression (spécification validée)
+
+### 22.1. Périmètre et durée
+
+Seuls les explorateurs salariés affectés à un donjon peuvent progresser hors ligne. Une expédition personnelle active lors de la fermeture suit toujours la règle d'abandon au chargement ; les gains de guilde sont indépendants. Les employés Idle n'avancent pas.
+
+À partir de ce lot seulement, conserver un point temporel persistant guildProcessedAtMs correspondant à l'état effectivement résolu et sauvegardé. Au démarrage normal, après lecture, migration et validation du save :
+
+```text
+OfflineCapMs = 24 × 60 × 60 × 1000
+ElapsedMs = max(0, nowWallClockMs - guildProcessedAtMs)
+SimulatedOfflineMs = min(ElapsedMs, OfflineCapMs)
+```
+
+Le plafond s'applique à une période d'absence et à tous les salariés simultanément. Exemple : après 48 heures d'absence, simuler uniquement 24 heures ; abandonner les 24 heures au-delà du plafond. Conserver la progression partielle atteinte puis repartir à l'instant réel courant. Laisser l'onglet ouvert, y compris masqué, reste régi par le temps réel de session §16.7, sans ce plafond de fermeture. Un document détruit puis restauré est traité comme une nouvelle ouverture.
+
+### 22.2. Rattrapage et cohérence
+
+- Restaurer le temps partiel déjà enregistré. Simuler les missions dues avec la même logique métier que durant la session, y compris les jets aléatoires, bonus, commission, compteurs de cycles, XP individuelle et changements de niveau. Les niveaux acquis modifient la durée des cycles suivants, jamais les précédents.
+- Pour chaque employé, traiter dans l'ordre exact des échéances ; en cas d'échéances simultanées, un ordre stable par ID suffit car les récompenses sont indépendantes. Les améliorations de guilde restent figées pendant l'absence. Ne pas multiplier une récompense moyenne par un nombre de cycles : chaque cycle doit suivre les tables et arrondis réels.
+- Agréger les gains par employé, et les loots par ID ; ne pas stocker un journal de milliers de cycles. Ne pas déclencher des animations/sauvegardes individuelles pour chaque mission simulée. Préserver la fluidité (traitement par lots asynchrones si nécessaire).
+- Avant de rendre le hub interactif, persister le résultat complet, la progression partielle restante, les compteurs, les gains, l'XP individuelle et le nouveau guildProcessedAtMs = instant réel courant, dans la même sauvegarde chiffrée. Bloquer les mutations et la collecte pendant le rattrapage. En cas d'échec de sauvegarde, afficher une erreur et permettre une reprise sûre sans cumuler deux résultats sur le même état.
+- Aucun gain de rattrapage automatique dans le wallet ou l'XP joueur : seules les missions terminées s'ajoutent aux récompenses en attente. Claim Rewards, Claim All et Dismiss conservent leur sémantique habituelle.
+- L'horloge de session monotone, indépendante du rendu React, continue pendant l'onglet masqué. Enregistrer périodiquement le temps réellement traité et les fractions inachevées, aussi aux transactions et checkpoints habituels. Le point temporel persistant doit correspondre au snapshot sauvegardé, pas simplement à l'heure d'écriture du ciphertext. Ne pas compter deux fois une période traitée en arrière-plan et une période hors ligne.
+- Une migration vers le premier schéma V1.3.3 initialise l'horodatage à l'instant courant, sans distribuer de gains rétroactifs couvrant l'époque V1.3.2. Une importation explicitement confirmée restaure les données, puis initialise son point temporel à maintenant (pas de rattrapage de l'ancien intervalle d'un fichier d'export). Export attendu après sauvegarde. Reset efface la guilde et son horloge.
+- Un recul d'horloge ou un horodatage invalide ne doit produire aucun gain négatif ou artificiel ni bloquer le jeu. Valider les entiers/horodatages et réinitialiser un point invalide à l'instant courant ; en cas de recul, ignorer le delta négatif et reprendre la session normale. Le plafond de 24 h limite un saut positif. Une protection antifraude fiable est impossible dans cette architecture sans serveur.
+- Un seul onglet écrivain et scheduler actif par sauvegarde, y compris au chargement. Vérifier le verrou existant et la cohérence des migrations ; une seconde instance ne lance pas un autre rattrapage sur le même état. Ne pas modifier le chiffrement.
+
+### 22.3. Résumé hors ligne
+
+Après sauvegarde réussie du rattrapage, afficher une modale Welcome Back! si une absence significative a été traitée et des missions ont été terminées (sinon retour normal en ville). Le résumé est purement informatif : temps réel d'absence, temps comptabilisé (max 24h, préciser la limite si dépassée), nombre de missions terminées pendant le rattrapage, Gold net gagné, XP joueur, valeur de base du loot, commissions et niveaux d'explorateurs gagnés. N'afficher que les deltas produits durant ce rattrapage, pas tous les anciens gains en attente.
+
+Bouton Continue to Town : fermer la modale vers le hub Town, sans créditer les gains ni générer une mission. Les ressources sont réclamables dans la guilde. Aucune récompense de boss exclusive ni reprise du combat personnel.
+
+### 22.4. Critères de validation
+
+- [ ] Absences de 30 min, 6 h, 12 h, 24 h et >24 h ; plafond de 24 h et fraction résiduelle correcte.
+- [ ] Aucun bonus hors ligne pour les salariés Idle et aucune exploration personnelle hors ligne.
+- [ ] Les cycles gagnés, changements de niveaux, loot, Gold net, XP joueur et commissions sont cohérents avec la même durée simulée en session.
+- [ ] Le premier chargement migré depuis V1.3.2 ne crédite pas de gains rétroactifs.
+- [ ] Recharger immédiatement après rattrapage n'attribue pas une seconde fois les mêmes missions.
+- [ ] Onglet masqué puis ouvert, fermeture, avancée/recul d'horloge, sauvegarde, import/export/reset et deux onglets : pas de double comptage.
+- [ ] Les récompenses récupérables par Claim restent distinctes des gains déjà collectés ; le résumé affiche uniquement les nouveaux gains et ne crédite rien.
+- [ ] Le build passe ; comparer le rendement actif et passif sur une nouvelle partie et une sauvegarde ancienne. Équilibrer après retour utilisateur.
+
+---
+
+## 23. Synthèse, ordre de développement et roadmap
+
+### 23.1. Ordre impératif V1.3
+
+1. **V1.3.0 — Random Recruitment** : appliquer uniquement §19, migration des six profils et interface. Finir et valider avant de commencer la suite.
+2. **V1.3.1 — Explorer Progression** : appliquer §20 après validation de §19. Les niveaux n'exigent pas l'achat d'une amélioration de guilde.
+3. **V1.3.2 — Guild Upgrades** : appliquer §21, vérifier les bonus cumulés, la commission et les temps réels.
+4. **V1.3.3 — Offline Progression** : appliquer §22 en dernier, car la simulation utilise les trois systèmes précédents.
+5. Playtest complet depuis nouvelle sauvegarde et sauvegarde migrée. Mesurer les coûts de recrutement, le temps jusqu'au niveau 10, le rendement selon les donjons, l'intérêt de remplacer ou conserver les salariés et les revenus sur 24h. Les valeurs ci-dessus sont approuvées pour implémentation ; n'ajuster qu'après feedback.
+
+### 23.2. Périmètre transversal
+
+Aucune nouvelle dépendance, aucun backend, pas de refonte globale des systèmes déjà fonctionnels, pas de tests automatisés demandés. Interface et code en anglais. Lire le GDD et inspecter les fichiers réels avant chaque patch ; adapter le contexte si le patch échoue. Respecter les modèles et les noms actuels et utiliser les identifiants stables, la validation Zod et la file de sauvegardes existante. Exécuter le build existant (`npm.cmd run build` sous Windows) après chaque lot. Aucun commit/push sans demande. Rapporter les fichiers modifiés, le résultat de la compilation et les éventuels points incomplets. Ne pas déclarer un lot terminé s'il manque des fonctionnalités prévues.
+
+### 23.3. Suite proposée (non validée en détail)
+
+| Version | Objectif | Statut |
+|---|---|---|
+| V1.4 | World Expansion : nouveaux donjons, contenu, équipements, lore | À définir |
+| V1.5 | Advanced Automation : exploration personnelle et automatisations configurables | À définir |
+| V1.6 | Visual & UX Overhaul : illustrations, animations, adaptation mobile | Proposition |
+| V2.0 | Late Game : boss et loots légendaires, gestion avancée, progression long terme | Proposition |
+
+La V1.3 ne prévoit ni équipement des salariés, ni classes, ni combats individuels salariés, ni blessures, ni défaite aléatoire des missions, ni nouveau donjon, ni vente automatique, ni prestige. La vision long terme reste celle d'une automatisation plus rentable que l'exploration personnelle en fin de jeu, sans rendre inutiles la découverte des nouveaux donjons et les boss à loot prestigieux.

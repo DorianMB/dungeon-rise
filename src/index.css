@@ -3575,3 +3575,218 @@ body {
 .combat-log .log-passive { color: #D4AF65; font-weight: 700; }
 .encounter-info > .monster-passive { max-width: 520px; }
 @media (prefers-reduced-motion: reduce) { .portrait-passive-flash::after { animation-duration: .01ms !important; } }
+/* V1.2 expedition consumables and effects */
+.expedition-consumables { margin: 20px 0; padding: 16px; background: #101620; border: 1px solid #303A49; border-radius: 12px; }
+.expedition-consumables > h2, .active-expedition-effects > h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: #D4AF65; font-size: 16px; }
+.expedition-consumable-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.expedition-consumable-card { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px; background: #171E2A; border: 1px solid #303A49; border-radius: 9px; }
+.expedition-consumable-card > svg { flex: 0 0 auto; color: #D4AF65; }
+.expedition-consumable-card > div { flex: 1; min-width: 0; }
+.expedition-consumable-card strong { color: #E8E6DF; font-size: 13px; }
+.expedition-consumable-card p, .expedition-consumable-card small { display: block; margin: 3px 0 0; color: #9CA3AF; font-size: 11px; }
+.expedition-consumable-card button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; color: #101620; background: #D4AF65; border: 0; border-radius: 7px; font-weight: 700; }
+.expedition-consumable-card button:disabled { color: #9CA3AF; background: #303A49; cursor: not-allowed; }
+.consumable-use-feedback { margin: 10px 0 0; color: #81D3A6; font-size: 12px; }
+.active-expedition-effects { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; padding: 10px 12px; background: #101620; border: 1px solid #303A49; border-radius: 9px; }
+.active-expedition-effects > h2 { flex-basis: 100%; margin-bottom: 0; }
+.active-effect { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 7px; padding: 7px 10px; border-radius: 7px; font-size: 12px; }
+.active-effect svg { grid-row: span 2; }
+.active-effect small { color: #9CA3AF; font-size: 10px; }
+.active-effect.attack-effect { color: #DC5B5B; background: #392127; border: 1px solid #71333B; }
+.active-effect.defense-effect { color: #8DB8DC; background: #1C3044; border: 1px solid #345A7A; }
+.merchant-lock-note { display: flex; align-items: center; gap: 5px; margin: 8px 0; color: #D4AF65; font-size: 11px; }
+@media (max-width: 600px) { .expedition-consumable-grid { grid-template-columns: 1fr; } .expedition-consumable-card { align-items: flex-start; flex-wrap: wrap; } .expedition-consumable-card button { margin-left: auto; } }
+/* Explorer's Guild */
+.guild-view { width: min(1180px, calc(100% - 40px)); margin: 20px auto 36px; display: flex; flex-direction: column; gap: 18px; }
+.guild-page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; background: #111722; border: 1px solid #303A49; border-radius: 12px; }
+.guild-page-header h2 { display: flex; align-items: center; gap: 10px; margin: 0; color: #D4AF65; font-size: 24px; }
+.guild-page-header p { margin: 6px 0 0; color: #9CA3AF; font-size: 13px; }
+.guild-back-button, .guild-town-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 14px; color: #E8E6DF; background: #171E2A; border: 1px solid #303A49; border-radius: 8px; }
+.guild-writer-notice { margin: 0; padding: 10px 13px; color: #D4AF65; background: #473A24; border: 1px solid #80683D; border-radius: 8px; font-size: 13px; }
+.guild-gate-card { width: min(620px, 100%); margin: 28px auto; padding: 28px; display: flex; flex-direction: column; align-items: center; text-align: center; background: #171E2A; border: 1px solid #303A49; border-radius: 14px; box-shadow: 0 14px 36px #0003; }
+.guild-gate-icon { width: 66px; height: 66px; display: grid; place-items: center; color: #D4AF65; background: #473A24; border-radius: 50%; }
+.guild-gate-card h3 { margin: 16px 0 4px; color: #E8E6DF; font-size: 22px; }
+.guild-gate-card > p { max-width: 430px; margin: 4px 0 16px; color: #9CA3AF; line-height: 1.5; }
+.guild-gate-card > button, .guild-recruit-footer button, .guild-assignment > button, .guild-claim-button, .guild-summary > button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 13px; color: #101620; background: #D4AF65; border: 1px solid #D4AF65; border-radius: 8px; font-weight: 700; }
+.guild-gate-card button:disabled, .guild-recruit-footer button:disabled, .guild-assignment > button:disabled, .guild-claim-button:disabled, .guild-summary > button:disabled { color: #9CA3AF; background: #303A49; border-color: #303A49; cursor: not-allowed; }
+.guild-found-cost { width: 100%; max-width: 390px; margin: 10px 0 17px; padding: 12px 14px; display: flex; align-items: center; gap: 9px; color: #D4AF65; background: #101620; border: 1px solid #303A49; border-radius: 9px; }
+.guild-found-cost span { margin-left: auto; color: #9CA3AF; font-size: 12px; }
+.guild-summary { display: grid; grid-template-columns: repeat(5, minmax(100px, 1fr)) auto; align-items: stretch; gap: 10px; }
+.guild-summary > article { min-width: 0; padding: 12px; display: grid; grid-template-columns: 20px 1fr; align-content: center; column-gap: 7px; background: #171E2A; border: 1px solid #303A49; border-radius: 9px; }
+.guild-summary > article svg { grid-row: span 2; color: #D4AF65; }
+.guild-summary > article span { overflow: hidden; color: #9CA3AF; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.guild-summary > article strong { margin-top: 3px; color: #E8E6DF; font-size: 19px; }
+.guild-summary > button { align-self: center; min-height: 44px; white-space: nowrap; }
+.guild-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.guild-tabs button { min-height: 42px; color: #9CA3AF; background: #171E2A; border: 1px solid #303A49; border-radius: 8px; font-weight: 700; }
+.guild-tabs button.active { color: #D4AF65; background: #473A24; border-color: #D4AF65; }
+.guild-explorer-grid, .guild-recruitment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 14px; }
+.guild-recruitment-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.guild-explorer-card, .guild-recruit-card { min-width: 0; padding: 16px; background: #171E2A; border: 1px solid #303A49; border-top: 3px solid var(--rank-color); border-radius: 11px; }
+.guild-explorer-heading, .guild-recruit-heading { display: flex; align-items: center; gap: 10px; }
+.guild-rank-icon { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; color: var(--rank-color); background: color-mix(in srgb, var(--rank-color) 15%, #101620); border-radius: 9px; }
+.guild-explorer-heading h3, .guild-recruit-heading h3 { margin: 0; color: #E8E6DF; font-size: 16px; }
+.guild-explorer-heading span, .guild-recruit-heading span { display: block; margin-top: 3px; color: #9CA3AF; font-size: 11px; }
+.guild-explorer-status { margin-left: auto; padding: 5px 8px; color: #9CA3AF; background: #101620; border: 1px solid #303A49; border-radius: 6px; font-size: 10px; text-transform: uppercase; }
+.guild-explorer-status.exploring { color: #36A269; border-color: #315540; background: #183423; }
+.guild-mission-progress { margin: 15px 0 10px; }
+.guild-mission-progress > div:first-child { display: flex; justify-content: space-between; gap: 8px; color: #E8E6DF; font-size: 12px; }
+.guild-mission-progress > div:first-child span, .guild-mission-progress small { color: #9CA3AF; }
+.guild-progress-track { height: 8px; margin: 8px 0 4px; overflow: hidden; background: #303A49; border-radius: 99px; }
+.guild-progress-track i { display: block; height: 100%; background: #36A269; border-radius: inherit; transition: width 250ms linear; }
+.guild-idle-label { margin: 15px 0 10px; color: #9CA3AF; font-size: 12px; }
+.guild-pending { margin-top: 12px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.guild-pending > div { padding: 8px; background: #101620; border: 1px solid #27313F; border-radius: 7px; }
+.guild-pending span { display: block; color: #9CA3AF; font-size: 10px; }
+.guild-pending strong { display: block; margin-top: 4px; color: #E8E6DF; font-size: 14px; }
+.guild-pending-loot { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.guild-pending-loot span { padding: 4px 7px; color: #C4C8CE; background: #101620; border: 1px solid #303A49; border-radius: 6px; font-size: 10px; }
+.guild-claim-button { width: 100%; margin-top: 10px; color: #81D3A6; background: #183423; border-color: #315540; }
+.guild-assignment { margin-top: 12px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 7px; }
+.guild-assignment label { grid-column: 1 / -1; color: #9CA3AF; font-size: 11px; }
+.guild-assignment select { min-width: 0; min-height: 40px; padding: 0 9px; color: #E8E6DF; background: #101620; border: 1px solid #303A49; border-radius: 7px; }
+.guild-assignment > button { min-height: 40px; padding: 0 10px; font-size: 11px; }
+.guild-assignment > .guild-recall-button { color: #F5A3A3; background: #392127; border-color: #71333B; }
+.guild-assignment-note { margin: 8px 0 0; color: #9CA3AF; font-size: 10px; }
+.guild-recruit-heading { align-items: flex-start; }
+.guild-recruit-heading > svg { flex: 0 0 auto; color: var(--rank-color); }
+.guild-recruit-heading > b { margin-left: auto; padding: 4px 7px; color: var(--rank-color); background: #101620; border: 1px solid color-mix(in srgb, var(--rank-color) 45%, #303A49); border-radius: 5px; font-size: 10px; }
+.guild-profile-stats { margin: 14px 0; display: grid; gap: 8px; }
+.guild-profile-stats span { display: flex; align-items: center; gap: 7px; color: #9CA3AF; font-size: 12px; }
+.guild-profile-stats svg { width: 16px; height: 16px; color: var(--rank-color); }
+.guild-profile-stats strong { margin-left: auto; color: #E8E6DF; }
+.guild-requirement { min-height: 31px; margin: 0; color: #9CA3AF; font-size: 11px; }
+.guild-recruit-footer { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.guild-recruit-footer > strong { display: inline-flex; align-items: center; gap: 5px; color: #D4AF65; font-size: 13px; }
+.guild-recruit-footer button { min-height: 38px; padding: 0 9px; font-size: 11px; }
+.guild-empty { min-height: 130px; margin: 0; display: flex; align-items: center; justify-content: center; gap: 9px; color: #9CA3AF; background: #171E2A; border: 1px solid #303A49; border-radius: 10px; }
+.guild-empty svg { color: #D4AF65; }
+.guild-return-bottom { align-self: flex-start; }
+@media (max-width: 1000px) { .guild-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); } .guild-recruitment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .guild-view { width: min(1180px, calc(100% - 24px)); } .guild-page-header { align-items: flex-start; flex-direction: column; } .guild-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .guild-summary > button { min-height: 40px; } .guild-explorer-grid, .guild-recruitment-grid { grid-template-columns: 1fr; } .guild-pending { grid-template-columns: repeat(3, minmax(0, 1fr)); } .guild-assignment { grid-template-columns: 1fr 1fr; } .guild-assignment select { grid-column: 1 / -1; } .guild-assignment > button { min-height: 42px; } }
+
+/* V1.3.0 dynamic explorer recruitment */
+.guild-roster-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.guild-roster-heading h3 { margin: 0; color: #E8E6DF; font-size: 19px; }
+.guild-roster-heading p { margin: 4px 0 0; color: #9CA3AF; font-size: 12px; }
+.guild-roster-heading > button, .guild-candidate-card > button, .guild-rename-modal footer > button[type="submit"] { min-height: 42px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: #101620; background: #D4B46A; border: 1px solid #D4B46A; border-radius: 8px; font-weight: 800; cursor: pointer; }
+.guild-roster-heading > button:disabled, .guild-candidate-card > button:disabled, .guild-refresh-button:disabled { color: #9CA3AF; background: #303644; border-color: #303644; cursor: not-allowed; }
+.guild-capacity-notice { margin: 0; padding: 10px 12px; color: #D4B46A; background: #352D1B; border: 1px solid #66552E; border-radius: 8px; font-size: 12px; }
+.guild-modal-backdrop { position: fixed; z-index: 1000; inset: 0; padding: 24px; display: grid; place-items: center; background: #05070bcc; backdrop-filter: blur(3px); }
+.guild-recruitment-modal, .guild-rename-modal { width: min(940px, 100%); max-height: min(90vh, 880px); overflow: auto; padding: 22px; color: #EAE6DB; background: #111722; border: 1px solid #303644; border-radius: 14px; box-shadow: 0 24px 80px #0009; }
+.guild-recruitment-modal > header { margin-bottom: 15px; display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
+.guild-recruitment-modal > header span { color: #9CA8B8; font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.guild-recruitment-modal > header h2 { margin: 4px 0 0; color: #D4B46A; font: 700 25px/1.2 Georgia, 'Times New Roman', serif; }
+.guild-modal-close { width: 38px; height: 38px; display: grid; place-items: center; color: #9CA8B8; background: #171C28; border: 1px solid #303644; border-radius: 8px; cursor: pointer; }
+.guild-modal-close:hover { color: #EAE6DB; border-color: #D4B46A; }
+.guild-modal-meta { margin-bottom: 14px; padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px 18px; color: #9CA8B8; background: #101620; border: 1px solid #303644; border-radius: 8px; font-size: 12px; }
+.guild-modal-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.guild-modal-meta svg { color: #D4B46A; }
+.guild-candidate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.guild-candidate-card { min-width: 0; padding: 15px; display: flex; flex-direction: column; align-items: center; background: #171C28; border: 1px solid #303644; border-top: 3px solid var(--rank-color); border-radius: 11px; text-align: center; }
+.guild-candidate-portrait { position: relative; width: 88px; height: 88px; margin: 2px 0 10px; display: grid; place-items: center; color: var(--rank-color); background: color-mix(in srgb, var(--rank-color) 13%, #101620); border: 1px solid color-mix(in srgb, var(--rank-color) 35%, #303644); border-radius: 50%; }
+.guild-candidate-rank-icon { position: absolute; right: -2px; bottom: -1px; padding: 3px; color: #101620; background: var(--rank-color); border: 2px solid #171C28; border-radius: 50%; box-sizing: content-box; }
+.guild-candidate-rank { color: var(--rank-color); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+.guild-candidate-card h3 { margin: 5px 0 12px; color: #EAE6DB; font: 700 21px Georgia, 'Times New Roman', serif; }
+.guild-candidate-stats { width: 100%; display: grid; gap: 7px; }
+.guild-candidate-stats span { padding: 8px 9px; display: flex; align-items: center; gap: 7px; color: #9CA8B8; background: #101620; border: 1px solid #252F3D; border-radius: 7px; font-size: 12px; text-align: left; }
+.guild-candidate-stats svg { color: var(--rank-color); }
+.guild-candidate-stats strong { margin-left: auto; color: #EAE6DB; font-size: 14px; }
+.guild-candidate-cost { margin: 12px 0; display: inline-flex; align-items: center; gap: 6px; color: #D4B46A; font-weight: 800; }
+.guild-candidate-card > button { width: 100%; margin-top: auto; }
+.guild-candidate-card > button:disabled { color: #9CA8B8; }
+.guild-recruitment-modal > footer { margin-top: 16px; display: flex; justify-content: flex-end; gap: 9px; }
+.guild-refresh-button, .guild-cancel-button { min-height: 41px; padding: 0 13px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: #EAE6DB; background: #171C28; border: 1px solid #303644; border-radius: 8px; font-weight: 700; cursor: pointer; }
+.guild-refresh-button { color: #D4B46A; border-color: #66552E; }
+.guild-cancel-button:hover, .guild-refresh-button:hover:not(:disabled) { background: #202635; }
+.guild-explorer-actions { margin: 10px 0 0; display: flex; gap: 7px; }
+.guild-explorer-actions button { min-height: 32px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; color: #9CA8B8; background: #101620; border: 1px solid #303644; border-radius: 7px; font-size: 10px; cursor: pointer; }
+.guild-explorer-actions button:hover:not(:disabled) { color: #EAE6DB; border-color: #667487; }
+.guild-explorer-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.guild-explorer-actions .guild-dismiss-button { margin-left: auto; color: #E8A0A0; border-color: #713A42; }
+.guild-explorer-actions .guild-dismiss-button:hover:not(:disabled) { color: #FFC0C0; border-color: #DC5B5B; }
+.guild-rename-modal { width: min(430px, 100%); }
+.guild-rename-modal h3 { margin: 0 0 15px; color: #D4B46A; font: 700 22px Georgia, 'Times New Roman', serif; }
+.guild-rename-modal label { display: block; margin-bottom: 6px; color: #9CA8B8; font-size: 12px; }
+.guild-rename-modal input { width: 100%; min-height: 42px; padding: 0 11px; color: #EAE6DB; background: #101620; border: 1px solid #303644; border-radius: 7px; font: inherit; }
+.guild-rename-modal input:focus-visible { outline: 2px solid #D4B46A; outline-offset: 2px; }
+.guild-rename-modal > p { color: #DC5B5B; font-size: 12px; }
+.guild-rename-modal footer { margin-top: 15px; display: flex; justify-content: flex-end; gap: 8px; }
+.guild-rename-modal footer > button[type="submit"] { min-height: 40px; }
+@media (max-width: 680px) {
+  .guild-roster-heading { align-items: stretch; flex-direction: column; }
+  .guild-roster-heading > button { width: 100%; }
+  .guild-modal-backdrop { padding: 10px; }
+  .guild-recruitment-modal { max-height: 94vh; padding: 15px; }
+  .guild-candidate-grid { grid-template-columns: 1fr; }
+  .guild-candidate-card { padding: 13px; }
+  .guild-candidate-portrait { width: 70px; height: 70px; }
+  .guild-candidate-card h3 { margin-bottom: 8px; }
+  .guild-modal-meta { align-items: flex-start; flex-direction: column; }
+}
+
+/* Town hub and dedicated exploration navigation */
+.town-hub, .exploration-view, .expedition-summary-page { width: min(1100px, calc(100% - 40px)); margin: 34px auto 48px; }
+.town-hub-heading { margin: 0 0 22px; text-align: center; }
+.town-hub-heading > span, .exploration-page-header > div > span, .summary-eyebrow { color: #9CA8B8; font-size: 11px; font-weight: 800; letter-spacing: .16em; }
+.town-hub-heading h2 { margin: 5px 0 2px; color: #EAE6DB; font: 700 34px/1.1 Georgia, 'Times New Roman', serif; }
+.town-hub-heading p { margin: 8px 0 0; color: #9CA8B8; }
+.town-navigation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.town-navigation-card { position: relative; min-width: 0; min-height: 145px; padding: 20px 22px; display: flex; align-items: center; gap: 18px; text-align: left; color: #EAE6DB; background: #171C28; border: 1px solid #303644; border-radius: 12px; cursor: pointer; transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
+.town-navigation-card.featured { min-height: 176px; grid-column: 1 / -1; }
+.town-navigation-card:hover { background: #202635; border-color: color-mix(in srgb, var(--town-accent) 60%, #303644); transform: translateY(-2px); box-shadow: 0 10px 24px #0003; }
+.town-navigation-card:focus-visible, .exploration-back-button:focus-visible, .summary-return-button:focus-visible { outline: 2px solid var(--town-accent, #D4B46A); outline-offset: 3px; }
+.town-navigation-icon { width: 76px; height: 76px; flex: 0 0 76px; display: grid; place-items: center; color: var(--town-accent); background: var(--town-icon-bg); border: 1px solid color-mix(in srgb, var(--town-accent) 22%, transparent); border-radius: 12px; }
+.featured .town-navigation-icon { width: 90px; height: 90px; flex-basis: 90px; }
+.town-navigation-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 6px; }
+.town-navigation-copy > strong { color: #EAE6DB; font-size: 22px; line-height: 1.2; }
+.featured .town-navigation-copy > strong { font-size: 26px; }
+.town-navigation-copy > span { color: #9CA8B8; font-size: 14px; line-height: 1.45; }
+.town-navigation-copy > small { color: var(--town-accent); font-size: 12px; font-weight: 700; }
+.town-navigation-chevron { flex: 0 0 auto; color: var(--town-accent); opacity: .8; }
+.tone-gold { --town-accent: #D4B46A; --town-icon-bg: #352D1B; }
+.tone-blue { --town-accent: #83ADDB; --town-icon-bg: #203246; }
+.tone-purple { --town-accent: #B399ED; --town-icon-bg: #2D2545; }
+.tone-green { --town-accent: #72BD96; --town-icon-bg: #1B352C; }
+.exploration-page-header { margin-bottom: 20px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 18px; background: #111722; border: 1px solid #303644; border-radius: 12px; }
+.exploration-page-header h2 { margin: 5px 0 4px; display: flex; align-items: center; gap: 10px; color: #D4B46A; font: 700 26px/1.2 Georgia, 'Times New Roman', serif; }
+.exploration-page-header p { margin: 0; color: #9CA8B8; font-size: 13px; }
+.exploration-back-button { min-height: 42px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; color: #EAE6DB; background: #171C28; border: 1px solid #303644; border-radius: 8px; cursor: pointer; }
+.exploration-back-button:hover { border-color: #D4B46A; }
+.exploration-view .dungeon-selection { width: 100%; margin: 0; }
+.expedition-summary-page { max-width: 860px; }
+.expedition-summary-page .expedition-summary { margin: 0; padding: 28px; text-align: center; background: #171C28; border-color: #303644; }
+.summary-result-icon { width: 58px; height: 58px; margin: 0 auto 12px; display: grid; place-items: center; color: #D4B46A; background: #352D1B; border: 1px solid #66552E; border-radius: 50%; }
+.expedition-summary-failed .summary-result-icon { color: #DC5B5B; background: #392127; border-color: #71333B; }
+.summary-eyebrow { display: block; }
+.expedition-summary-page .expedition-summary > h2 { margin: 5px 0 3px; color: #EAE6DB; font: 700 28px/1.2 Georgia, 'Times New Roman', serif; }
+.summary-dungeon-name { margin: 0 0 16px; color: #9CA8B8; font-size: 15px; font-weight: 500; }
+.summary-boss-victory { display: flex; align-items: center; justify-content: center; gap: 7px; color: #D4B46A !important; }
+.summary-stat-grid { margin: 18px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; text-align: left; }
+.summary-stat-grid article { min-width: 0; padding: 12px; background: #101620; border: 1px solid #303644; border-radius: 8px; }
+.summary-stat-grid span { display: block; color: #9CA8B8; font-size: 11px; }
+.summary-stat-grid strong { display: block; margin-top: 5px; color: #EAE6DB; font-size: 18px; }
+.summary-unlocks { margin: 14px 0; padding: 12px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; color: #72BD96; background: #1B352C; border: 1px solid #315540; border-radius: 8px; }
+.summary-unlocks span { padding: 4px 8px; color: #EAE6DB; background: #101620; border-radius: 6px; }
+.expedition-summary-page .loot-list { margin-top: 18px; text-align: left; }
+.summary-loot-value { color: #9CA8B8; }
+.summary-empty-loot { margin: 18px 0 0; color: #9CA8B8; font-size: 13px; }
+.summary-loot-value strong { color: #D4B46A; }
+.summary-return-button { min-height: 46px; margin-top: 8px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; color: #101620; background: #D4B46A; border: 1px solid #D4B46A; border-radius: 8px; font-weight: 800; cursor: pointer; }
+.summary-return-button:hover { filter: brightness(1.08); }
+@media (max-width: 680px) {
+  .town-hub, .exploration-view, .expedition-summary-page { width: calc(100% - 24px); margin-top: 20px; }
+  .town-navigation-grid { grid-template-columns: 1fr; gap: 12px; }
+  .town-navigation-card, .town-navigation-card.featured { min-height: 118px; grid-column: auto; padding: 15px; gap: 12px; }
+  .town-navigation-icon, .featured .town-navigation-icon { width: 60px; height: 60px; flex-basis: 60px; }
+  .town-navigation-copy > strong, .featured .town-navigation-copy > strong { font-size: 19px; }
+  .town-navigation-chevron { width: 18px; }
+  .town-hub-heading h2 { font-size: 30px; }
+  .exploration-page-header { align-items: flex-start; flex-direction: column; }
+  .exploration-back-button { align-self: stretch; justify-content: center; }
+  .exploration-view .dungeon-tile { grid-template-columns: 44px minmax(0, 1fr); }
+  .exploration-view .dungeon-tile-icon { width: 44px; height: 44px; }
+  .exploration-view .dungeon-tile > .combat-button { grid-column: 1 / -1; width: 100%; }
+  .expedition-summary-page .expedition-summary { padding: 20px 14px; }
+  .summary-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

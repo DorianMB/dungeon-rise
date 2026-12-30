@@ -1,0 +1,135 @@
+import { useState } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
+import { ArrowLeft, Backpack, Castle, Check, CheckCircle, Coins, Compass, Crown, Lock, Pencil, Shield, Sparkles, Swords, UserRound, Users, X, Zap } from 'lucide-react';
+import { GUILD_CREATION_COST, GUILD_DUNGEONS, RECRUITMENT_REFRESH_COST_PER_RANK } from '../data/guild';
+import { DUNGEONS } from '../data/dungeons';
+import { LOOT_ITEMS } from '../data/loot';
+import type { ExplorerState, GuildState, RecruitmentCandidate } from '../game/models/guild';
+import { canAssignExplorer, getExplorerRank, getGuildCapacity, getMissionDurationMs, getDungeonProgression } from '../game/systems/guild/guild';
+
+const RANK_COLORS = { Recruit: '#72BD96', Trained: '#83ADDB', Veteran: '#D4B46A' } as const;
+const RANK_ICONS = { Recruit: Compass, Trained: Shield, Veteran: Crown } as const;
+function formatDuration(ms: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return hours > 0 ? `${hours}h ${String(minutes).padStart(2, '0')}m` : `${minutes}m ${String(seconds).padStart(2, '0')}s`;
+}
+function poolLootValue(loot: ExplorerState['pending']['loot']): number {
+  return loot.reduce((sum, entry) => sum + (LOOT_ITEMS.find((item) => item.id === entry.itemId)?.sellPrice ?? 0) * entry.quantity, 0);
+}
+
+export function GuildView({ guild, guildWriterActive, gold, completedDungeonIds, onFound, onEnsureOffers, onRecruit, onRefreshOffers, onAssign, onRecall, onRename, onDismiss, onClaim, onBack }: {
+  guild: GuildState; guildWriterActive: boolean; gold: number; completedDungeonIds: readonly string[];
+  onFound: () => boolean; onEnsureOffers: () => boolean; onRecruit: (candidateId: string) => boolean; onRefreshOffers: () => boolean;
+  onAssign: (explorerId: string, dungeonId: string) => boolean; onRecall: (explorerId: string) => boolean;
+  onRename: (explorerId: string, name: string) => boolean; onDismiss: (explorerId: string) => boolean;
+  onClaim: (explorerId?: string) => boolean; onBack: () => void;
+}) {
+  const [recruitmentOpen, setRecruitmentOpen] = useState(false);
+  const capacity = getGuildCapacity(completedDungeonIds);
+  const progression = getDungeonProgression(completedDungeonIds);
+  const totalPendingGold = guild.explorers.reduce((sum, explorer) => sum + explorer.pending.netGold, 0);
+  const totalPendingXp = guild.explorers.reduce((sum, explorer) => sum + explorer.pending.xp, 0);
+  const totalLoot = guild.explorers.reduce((items, explorer) => {
+    for (const entry of explorer.pending.loot) {
+      const current = items.find((item) => item.itemId === entry.itemId);
+      if (current) current.quantity += entry.quantity;
+      else items.push({ ...entry });
+    }
+    return items;
+  }, [] as Array<{ itemId: string; quantity: number }>);
+  const pendingLootValue = poolLootValue(totalLoot);
+  const activeCount = guild.explorers.filter((explorer) => explorer.status === 'exploring').length;
+  const full = guild.explorers.length >= capacity;
+  const claimAllDisabled = !guildWriterActive || (totalPendingGold === 0 && totalPendingXp === 0 && totalLoot.length === 0);
+
+  return <main className="guild-view">
+    <header className="guild-page-header"><div><h2><Castle size={24} />Explorer's Guild</h2><p>Manage your explorers and their automatic expeditions.</p></div><button className="guild-back-button" onClick={onBack}><ArrowLeft size={17} />Back to Town</button></header>
+    {!guildWriterActive && <p className="guild-writer-notice">Another open game tab is managing guild missions. Close it to make guild changes here.</p>}
+    {!completedDungeonIds.includes('abandoned-mines') ? <section className="guild-gate-card locked"><div className="guild-gate-icon"><Castle size={30} /></div><h3>Guild Locked</h3><p>Complete Abandoned Mines to unlock.</p><button disabled><Lock size={17} />Locked</button></section> : !guild.founded ? <section className="guild-gate-card available"><div className="guild-gate-icon"><Castle size={30} /></div><h3>Found Your Guild</h3><p>Recruit explorers and send them on missions while you continue your own adventures.</p><div className="guild-found-cost"><Coins size={19} /><strong>{GUILD_CREATION_COST} Gold</strong><span>Your balance: {gold} Gold</span></div><button className="guild-found-button" disabled={!guildWriterActive || gold < GUILD_CREATION_COST} onClick={onFound}><Check size={18} />{gold < GUILD_CREATION_COST ? 'Not Enough Gold' : 'Found Guild'}</button></section> : <>
+      <section className="guild-summary"><article><Users /><span>Explorers</span><strong>{guild.explorers.length} / {capacity}</strong></article><article><Compass /><span>Active</span><strong>{activeCount}</strong></article><article><Coins /><span>Gold to Claim</span><strong>{totalPendingGold}</strong></article><article><Sparkles /><span>XP to Claim</span><strong>{totalPendingXp}</strong></article><article><Backpack /><span>Loot Value</span><strong>{pendingLootValue}</strong></article><button disabled={claimAllDisabled} onClick={() => onClaim()}><CheckCircle size={18} />Claim All</button></section>
+      <section className="guild-roster-heading"><div><h3>Your Explorers</h3><p>{guild.explorers.length} of {capacity} recruitment slots occupied · Dungeon rank {progression.highestRank}</p></div><button disabled={!guildWriterActive || full} title={full ? 'Guild capacity reached. Dismiss an explorer to free a slot.' : undefined} onClick={() => { if (onEnsureOffers()) setRecruitmentOpen(true); }}><Users size={18} />Recruit Explorer</button></section>
+      {full && <p className="guild-capacity-notice">Guild capacity reached. Dismiss an explorer before recruiting or refreshing offers.</p>}
+      {guild.explorers.length === 0 ? <p className="guild-empty"><Users size={24} />You have no recruited explorers yet. Recruit your first explorer to begin.</p> : <div className="guild-explorer-grid">{guild.explorers.map((explorer) => <ExplorerCard key={explorer.id} explorer={explorer} completedDungeonIds={completedDungeonIds} guildWriterActive={guildWriterActive} onAssign={onAssign} onRecall={onRecall} onRename={onRename} onDismiss={onDismiss} onClaim={onClaim} />)}</div>}
+    </>}
+    {recruitmentOpen && guild.recruitmentSelection && <RecruitmentModal selection={guild.recruitmentSelection} gold={gold} capacity={capacity} occupied={guild.explorers.length} guildWriterActive={guildWriterActive} onRecruit={(candidateId) => { if (onRecruit(candidateId)) setRecruitmentOpen(false); }} onRefresh={onRefreshOffers} onCancel={() => setRecruitmentOpen(false)} />}
+    <button className="secondary-button guild-return-bottom" onClick={onBack}><ArrowLeft size={17} />Back to Town</button>
+  </main>;
+}
+
+function RecruitmentModal({ selection, gold, capacity, occupied, guildWriterActive, onRecruit, onRefresh, onCancel }: {
+  selection: NonNullable<GuildState['recruitmentSelection']>; gold: number; capacity: number; occupied: number; guildWriterActive: boolean;
+  onRecruit: (candidateId: string) => void; onRefresh: () => boolean; onCancel: () => void;
+}) {
+  const full = occupied >= capacity;
+  const refreshCost = RECRUITMENT_REFRESH_COST_PER_RANK * selection.dungeonRank;
+  return <div className="guild-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
+    <section className="guild-recruitment-modal" role="dialog" aria-modal="true" aria-labelledby="guild-recruitment-title">
+      <header><div><span>RECRUITMENT OFFICE</span><h2 id="guild-recruitment-title">Recruit Explorer</h2></div><button className="guild-modal-close" aria-label="Cancel recruitment" onClick={onCancel}><X size={20} /></button></header>
+      <div className="guild-modal-meta"><span><Users size={17} />{occupied} / {capacity} slots occupied</span><span><Coins size={17} />{gold} Gold available</span><span>Offers: Dungeon Rank {selection.dungeonRank}</span></div>
+      {full && <p className="guild-capacity-notice">Guild capacity reached. Dismiss an explorer to recruit again.</p>}
+      <div className="guild-candidate-grid">{selection.candidates.map((candidate) => <CandidateCard key={candidate.id} candidate={candidate} gold={gold} canRecruit={guildWriterActive && !full} onRecruit={onRecruit} />)}</div>
+      <footer><button className="guild-refresh-button" disabled={!guildWriterActive || full || gold < refreshCost} title={full ? 'Guild capacity reached.' : gold < refreshCost ? 'Not enough Gold.' : undefined} onClick={onRefresh}><Sparkles size={17} />Refresh · {refreshCost} Gold</button><button className="guild-cancel-button" onClick={onCancel}>Cancel</button></footer>
+    </section>
+  </div>;
+}
+
+function CandidateCard({ candidate, gold, canRecruit, onRecruit }: { candidate: RecruitmentCandidate; gold: number; canRecruit: boolean; onRecruit: (candidateId: string) => void }) {
+  const rank = getExplorerRank(candidate.explorationPower);
+  const RankIcon = RANK_ICONS[rank];
+  const canAfford = gold >= candidate.recruitmentCost;
+  const disabledReason = !canRecruit ? 'Guild capacity reached' : !canAfford ? 'Not enough Gold' : undefined;
+  return <article className={`guild-candidate-card rank-${rank.toLowerCase()}`} style={{ '--rank-color': RANK_COLORS[rank] } as CSSProperties}>
+    <div className="guild-candidate-portrait"><UserRound size={46} strokeWidth={1.5} /><RankIcon className="guild-candidate-rank-icon" size={19} /></div>
+    <span className="guild-candidate-rank">{rank}</span><h3>{candidate.name}</h3>
+    <div className="guild-candidate-stats"><span><Swords size={16} />Power<strong>{candidate.explorationPower}</strong></span><span><Zap size={16} />Speed<strong>×{candidate.speed.toFixed(2)}</strong></span></div>
+    <p className="guild-candidate-cost"><Coins size={17} />{candidate.recruitmentCost} Gold</p>
+    <button disabled={!canRecruit || !canAfford} title={disabledReason} onClick={() => onRecruit(candidate.id)}><Users size={17} />{!canRecruit ? 'Capacity Reached' : !canAfford ? 'Not Enough Gold' : 'Recruit'}</button>
+  </article>;
+}
+
+function ExplorerCard({ explorer, completedDungeonIds, guildWriterActive, onAssign, onRecall, onRename, onDismiss, onClaim }: {
+  explorer: ExplorerState; completedDungeonIds: readonly string[]; guildWriterActive: boolean;
+  onAssign: (explorerId: string, dungeonId: string) => boolean; onRecall: (explorerId: string) => boolean;
+  onRename: (explorerId: string, name: string) => boolean; onDismiss: (explorerId: string) => boolean; onClaim: (explorerId?: string) => boolean;
+}) {
+  const [selectedDungeonId, setSelectedDungeonId] = useState(explorer.dungeonId ?? '');
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState(explorer.name);
+  const [renameError, setRenameError] = useState('');
+  const rank = getExplorerRank(explorer.explorationPower);
+  const RankIcon = RANK_ICONS[rank];
+  const assignedDungeon = GUILD_DUNGEONS.find((dungeon) => dungeon.id === explorer.dungeonId);
+  const duration = assignedDungeon ? getMissionDurationMs(explorer, assignedDungeon) : 0;
+  const remaining = Math.max(0, duration - explorer.missionElapsedMs);
+  const progress = duration > 0 ? Math.min(1, explorer.missionElapsedMs / duration) : 0;
+  const hasPending = explorer.pending.netGold > 0 || explorer.pending.xp > 0 || explorer.pending.loot.length > 0;
+  const canChange = selectedDungeonId !== '' && selectedDungeonId !== explorer.dungeonId;
+  const submitRename = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (onRename(explorer.id, renameValue)) { setRenameOpen(false); setRenameError(''); }
+    else setRenameError('Enter a name from 1 to 30 characters without control characters.');
+  };
+  return <article className={`guild-explorer-card rank-${rank.toLowerCase()}`} style={{ '--rank-color': RANK_COLORS[rank] } as CSSProperties}>
+    <header className="guild-explorer-heading"><div className="guild-rank-icon"><RankIcon /></div><div><h3>{explorer.name}</h3><span>{rank} · Power {explorer.explorationPower} · Speed ×{explorer.speed.toFixed(2)}</span></div><b className={`guild-explorer-status ${explorer.status}`}>{explorer.status === 'exploring' ? 'Exploring' : 'Idle'}</b></header>
+    <div className="guild-explorer-actions"><button disabled={!guildWriterActive} onClick={() => { setRenameValue(explorer.name); setRenameError(''); setRenameOpen(true); }}><Pencil size={15} />Rename Explorer</button><button className="guild-dismiss-button" disabled={!guildWriterActive} onClick={() => { if (window.confirm(`Dismiss ${explorer.name}? Completed rewards will be claimed. Current expedition progress and this explorer will be permanently lost. Recruitment cost will not be refunded.`)) onDismiss(explorer.id); }}>Dismiss Explorer</button></div>
+    {explorer.status === 'exploring' && assignedDungeon ? <div className="guild-mission-progress"><div><strong>{DUNGEONS.find((dungeon) => dungeon.id === assignedDungeon.id)?.name}</strong><span>{formatDuration(remaining)} remaining</span></div><div className="guild-progress-track"><i style={{ width: `${progress * 100}%` }} /></div><small>Mission {explorer.missionCycle + 1} · {Math.round(progress * 100)}% complete</small></div> : <p className="guild-idle-label">No active mission. Assign a completed dungeon to begin exploring.</p>}
+    <div className="guild-pending"><div><span>Gross Value</span><strong>{explorer.pending.grossValue}</strong></div><div><span>Commission Paid</span><strong>{explorer.pending.commissionPaid}</strong></div><div><span>Net Gold</span><strong>{explorer.pending.netGold}</strong></div><div><span>XP</span><strong>{explorer.pending.xp}</strong></div><div><span>Missions</span><strong>{explorer.pending.completedMissions}</strong></div><div><span>Loot Value</span><strong>{poolLootValue(explorer.pending.loot)}</strong></div></div>
+    {explorer.pending.loot.length > 0 && <div className="guild-pending-loot">{explorer.pending.loot.map((entry) => <span key={entry.itemId}>{LOOT_ITEMS.find((item) => item.id === entry.itemId)?.name ?? entry.itemId} ×{entry.quantity}</span>)}</div>}
+    <button className="guild-claim-button" disabled={!guildWriterActive || !hasPending} onClick={() => onClaim(explorer.id)}><CheckCircle size={16} />Claim Rewards</button>
+    <div className="guild-assignment"><label htmlFor={`guild-dungeon-${explorer.id}`}>Assign Dungeon</label><select id={`guild-dungeon-${explorer.id}`} value={selectedDungeonId} onChange={(event) => setSelectedDungeonId(event.target.value)}><option value="">Choose a dungeon</option>{GUILD_DUNGEONS.map((dungeon) => {
+      const name = DUNGEONS.find((entry) => entry.id === dungeon.id)?.name ?? dungeon.id;
+      const eligibility = canAssignExplorer(explorer, dungeon.id, completedDungeonIds);
+      const reason = eligibility.ok ? '' : eligibility.reason === 'complete-dungeon-first' ? ' — Complete Dungeon First' : ' — Insufficient Exploration Power';
+      return <option key={dungeon.id} value={dungeon.id} disabled={!eligibility.ok}>{name}{reason}</option>;
+    })}</select><button disabled={!guildWriterActive || !canChange || !canAssignExplorer(explorer, selectedDungeonId, completedDungeonIds).ok} onClick={() => {
+      const changing = explorer.status === 'exploring';
+      if (changing && !window.confirm('Change Dungeon? The unfinished mission will be stopped with no partial reward. Accumulated rewards will be kept.')) return;
+      if (onAssign(explorer.id, selectedDungeonId)) setSelectedDungeonId(selectedDungeonId);
+    }}>{explorer.status === 'exploring' ? 'Change Dungeon' : 'Assign Dungeon'}</button>{explorer.status === 'exploring' && <button className="guild-recall-button" disabled={!guildWriterActive} onClick={() => { if (window.confirm('Recall this explorer? The unfinished mission will end without partial rewards. Accumulated rewards will be kept.')) onRecall(explorer.id); }}>Recall</button>}</div>
+    <p className="guild-assignment-note">Changing or recalling stops the unfinished mission. Pending rewards are kept.</p>
+    {renameOpen && <div className="guild-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRenameOpen(false); }}><form className="guild-rename-modal" role="dialog" aria-modal="true" aria-labelledby={`rename-title-${explorer.id}`} onSubmit={submitRename}><h3 id={`rename-title-${explorer.id}`}>Rename Explorer</h3><label htmlFor={`rename-input-${explorer.id}`}>Displayed name</label><input id={`rename-input-${explorer.id}`} autoFocus maxLength={30} value={renameValue} onChange={(event) => setRenameValue(event.target.value)} />{renameError && <p role="alert">{renameError}</p>}<footer><button type="button" className="guild-cancel-button" onClick={() => setRenameOpen(false)}>Cancel</button><button type="submit"><Check size={16} />Save Name</button></footer></form></div>}
+  </article>;
+}
