@@ -175,10 +175,11 @@ export function advanceGuildState(state: GuildState, deltaMs: number, random: ()
       explorers = explorers.map((explorer) => explorer.status === 'exploring' ? { ...explorer, missionElapsedMs: explorer.missionElapsedMs + step } : explorer);
       remaining -= step;
     }
-    const completed = explorers.filter((explorer) => explorer.status === 'exploring' && getRemainingMs(explorer, state.upgrades) === 0);
+    const completed = explorers.filter((explorer) => explorer.status === 'exploring' && getRemainingMs(explorer, state.upgrades) === 0).sort((left, right) => left.id.localeCompare(right.id));
     if (completed.length === 0) break;
-    const completedIds = new Set(completed.map((explorer) => explorer.id));
-    explorers = explorers.map((explorer) => completedIds.has(explorer.id) ? finishMission(explorer, state.upgrades, random) : explorer);
+    const completedById = new Map(explorers.map((explorer) => [explorer.id, explorer]));
+    for (const explorer of completed) completedById.set(explorer.id, finishMission(explorer, state.upgrades, random));
+    explorers = explorers.map((explorer) => completedById.get(explorer.id) ?? explorer);
   }
   return { ...state, revision: state.revision + 1, explorers };
 }

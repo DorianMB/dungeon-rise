@@ -23,12 +23,29 @@ import { canUnlockTalent, getAvailableTalentPoints, getLevelFromXp, getTalentBon
 import { createEmptyGuildState, createEmptyGuildRewardPool, type GuildState } from '../game/models/guild';
 import { GUILD_CREATION_COST, GUILD_UPGRADES, RECRUITMENT_REFRESH_COST_PER_RANK } from '../data/guild';
 import { advanceGuildState, canAssignExplorer, generateRecruitmentSelection, getDungeonProgression, getGuildCapacity, getGuildDungeon, getExplorerProgression, getMissionDurationMs, makeExplorerState } from '../game/systems/guild/guild';
+import { withGuildInitializationLock } from '../game/systems/guild/guildLeadership';
+
+const OFFLINE_PROGRESS_CAP_MS = 24 * 60 * 60 * 1000;
+export interface OfflineProgressSummary {
+  realElapsedMs: number;
+  simulatedMs: number;
+  capped: boolean;
+  completedMissions: number;
+  netGold: number;
+  playerXp: number;
+  lootValue: number;
+  commissions: number;
+  levelUps: Array<{ explorerId: string; name: string; fromLevel: number; toLevel: number }>;
+}
+let processedGuildTimeMs = Date.now();
 
 interface ExpeditionStore {
   totalXp: number; gold: number; combatSpeed: CombatSpeed; completedDungeonIds: string[]; ownedEquipment: typeof PLAYER.initialState.ownedEquipment;
   equippedWeaponId: string; equippedArmorId: string; level: number; availableTalentPoints: number; unlockedTalents: string[];
   expedition: ExpeditionState | null; activeExpeditionMarker: ActiveExpeditionSave | null; expeditionAbandoned: boolean;
   guild: GuildState; guildWriterActive: boolean;
+  guildProcessedAtMs: number; offlineProgressCalculating: boolean; offlineProgressError: string | null; offlineSummary: OfflineProgressSummary | null;
+  needsSaveMigration: boolean;
   lastSavedAt: string | null; inventory: Inventory; consumables: Inventory; lastLoot: Inventory; lastLostLoot: Inventory; lootValue: number;
   hydrated: boolean; saveStatus: 'idle' | 'saving' | 'success' | 'error'; saveError: string | null;
   hydrate: () => Promise<void>; persist: () => Promise<boolean>; exportSave: () => Promise<string>; importSave: (serialized: string) => Promise<void>;
@@ -40,12 +57,14 @@ interface ExpeditionStore {
   resolveCombat: (result: 'victory' | 'defeat', currentHp: number, elapsedMs: number) => void;
   continueExpedition: () => void; collectTreasure: () => void; resolveTreasureRoom: () => void; returnToTown: () => void;
   setGuildWriterActive: (active: boolean) => void; advanceGuild: (deltaMs: number, random?: () => number) => void;
+  prepareGuildLeadership: () => Promise<boolean>;
   foundGuild: () => boolean; ensureRecruitmentSelection: () => boolean; recruitExplorer: (candidateId: string) => boolean; refreshRecruitmentSelection: () => boolean;
   assignExplorer: (explorerId: string, dungeonId: string) => boolean; recallExplorer: (explorerId: string) => boolean;
   renameExplorer: (explorerId: string, name: string) => boolean; dismissExplorer: (explorerId: string) => boolean;
   claimExplorerRewards: (explorerId?: string) => boolean;
   upgradeGuild: (upgradeId: GuildUpgradeId) => boolean;
-  syncGuildSnapshot: (guild: GuildState) => void;
+  syncGuildSnapshot: (guild: GuildState, guildProcessedAtMs?: number | null) => void;
+  dismissOfflineSummary: () => void;
   resetFromExternalDeletion: () => void;
 }
 export type ConsumableUseResult = { ok: true; kind: 'healed'; amount: number } | { ok: true; kind: 'boost'; stat: 'attack' | 'defense'; amount: number } | { ok: false; reason: 'unavailable' | 'not-owned' | 'full-health' | 'already-active' };
@@ -63,6 +82,40 @@ const guildUpgradePurchasesInFlight = new Set<GuildUpgradeId>();
 const markerFromExpedition = (expedition: ExpeditionState): ActiveExpeditionSave => ({ id: expedition.id, dungeonId: expedition.dungeonId, completedRooms: expedition.completedRooms, temporaryGold: expedition.temporaryGold, loot: expedition.loot, earnedXp: expedition.earnedXp, activeElapsedMs: expedition.activeElapsedMs });
 const markerFromState = (state: ExpeditionStore): ActiveExpeditionSave | null => state.expedition && state.expedition.phase !== 'result' ? markerFromExpedition(state.expedition) : state.activeExpeditionMarker;
 const initialRoomState = (id: string, dungeonId: string, rooms: RoomDefinition[], currentHp: number): ExpeditionState => ({ id, dungeonId, rooms, currentRoomIndex: 0, completedRooms: 0, defeatedMonsters: 0, temporaryGold: 0, earnedXp: 0, startedAt: Date.now(), activeElapsedMs: 0, currentHp, phase: 'room', securedGold: 0, lostGold: 0, loot: [], currentRoomLoot: [], roomHealingMessages: [], currentRoomGoldReward: 0, currentRoomXpReward: 0, temporaryAttackBonus: 0, temporaryDefenseBonus: 0 });
+function summarizeOfflineProgress(before: GuildState, after: GuildState, realElapsedMs: number, simulatedMs: number): OfflineProgressSummary | null {
+  const previous = new Map(before.explorers.map((explorer) => [explorer.id, explorer]));
+  const levelUps: OfflineProgressSummary['levelUps'] = [];
+  let completedMissions = 0;
+  let netGold = 0;
+  let playerXp = 0;
+  let lootValue = 0;
+  let commissions = 0;
+  for (const explorer of after.explorers) {
+    const prior = previous.get(explorer.id);
+    if (!prior) continue;
+    completedMissions += explorer.pending.completedMissions - prior.pending.completedMissions;
+    netGold += explorer.pending.netGold - prior.pending.netGold;
+    playerXp += explorer.pending.xp - prior.pending.xp;
+    commissions += explorer.pending.commissionPaid - prior.pending.commissionPaid;
+    lootValue += inventoryValue(explorer.pending.loot, LOOT_ITEMS) - inventoryValue(prior.pending.loot, LOOT_ITEMS);
+    const fromLevel = getExplorerProgression(prior).level;
+    const toLevel = getExplorerProgression(explorer).level;
+    if (toLevel > fromLevel) levelUps.push({ explorerId: explorer.id, name: explorer.name, fromLevel, toLevel });
+  }
+  if (completedMissions === 0) return null;
+  return { realElapsedMs, simulatedMs, capped: realElapsedMs > OFFLINE_PROGRESS_CAP_MS, completedMissions, netGold, playerXp, lootValue, commissions, levelUps };
+}
+function combineOfflineSummaries(previous: OfflineProgressSummary | null, next: OfflineProgressSummary | null): OfflineProgressSummary | null {
+  if (!previous) return next;
+  if (!next) return previous;
+  const levelUps = new Map(previous.levelUps.map((entry) => [entry.explorerId, { ...entry }]));
+  for (const entry of next.levelUps) {
+    const existing = levelUps.get(entry.explorerId);
+    levelUps.set(entry.explorerId, existing ? { ...existing, toLevel: entry.toLevel } : entry);
+  }
+  const realElapsedMs = previous.realElapsedMs + next.realElapsedMs;
+  return { realElapsedMs, simulatedMs: Math.min(OFFLINE_PROGRESS_CAP_MS, previous.simulatedMs + next.simulatedMs), capped: previous.capped || next.capped || realElapsedMs > OFFLINE_PROGRESS_CAP_MS, completedMissions: previous.completedMissions + next.completedMissions, netGold: previous.netGold + next.netGold, playerXp: previous.playerXp + next.playerXp, lootValue: previous.lootValue + next.lootValue, commissions: previous.commissions + next.commissions, levelUps: [...levelUps.values()] };
+}
 function encounterForRoom(room: RoomDefinition) {
   if (room.type === 'treasure') return undefined;
   const monster = room.monsterId ? MONSTERS.find((item) => item.id === room.monsterId) : undefined;
@@ -84,6 +137,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
   totalXp: PLAYER.initialState.totalXp, gold: PLAYER.initialState.gold, combatSpeed: 1, completedDungeonIds: [...PLAYER.initialState.completedDungeonIds], ownedEquipment: PLAYER.initialState.ownedEquipment,
   equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, level: PLAYER.initialState.level, availableTalentPoints: PLAYER.initialState.availableTalentPoints, unlockedTalents: PLAYER.initialState.unlockedTalents,
   guild: createEmptyGuildState(), guildWriterActive: false,
+  guildProcessedAtMs: processedGuildTimeMs, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false,
   expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastSavedAt: null, inventory: [], consumables: [], lastLoot: [], lastLostLoot: [], lootValue: 0,
   hydrated: false, saveStatus: 'idle', saveError: null,
   hydrate: () => {
@@ -91,21 +145,57 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     hydrationPromise = (async () => {
       try {
         const save = await loadGame();
-        if (save) {
-          const level = getLevelFromXp(save.totalXp); const unlockedTalents = [...new Set(save.unlockedTalents)];
-          const availableTalentPoints = getAvailableTalentPoints(level, unlockedTalents, TALENTS);
-          const allowedSpeeds = getUnlockedCombatSpeeds(unlockedTalents, TALENTS);
-          const combatSpeed = allowedSpeeds.includes(save.combatSpeed) ? save.combatSpeed : 1;
-          set({ gold: save.gold, totalXp: save.totalXp, combatSpeed, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level, availableTalentPoints, unlockedTalents, guild: save.guild, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: save.activeExpedition !== null, lastSavedAt: save.savedAt });
-          useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
-          useCombatStore.getState().selectSpeed(combatSpeed);
-          if (save.activeExpedition || save.schemaVersion !== 8) {
-            const savedAt = await saveGame({ gold: save.gold, totalXp: save.totalXp, inventory: save.inventory, consumables: save.consumables, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, completedDungeonIds: save.completedDungeonIds, level, availableTalentPoints, unlockedTalents, activeExpedition: null, combatSpeed, guild: save.guild });
-            set({ lastSavedAt: savedAt });
+        const startupNow = Date.now();
+        if (!save) {
+          processedGuildTimeMs = startupNow;
+          set({ guildProcessedAtMs: startupNow, hydrated: true, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false, saveError: null });
+          return;
+        }
+        const level = getLevelFromXp(save.totalXp); const unlockedTalents = [...new Set(save.unlockedTalents)];
+        const availableTalentPoints = getAvailableTalentPoints(level, unlockedTalents, TALENTS);
+        const allowedSpeeds = getUnlockedCombatSpeeds(unlockedTalents, TALENTS);
+        const combatSpeed = allowedSpeeds.includes(save.combatSpeed) ? save.combatSpeed : 1;
+        const pointIsValid = save.guildProcessedAtMs !== null && Number.isSafeInteger(save.guildProcessedAtMs) && save.guildProcessedAtMs >= 0 && save.guildProcessedAtMs <= startupNow;
+        processedGuildTimeMs = pointIsValid ? (save.guildProcessedAtMs ?? startupNow) : startupNow;
+        set({ gold: save.gold, totalXp: save.totalXp, combatSpeed, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level, availableTalentPoints, unlockedTalents, guild: save.guild, guildProcessedAtMs: processedGuildTimeMs, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: save.schemaVersion !== 9, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: save.activeExpedition !== null, lastSavedAt: save.savedAt });
+        useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
+        useCombatStore.getState().selectSpeed(combatSpeed);
+        const locked = await withGuildInitializationLock(async () => {
+          const latestSave = await loadGame() ?? save;
+          const calculationStartedAt = Date.now();
+          const latestLevel = getLevelFromXp(latestSave.totalXp);
+          const latestTalents = [...new Set(latestSave.unlockedTalents)];
+          const latestAvailablePoints = getAvailableTalentPoints(latestLevel, latestTalents, TALENTS);
+          const latestAllowedSpeeds = getUnlockedCombatSpeeds(latestTalents, TALENTS);
+          const latestCombatSpeed = latestAllowedSpeeds.includes(latestSave.combatSpeed) ? latestSave.combatSpeed : 1;
+          const validPoint = latestSave.guildProcessedAtMs !== null && Number.isSafeInteger(latestSave.guildProcessedAtMs) && latestSave.guildProcessedAtMs >= 0 && latestSave.guildProcessedAtMs <= calculationStartedAt;
+          if (validPoint && latestSave.guildProcessedAtMs !== null && calculationStartedAt > latestSave.guildProcessedAtMs) {
+            set({ offlineProgressCalculating: true });
+            await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
           }
+          const now = Date.now();
+          const realElapsedMs = validPoint ? Math.max(0, now - (latestSave.guildProcessedAtMs ?? now)) : 0;
+          const simulatedMs = Math.min(realElapsedMs, OFFLINE_PROGRESS_CAP_MS);
+          const advancedGuild = advanceGuildState(latestSave.guild, simulatedMs);
+          processedGuildTimeMs = now;
+          const offlineSummary = summarizeOfflineProgress(latestSave.guild, advancedGuild, realElapsedMs, simulatedMs);
+          set({ gold: latestSave.gold, totalXp: latestSave.totalXp, combatSpeed: latestCombatSpeed, inventory: latestSave.inventory, consumables: latestSave.consumables, completedDungeonIds: latestSave.completedDungeonIds, ownedEquipment: latestSave.ownedEquipment, equippedWeaponId: latestSave.equippedWeaponId, equippedArmorId: latestSave.equippedArmorId, level: latestLevel, availableTalentPoints: latestAvailablePoints, unlockedTalents: latestTalents, guild: advancedGuild, guildProcessedAtMs: now, offlineSummary, offlineProgressCalculating: realElapsedMs > 0, offlineProgressError: null, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: latestSave.activeExpedition !== null, lastSavedAt: latestSave.savedAt });
+          useCombatStore.getState().setAllowedSpeeds(latestAllowedSpeeds);
+          useCombatStore.getState().selectSpeed(latestCombatSpeed);
+          const needsWrite = latestSave.schemaVersion !== 9 || !validPoint || realElapsedMs > 0 || latestSave.activeExpedition !== null;
+          if (needsWrite && !await get().persist()) throw new Error(get().saveError ?? 'Unable to save offline progression.');
+          set({ offlineProgressCalculating: false, offlineProgressError: null });
+        });
+        if (!locked.acquired) {
+          processedGuildTimeMs = pointIsValid ? (save.guildProcessedAtMs ?? startupNow) : startupNow;
+          set({ guildProcessedAtMs: processedGuildTimeMs, offlineSummary: null, offlineProgressCalculating: false, offlineProgressError: null, needsSaveMigration: save.schemaVersion !== 9 });
         }
         set({ hydrated: true });
-      } catch (error) { hydrationPromise = null; set({ saveStatus: 'error', saveError: error instanceof Error ? error.message : 'Unable to load save.' }); throw error; }
+      } catch (error) {
+        hydrationPromise = null;
+        set({ hydrated: false, offlineProgressCalculating: false, offlineProgressError: null, saveStatus: 'error', saveError: error instanceof Error ? error.message : 'Unable to load save.' });
+        throw error;
+      }
     })();
     return hydrationPromise;
   },
@@ -226,11 +316,47 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
   },
   sellAllLoot: () => { const state = get(); if (!state.inventory.length || hasActiveExpedition(state)) return false; const value = adjustedLootSale(inventoryValue(state.inventory, LOOT_ITEMS), bonusesFor(state).lootSaleIncrease); set({ inventory: [], gold: state.gold + value }); void get().persist(); return true; },
   setGuildWriterActive: (active) => set({ guildWriterActive: active }),
+  prepareGuildLeadership: async () => {
+    const current = get();
+    if (current.lastSavedAt === null && !current.guild.founded) {
+      processedGuildTimeMs = Date.now();
+      set({ guildProcessedAtMs: processedGuildTimeMs, offlineProgressError: null });
+      return true;
+    }
+    const calculationStartedAt = Date.now();
+    const oldPoint = processedGuildTimeMs;
+    const pointIsValid = Number.isSafeInteger(oldPoint) && oldPoint >= 0 && oldPoint <= calculationStartedAt;
+    try {
+      if (!pointIsValid || calculationStartedAt > oldPoint || current.saveStatus === 'error') {
+        set({ offlineProgressCalculating: true, offlineProgressError: null });
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+      }
+      const now = Date.now();
+      const realElapsedMs = pointIsValid ? Math.max(0, now - oldPoint) : 0;
+      const simulatedMs = Math.min(realElapsedMs, OFFLINE_PROGRESS_CAP_MS);
+      const before = get().guild;
+      const after = advanceGuildState(before, simulatedMs);
+      const offlineSummary = combineOfflineSummaries(get().offlineSummary, summarizeOfflineProgress(before, after, realElapsedMs, simulatedMs));
+      processedGuildTimeMs = now;
+      const needsWrite = realElapsedMs > 0 || !pointIsValid || get().saveStatus === 'error' || get().needsSaveMigration;
+      set({ guild: after, guildProcessedAtMs: now, offlineSummary, offlineProgressCalculating: needsWrite, offlineProgressError: null });
+      const saved = !needsWrite || await get().persist();
+      if (!saved) set({ offlineProgressError: get().saveError ?? 'Unable to save offline progression.' });
+      else set({ offlineProgressError: null });
+      return saved;
+    } catch (error) {
+      set({ offlineProgressError: error instanceof Error ? error.message : 'Unable to calculate offline progression.' });
+      return false;
+    } finally { set({ offlineProgressCalculating: false }); }
+  },
   advanceGuild: (deltaMs, random = Math.random) => {
     const state = get();
-    if (!state.guildWriterActive) return;
-    const guild = advanceGuildState(state.guild, deltaMs, random);
-    if (guild !== state.guild) set({ guild });
+    if (!state.guildWriterActive || !Number.isFinite(deltaMs) || deltaMs <= 0) return;
+    const processedDeltaMs = Math.floor(deltaMs);
+    if (processedDeltaMs <= 0) return;
+    processedGuildTimeMs += processedDeltaMs;
+    const guild = advanceGuildState(state.guild, processedDeltaMs, random);
+    if (guild !== state.guild) set({ guild, guildProcessedAtMs: processedGuildTimeMs });
   },
   foundGuild: () => {
     const state = get();
@@ -349,19 +475,27 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     void get().persist().finally(() => guildUpgradePurchasesInFlight.delete(upgradeId));
     return true;
   },
-  syncGuildSnapshot: (guild) => { if (guild.revision > get().guild.revision) set({ guild }); },
+  syncGuildSnapshot: (guild, savedProcessedAtMs) => {
+    const state = get();
+    const updateGuild = guild.revision > state.guild.revision;
+    const validTimestamp = typeof savedProcessedAtMs === 'number' && Number.isSafeInteger(savedProcessedAtMs) && savedProcessedAtMs >= 0;
+    if (validTimestamp && savedProcessedAtMs > processedGuildTimeMs) processedGuildTimeMs = savedProcessedAtMs;
+    if (updateGuild || (validTimestamp && savedProcessedAtMs !== state.guildProcessedAtMs)) set({ ...(updateGuild ? { guild } : {}), guildProcessedAtMs: processedGuildTimeMs });
+  },
+  dismissOfflineSummary: () => set({ offlineSummary: null }),
   resetFromExternalDeletion: () => {
     latestPersistRequest += 1;
+    processedGuildTimeMs = Date.now();
     useCombatStore.getState().reset();
     useCombatStore.getState().setAllowedSpeeds([1]);
     useCombatStore.getState().selectSpeed(1);
-    set({ gold: PLAYER.initialState.gold, totalXp: PLAYER.initialState.totalXp, combatSpeed: 1, inventory: [], consumables: [], ownedEquipment: PLAYER.initialState.ownedEquipment.map((item) => ({ ...item })), equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, completedDungeonIds: [], level: 1, availableTalentPoints: 0, unlockedTalents: [], guild: createEmptyGuildState(), expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'idle', saveError: null, lastSavedAt: null });
+    set({ gold: PLAYER.initialState.gold, totalXp: PLAYER.initialState.totalXp, combatSpeed: 1, inventory: [], consumables: [], ownedEquipment: PLAYER.initialState.ownedEquipment.map((item) => ({ ...item })), equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, completedDungeonIds: [], level: 1, availableTalentPoints: 0, unlockedTalents: [], guild: createEmptyGuildState(), guildProcessedAtMs: processedGuildTimeMs, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'idle', saveError: null, lastSavedAt: null });
   },
   persist: async () => {
     const requestId = ++latestPersistRequest; const state = get(); set({ saveStatus: 'saving', saveError: null });
     try {
-      const savedAt = await saveGame({ gold: state.gold, totalXp: state.totalXp, inventory: state.inventory, consumables: state.consumables, ownedEquipment: state.ownedEquipment, equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId, completedDungeonIds: state.completedDungeonIds, combatSpeed: state.combatSpeed, level: getLevelFromXp(state.totalXp), availableTalentPoints: getAvailableTalentPoints(getLevelFromXp(state.totalXp), state.unlockedTalents, TALENTS), unlockedTalents: state.unlockedTalents, activeExpedition: markerFromState(state), guild: state.guild });
-      if (requestId === latestPersistRequest) { set({ saveStatus: 'success', saveError: null, lastSavedAt: savedAt }); window.setTimeout(() => { if (requestId === latestPersistRequest && get().saveStatus === 'success') set({ saveStatus: 'idle' }); }, 3000); }
+      const savedAt = await saveGame({ gold: state.gold, totalXp: state.totalXp, inventory: state.inventory, consumables: state.consumables, ownedEquipment: state.ownedEquipment, equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId, completedDungeonIds: state.completedDungeonIds, combatSpeed: state.combatSpeed, level: getLevelFromXp(state.totalXp), availableTalentPoints: getAvailableTalentPoints(getLevelFromXp(state.totalXp), state.unlockedTalents, TALENTS), unlockedTalents: state.unlockedTalents, activeExpedition: markerFromState(state), guild: state.guild, guildProcessedAtMs: Math.max(0, Math.floor(processedGuildTimeMs)) });
+      if (requestId === latestPersistRequest) { set({ saveStatus: 'success', saveError: null, lastSavedAt: savedAt, needsSaveMigration: false }); window.setTimeout(() => { if (requestId === latestPersistRequest && get().saveStatus === 'success') set({ saveStatus: 'idle' }); }, 3000); }
       return true;
     } catch (error) { if (requestId === latestPersistRequest) set({ saveStatus: 'error', saveError: error instanceof Error ? error.message : 'Unable to save game.' }); return false; }
   },
@@ -372,16 +506,17 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     const availableTalentPoints = getAvailableTalentPoints(level, unlockedTalents, TALENTS);
     const allowedSpeeds = getUnlockedCombatSpeeds(unlockedTalents, TALENTS);
     const combatSpeed = allowedSpeeds.includes(imported.combatSpeed) ? imported.combatSpeed : 1;
-    const savedAt = await saveGame({ gold: imported.gold, totalXp: imported.totalXp, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, level, availableTalentPoints, unlockedTalents, activeExpedition: null, combatSpeed, guild: importedGuild });
+    processedGuildTimeMs = Date.now();
+    const savedAt = await saveGame({ gold: imported.gold, totalXp: imported.totalXp, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, level, availableTalentPoints, unlockedTalents, activeExpedition: null, combatSpeed, guild: importedGuild, guildProcessedAtMs: processedGuildTimeMs });
     useCombatStore.getState().reset();
     useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
     useCombatStore.getState().selectSpeed(combatSpeed);
-    set({ gold: imported.gold, totalXp: imported.totalXp, combatSpeed, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, level, availableTalentPoints, unlockedTalents, guild: importedGuild, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: imported.activeExpedition !== null, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'success', saveError: null, lastSavedAt: savedAt });
+    set({ gold: imported.gold, totalXp: imported.totalXp, combatSpeed, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, level, availableTalentPoints, unlockedTalents, guild: importedGuild, guildProcessedAtMs: processedGuildTimeMs, offlineSummary: null, offlineProgressCalculating: false, offlineProgressError: null, needsSaveMigration: false, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: imported.activeExpedition !== null, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'success', saveError: null, lastSavedAt: savedAt });
     latestPersistRequest += 1; window.setTimeout(() => { if (get().saveStatus === 'success') set({ saveStatus: 'idle' }); }, 3000);
   },
   resetProgress: async () => {
-    latestPersistRequest += 1; await deleteSavedGame(); useCombatStore.getState().reset(); useCombatStore.getState().setAllowedSpeeds([1]); useCombatStore.getState().selectSpeed(1);
-    set({ gold: PLAYER.initialState.gold, totalXp: PLAYER.initialState.totalXp, combatSpeed: 1, inventory: [], consumables: [], ownedEquipment: PLAYER.initialState.ownedEquipment.map((item) => ({ ...item })), equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, completedDungeonIds: [], level: 1, availableTalentPoints: 0, unlockedTalents: [], guild: createEmptyGuildState(), expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'idle', saveError: null, lastSavedAt: null });
+    latestPersistRequest += 1; await deleteSavedGame(); processedGuildTimeMs = Date.now(); useCombatStore.getState().reset(); useCombatStore.getState().setAllowedSpeeds([1]); useCombatStore.getState().selectSpeed(1);
+    set({ gold: PLAYER.initialState.gold, totalXp: PLAYER.initialState.totalXp, combatSpeed: 1, inventory: [], consumables: [], ownedEquipment: PLAYER.initialState.ownedEquipment.map((item) => ({ ...item })), equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, completedDungeonIds: [], level: 1, availableTalentPoints: 0, unlockedTalents: [], guild: createEmptyGuildState(), guildProcessedAtMs: processedGuildTimeMs, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'idle', saveError: null, lastSavedAt: null });
   },
   setCombatSpeed: (speed) => {
     const state = get(); const allowedSpeeds = getUnlockedCombatSpeeds(state.unlockedTalents, TALENTS);
