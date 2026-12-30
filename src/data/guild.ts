@@ -20,8 +20,8 @@ export const EXPLORER_NAME_POOL = [
 ] as const;
 
 export const GUILD_DUNGEONS: readonly GuildDungeonDefinition[] = [
-  { id: 'rat-nest', rank: 1, baseDurationMs: 120_000, directGold: { min: 4, max: 8 }, xp: { min: 4, max: 6 }, guaranteedLoot: [{ itemId: 'rat-tooth', min: 1, max: 2 }], bonusLoot: [{ itemId: 'metal-scrap', quantity: 1, chance: 0.2 }] },
-  { id: 'forgotten-caverns', rank: 2, baseDurationMs: 300_000, directGold: { min: 16, max: 24 }, xp: { min: 12, max: 18 }, guaranteedLoot: [{ itemId: 'goblin-ear', min: 1, max: 2 }, { itemId: 'skeleton-bone', min: 1, max: 1 }], bonusLoot: [{ itemId: 'hobgoblin-badge', quantity: 1, chance: 0.15 }] },
-  { id: 'abandoned-mines', rank: 3, baseDurationMs: 480_000, directGold: { min: 35, max: 55 }, xp: { min: 25, max: 40 }, guaranteedLoot: [{ itemId: 'spider-silk', min: 1, max: 2 }, { itemId: 'rusted-pickaxe-head', min: 1, max: 1 }], bonusLoot: [{ itemId: 'guardian-core', quantity: 1, chance: 0.3 }] },
-  { id: 'sunken-crypt', rank: 4, baseDurationMs: 720_000, directGold: { min: 75, max: 110 }, xp: { min: 55, max: 80 }, guaranteedLoot: [{ itemId: 'tarnished-emblem', min: 1, max: 2 }, { itemId: 'ectoplasm', min: 1, max: 1 }], bonusLoot: [{ itemId: 'engraved-rune', quantity: 1, chance: 0.2 }] },
+  { id: 'rat-nest', rank: 1, baseDurationMs: 120_000, explorerXp: 10, directGold: { min: 4, max: 8 }, xp: { min: 4, max: 6 }, guaranteedLoot: [{ itemId: 'rat-tooth', min: 1, max: 2 }], bonusLoot: [{ itemId: 'metal-scrap', quantity: 1, chance: 0.2 }] },
+  { id: 'forgotten-caverns', rank: 2, baseDurationMs: 300_000, explorerXp: 30, directGold: { min: 16, max: 24 }, xp: { min: 12, max: 18 }, guaranteedLoot: [{ itemId: 'goblin-ear', min: 1, max: 2 }, { itemId: 'skeleton-bone', min: 1, max: 1 }], bonusLoot: [{ itemId: 'hobgoblin-badge', quantity: 1, chance: 0.15 }] },
+  { id: 'abandoned-mines', rank: 3, baseDurationMs: 480_000, explorerXp: 55, directGold: { min: 35, max: 55 }, xp: { min: 25, max: 40 }, guaranteedLoot: [{ itemId: 'spider-silk', min: 1, max: 2 }, { itemId: 'rusted-pickaxe-head', min: 1, max: 1 }], bonusLoot: [{ itemId: 'guardian-core', quantity: 1, chance: 0.3 }] },
+  { id: 'sunken-crypt', rank: 4, baseDurationMs: 720_000, explorerXp: 90, directGold: { min: 75, max: 110 }, xp: { min: 55, max: 80 }, guaranteedLoot: [{ itemId: 'tarnished-emblem', min: 1, max: 2 }, { itemId: 'ectoplasm', min: 1, max: 1 }], bonusLoot: [{ itemId: 'engraved-rune', quantity: 1, chance: 0.2 }] },
 ];

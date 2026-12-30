@@ -2,7 +2,26 @@ import { DUNGEONS } from '../../../data/dungeons';
 import { EXPLORER_NAME_POOL, GUILD_COMMISSION_RATE, GUILD_DUNGEONS, LEGACY_EXPLORERS, RECRUITMENT_CANDIDATE_COUNT } from '../../../data/guild';
 import { LOOT_ITEMS } from '../../../data/loot';
 import { addItems } from '../inventory/inventory';
-import { createEmptyGuildRewardPool, type ExplorerRank, type ExplorerState, type GuildDungeonDefinition, type GuildRewardPool, type GuildState, type LegacyGuildState, type RecruitmentCandidate, type RecruitmentSelection } from '../../models/guild';
+import { createEmptyGuildRewardPool, type ExplorerRank, type ExplorerState, type GuildDungeonDefinition, type GuildRewardPool, type GuildState, type LegacyGuildState, type PreProgressionGuildState, type RecruitmentCandidate, type RecruitmentSelection } from '../../models/guild';
+
+export const MAX_EXPLORER_LEVEL = 10;
+export const MAX_EXPLORER_XP = 2250;
+export function getExplorerLevel(explorerXp: number): number {
+  const xp = Math.max(0, Math.min(MAX_EXPLORER_XP, explorerXp));
+  for (let level = MAX_EXPLORER_LEVEL; level >= 1; level -= 1) if (xp >= 25 * level * (level - 1)) return level;
+  return 1;
+}
+export function getExplorerProgression(explorer: Pick<ExplorerState, 'explorationPower' | 'speed' | 'explorerXp'>) {
+  const explorerXp = Math.max(0, Math.min(MAX_EXPLORER_XP, explorer.explorerXp));
+  const level = getExplorerLevel(explorerXp);
+  const currentThreshold = 25 * level * (level - 1);
+  const xpIntoLevel = explorerXp - currentThreshold;
+  const xpToNextLevel = level >= MAX_EXPLORER_LEVEL ? 0 : 50 * level;
+  const speedBonusPercent = 5 * (level - 1);
+  const rewardsBonusPercent = 3 * (level - 1);
+  const powerBonus = (level >= 5 ? 1 : 0) + (level >= 10 ? 1 : 0);
+  return { level, explorerXp, xpIntoLevel, xpToNextLevel, maxLevel: level >= MAX_EXPLORER_LEVEL, speedBonusPercent, rewardsBonusPercent, powerBonus, effectivePower: explorer.explorationPower + powerBonus, effectiveSpeed: explorer.speed * (1 + speedBonusPercent / 100) };
+}
 
 export function getDungeonProgression(completedDungeonIds: readonly string[]): { completedCount: number; highestRank: number } {
   const completed = DUNGEONS.filter((dungeon) => completedDungeonIds.includes(dungeon.id));
@@ -59,7 +78,7 @@ export function generateRecruitmentSelection(dungeonRank: number, random: () => 
 }
 
 export function makeExplorerState(candidate: RecruitmentCandidate): ExplorerState {
-  return { ...candidate, status: 'idle', dungeonId: null, missionElapsedMs: 0, missionCycle: 0, pending: createEmptyGuildRewardPool() };
+  return { ...candidate, rank: getExplorerRank(candidate.explorationPower), explorerXp: 0, lastLevelUpMissionCycle: null, status: 'idle', dungeonId: null, missionElapsedMs: 0, missionCycle: 0, pending: createEmptyGuildRewardPool() };
 }
 
 export function migrateLegacyGuildState(legacy: LegacyGuildState): GuildState {
@@ -72,6 +91,9 @@ export function migrateLegacyGuildState(legacy: LegacyGuildState): GuildState {
       explorationPower: definition.explorationPower,
       speed: definition.speed,
       recruitmentCost: definition.recruitmentCost,
+      rank: getExplorerRank(definition.explorationPower),
+      explorerXp: 0,
+      lastLevelUpMissionCycle: null,
       status: explorer.status,
       dungeonId: explorer.dungeonId,
       missionElapsedMs: explorer.missionElapsedMs,
@@ -82,19 +104,30 @@ export function migrateLegacyGuildState(legacy: LegacyGuildState): GuildState {
   return { founded: legacy.founded, revision: legacy.revision, explorers, recruitmentSelection: null };
 }
 
-function rollMission(dungeon: GuildDungeonDefinition, random: () => number) {
-  const directGold = rollInteger(dungeon.directGold.min, dungeon.directGold.max, random);
-  const xp = rollInteger(dungeon.xp.min, dungeon.xp.max, random);
-  const loot = dungeon.guaranteedLoot.map((entry) => ({ itemId: entry.itemId, quantity: rollInteger(entry.min, entry.max, random) }));
-  for (const bonus of dungeon.bonusLoot) if (random() < bonus.chance) loot.push({ itemId: bonus.itemId, quantity: bonus.quantity });
-  const lootValue = loot.reduce((sum, entry) => sum + (LOOT_ITEMS.find((item) => item.id === entry.itemId)?.sellPrice ?? 0) * entry.quantity, 0);
-  const grossValue = directGold + lootValue;
-  const commissionPaid = Math.min(directGold, Math.floor(grossValue * GUILD_COMMISSION_RATE));
-  return { grossValue, commissionPaid, netGold: Math.max(0, directGold - commissionPaid), xp, loot };
+export function migratePreProgressionGuildState(guild: PreProgressionGuildState): GuildState {
+  return { ...guild, explorers: guild.explorers.map((explorer) => ({ ...explorer, rank: getExplorerRank(explorer.explorationPower), explorerXp: 0, lastLevelUpMissionCycle: null })) };
 }
 
-function addMissionRewards(pool: GuildRewardPool, dungeon: GuildDungeonDefinition, random: () => number): GuildRewardPool {
-  const result = rollMission(dungeon, random);
+function rollMission(dungeon: GuildDungeonDefinition, rewardsBonusPercent: number, random: () => number) {
+  const directGold = Math.floor(rollInteger(dungeon.directGold.min, dungeon.directGold.max, random) * (100 + rewardsBonusPercent) / 100);
+  const xp = Math.floor(rollInteger(dungeon.xp.min, dungeon.xp.max, random) * (100 + rewardsBonusPercent) / 100);
+  const loot = dungeon.guaranteedLoot.map((entry) => ({ itemId: entry.itemId, quantity: rollInteger(entry.min, entry.max, random) }));
+  for (const bonus of dungeon.bonusLoot) if (random() < bonus.chance) loot.push({ itemId: bonus.itemId, quantity: bonus.quantity });
+  const aggregated = addItems([], loot);
+  const scaledLoot = aggregated.map((entry) => {
+    const scaled = entry.quantity * (100 + rewardsBonusPercent);
+    const whole = Math.floor(scaled / 100);
+    const remainder = scaled % 100;
+    return { ...entry, quantity: whole + (remainder > 0 && rollInteger(0, 99, random) < remainder ? 1 : 0) };
+  }).filter((entry) => entry.quantity > 0);
+  const lootValue = scaledLoot.reduce((sum, entry) => sum + (LOOT_ITEMS.find((item) => item.id === entry.itemId)?.sellPrice ?? 0) * entry.quantity, 0);
+  const grossValue = directGold + lootValue;
+  const commissionPaid = Math.min(directGold, Math.floor(grossValue * GUILD_COMMISSION_RATE));
+  return { grossValue, commissionPaid, netGold: Math.max(0, directGold - commissionPaid), xp, loot: scaledLoot };
+}
+
+function addMissionRewards(pool: GuildRewardPool, dungeon: GuildDungeonDefinition, rewardsBonusPercent: number, random: () => number): GuildRewardPool {
+  const result = rollMission(dungeon, rewardsBonusPercent, random);
   return {
     grossValue: pool.grossValue + result.grossValue,
     commissionPaid: pool.commissionPaid + result.commissionPaid,
@@ -108,13 +141,17 @@ function addMissionRewards(pool: GuildRewardPool, dungeon: GuildDungeonDefinitio
 function getRemainingMs(explorer: ExplorerState): number {
   const dungeon = explorer.dungeonId ? getGuildDungeon(explorer.dungeonId) : undefined;
   if (!dungeon) return Number.POSITIVE_INFINITY;
-  return Math.max(0, getMissionDurationMs(explorer, dungeon) - explorer.missionElapsedMs);
+  return Math.max(0, getMissionDurationMs({ speed: getExplorerProgression(explorer).effectiveSpeed }, dungeon) - explorer.missionElapsedMs);
 }
 
 function finishMission(explorer: ExplorerState, random: () => number): ExplorerState {
   const dungeon = explorer.dungeonId ? getGuildDungeon(explorer.dungeonId) : undefined;
   if (!dungeon) return { ...explorer, status: 'idle', dungeonId: null, missionElapsedMs: 0 };
-  return { ...explorer, missionElapsedMs: 0, missionCycle: explorer.missionCycle + 1, pending: addMissionRewards(explorer.pending, dungeon, random) };
+  const before = getExplorerProgression(explorer);
+  const nextXp = Math.min(MAX_EXPLORER_XP, explorer.explorerXp + dungeon.explorerXp);
+  const nextLevel = getExplorerLevel(nextXp);
+  const nextCycle = explorer.missionCycle + 1;
+  return { ...explorer, explorerXp: nextXp, lastLevelUpMissionCycle: nextLevel > before.level ? nextCycle : null, missionElapsedMs: 0, missionCycle: nextCycle, pending: addMissionRewards(explorer.pending, dungeon, before.rewardsBonusPercent, random) };
 }
 
 /** Advances all active guild missions by real session time, completing every elapsed cycle exactly once. */

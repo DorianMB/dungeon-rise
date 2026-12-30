@@ -21,7 +21,7 @@ import { TALENTS } from '../data/talents';
 import { canUnlockTalent, getAvailableTalentPoints, getLevelFromXp, getTalentBonuses, getUnlockedCombatSpeeds } from '../game/systems/progression/progression';
 import { createEmptyGuildState, createEmptyGuildRewardPool, type GuildState } from '../game/models/guild';
 import { GUILD_CREATION_COST, RECRUITMENT_REFRESH_COST_PER_RANK } from '../data/guild';
-import { advanceGuildState, canAssignExplorer, generateRecruitmentSelection, getDungeonProgression, getGuildCapacity, getGuildDungeon, makeExplorerState } from '../game/systems/guild/guild';
+import { advanceGuildState, canAssignExplorer, generateRecruitmentSelection, getDungeonProgression, getGuildCapacity, getGuildDungeon, getExplorerProgression, makeExplorerState } from '../game/systems/guild/guild';
 
 interface ExpeditionStore {
   totalXp: number; gold: number; combatSpeed: CombatSpeed; completedDungeonIds: string[]; ownedEquipment: typeof PLAYER.initialState.ownedEquipment;
@@ -96,7 +96,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
           set({ gold: save.gold, totalXp: save.totalXp, combatSpeed, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level, availableTalentPoints, unlockedTalents, guild: save.guild, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: save.activeExpedition !== null, lastSavedAt: save.savedAt });
           useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
           useCombatStore.getState().selectSpeed(combatSpeed);
-          if (save.activeExpedition || save.schemaVersion !== 6) {
+          if (save.activeExpedition || save.schemaVersion !== 7) {
             const savedAt = await saveGame({ gold: save.gold, totalXp: save.totalXp, inventory: save.inventory, consumables: save.consumables, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, completedDungeonIds: save.completedDungeonIds, level, availableTalentPoints, unlockedTalents, activeExpedition: null, combatSpeed, guild: save.guild });
             set({ lastSavedAt: savedAt });
           }
@@ -269,7 +269,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
   },
   assignExplorer: (explorerId, dungeonId) => {
     const state = get(); const explorer = state.guild.explorers.find((entry) => entry.id === explorerId);
-    if (!state.guildWriterActive || !state.guild.founded || hasActiveExpedition(state) || !explorer || !getGuildDungeon(dungeonId) || !canAssignExplorer(explorer, dungeonId, state.completedDungeonIds).ok) return false;
+    if (!state.guildWriterActive || !state.guild.founded || hasActiveExpedition(state) || !explorer || !getGuildDungeon(dungeonId) || !canAssignExplorer({ explorationPower: getExplorerProgression(explorer).effectivePower }, dungeonId, state.completedDungeonIds).ok) return false;
     set({ guild: { ...state.guild, revision: state.guild.revision + 1, explorers: state.guild.explorers.map((entry) => entry.id === explorerId ? { ...entry, status: 'exploring', dungeonId, missionElapsedMs: 0 } : entry) } });
     void get().persist();
     return true;

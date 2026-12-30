@@ -3713,7 +3713,21 @@ body {
 .guild-rename-modal > p { color: #DC5B5B; font-size: 12px; }
 .guild-rename-modal footer { margin-top: 15px; display: flex; justify-content: flex-end; gap: 8px; }
 .guild-rename-modal footer > button[type="submit"] { min-height: 40px; }
+.guild-explorer-progression { margin-top: 12px; padding: 11px; background: #101620; border: 1px solid #352B4B; border-radius: 8px; }
+.guild-progression-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.guild-progression-stats > span { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; color: #A99CC4; font-size: 11px; }
+.guild-progression-stats > span > strong { color: #EAE6DB; }
+.guild-progression-stats > span > small { width: 100%; padding-left: 18px; color: #9CA8B8; font-size: 9px; }
+.guild-explorer-xp-heading, .guild-explorer-xp-footer { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #B399ED; font-size: 11px; }
+.guild-explorer-xp-heading > span { display: inline-flex; align-items: center; gap: 5px; }
+.guild-explorer-xp-heading > strong { color: #EAE6DB; }
+.guild-explorer-xp-track { height: 7px; margin-top: 6px; overflow: hidden; background: #292338; border: 1px solid #45375F; border-radius: 999px; }
+.guild-explorer-xp-track > i { height: 100%; display: block; background: #A78BFA; border-radius: inherit; transition: width 180ms ease; }
+.guild-explorer-xp-footer { color: #9CA8B8; font-size: 9px; }
+.guild-explorer-xp-footer > strong { color: #B399ED; letter-spacing: .04em; }
+.guild-explorer-xp-footer > .guild-level-gained { color: #D4B46A; }
 @media (max-width: 680px) {
+  .guild-progression-stats { grid-template-columns: 1fr; }
   .guild-roster-heading { align-items: stretch; flex-direction: column; }
   .guild-roster-heading > button { width: 100%; }
   .guild-modal-backdrop { padding: 10px; }

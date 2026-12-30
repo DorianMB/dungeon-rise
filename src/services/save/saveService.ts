@@ -4,14 +4,14 @@ import type { ActiveExpeditionSave } from '../../game/models/dungeon';
 import type { CombatSpeed } from '../../game/models/combat';
 import type { Inventory } from '../../game/models/item';
 import type { OwnedEquipment } from '../../game/models/player';
-import type { GuildState, LegacyGuildState } from '../../game/models/guild';
+import type { GuildState, LegacyGuildState, PreProgressionGuildState } from '../../game/models/guild';
 import { createEmptyGuildState } from '../../game/models/guild';
-import { migrateLegacyGuildState } from '../../game/systems/guild/guild';
+import { migrateLegacyGuildState, migratePreProgressionGuildState } from '../../game/systems/guild/guild';
 
 const KEY = 'dungeonrise-save';
 const RESET_TOKEN_KEY = 'dungeonrise-save-reset-token';
 const WRITE_LEASE_KEY = 'dungeonrise-save-write-lease';
-const CURRENT_SCHEMA_VERSION = 6;
+const CURRENT_SCHEMA_VERSION = 7;
 const inventorySchema = z.array(z.object({ itemId: z.string(), quantity: z.number().int().positive() }));
 const activeExpeditionSchema = z.object({ id: z.string().min(1), dungeonId: z.string().min(1), completedRooms: z.number().int().nonnegative(), temporaryGold: z.number().nonnegative(), loot: inventorySchema, earnedXp: z.number().nonnegative(), activeElapsedMs: z.number().nonnegative() });
 const legacySaveFields = {
@@ -27,14 +27,18 @@ const legacyGuildStateSchema = z.object({ founded: z.boolean(), revision: z.numb
 const explorerNameSchema = z.string().min(1).max(30).refine((name) => name.trim().length > 0 && !/[\u0000-\u001F\u007F-\u009F]/.test(name));
 const recruitmentCandidateSchema = z.object({ id: z.string().min(1), name: explorerNameSchema, explorationPower: z.number().int().positive(), speed: z.number().positive(), recruitmentCost: z.number().int().nonnegative() });
 const recruitmentSelectionSchema = z.object({ id: z.string().min(1), dungeonRank: z.number().int().min(3), candidates: z.array(recruitmentCandidateSchema).length(3).refine((candidates) => new Set(candidates.map((candidate) => candidate.id)).size === 3) });
-const guildExplorerSchema = recruitmentCandidateSchema.extend({ status: z.enum(['idle', 'exploring']), dungeonId: z.string().nullable(), missionElapsedMs: z.number().nonnegative(), missionCycle: z.number().int().nonnegative(), pending: guildRewardPoolSchema });
+const preProgressionExplorerSchema = recruitmentCandidateSchema.extend({ status: z.enum(['idle', 'exploring']), dungeonId: z.string().nullable(), missionElapsedMs: z.number().nonnegative(), missionCycle: z.number().int().nonnegative(), pending: guildRewardPoolSchema });
+const preProgressionGuildStateSchema = z.object({ founded: z.boolean(), revision: z.number().int().nonnegative(), explorers: z.array(preProgressionExplorerSchema).refine((explorers) => new Set(explorers.map((explorer) => explorer.id)).size === explorers.length), recruitmentSelection: recruitmentSelectionSchema.nullable().default(null) });
+const explorerRankSchema = z.enum(['Recruit', 'Trained', 'Veteran']);
+const guildExplorerSchema = preProgressionExplorerSchema.extend({ rank: explorerRankSchema, explorerXp: z.number().int().min(0).max(2250), lastLevelUpMissionCycle: z.number().int().nonnegative().nullable() });
 const guildStateSchema = z.object({ founded: z.boolean(), revision: z.number().int().nonnegative(), explorers: z.array(guildExplorerSchema).refine((explorers) => new Set(explorers.map((explorer) => explorer.id)).size === explorers.length), recruitmentSelection: recruitmentSelectionSchema.nullable().default(null) });
 const v1Schema = z.object({ schemaVersion: z.literal(1), ...legacySaveFields });
 const v2Schema = z.object({ schemaVersion: z.literal(2), ...legacySaveFields, activeExpedition: activeExpeditionSchema.nullable().default(null) });
 const v3Schema = z.object({ schemaVersion: z.literal(3), ...legacySaveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), combatSpeed: combatSpeedSchema });
 const v4Schema = z.object({ schemaVersion: z.literal(4), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null) });
 const v5Schema = z.object({ schemaVersion: z.literal(5), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: legacyGuildStateSchema.default({ founded: false, revision: 0, explorers: [] }) });
-const v6Schema = z.object({ schemaVersion: z.literal(CURRENT_SCHEMA_VERSION), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()) });
+const v6Schema = z.object({ schemaVersion: z.literal(6), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: preProgressionGuildStateSchema.default({ founded: false, revision: 0, explorers: [], recruitmentSelection: null }) });
+const v7Schema = z.object({ schemaVersion: z.literal(CURRENT_SCHEMA_VERSION), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()) });
 const envelopeSchema = z.object({ schemaVersion: z.number().int().positive(), iv: z.string(), ciphertext: z.string() });
 export interface SaveData {
   schemaVersion: number; savedAt: string; gold: number; totalXp: number; inventory: Inventory; consumables: Inventory;
@@ -100,7 +104,8 @@ async function decodeEnvelope(serialized: string): Promise<SaveData> {
   if (version === 3) { const result = v3Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 3 save failed validation and cannot be loaded.'); return { ...result.data, guild: createEmptyGuildState() }; }
   if (version === 4) { const result = v4Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 4 save failed validation and cannot be loaded.'); return { ...result.data, guild: createEmptyGuildState() }; }
   if (version === 5) { const result = v5Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 5 save failed validation and cannot be loaded.'); return { ...result.data, schemaVersion: CURRENT_SCHEMA_VERSION, guild: migrateLegacyGuildState(result.data.guild as LegacyGuildState) }; }
-  if (version === CURRENT_SCHEMA_VERSION) { const result = v6Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return result.data; }
+  if (version === 6) { const result = v6Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 6 save failed validation and cannot be loaded.'); return { ...result.data, schemaVersion: CURRENT_SCHEMA_VERSION, guild: migratePreProgressionGuildState(result.data.guild as PreProgressionGuildState) }; }
+  if (version === CURRENT_SCHEMA_VERSION) { const result = v7Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return result.data; }
   throw new Error(`Save schema version ${version} is not supported.`);
 }
 export async function saveGame(data: SaveSnapshot): Promise<string> {
@@ -117,7 +122,7 @@ export async function saveGame(data: SaveSnapshot): Promise<string> {
           if (current.guild.revision > guild.revision) guild = current.guild;
         } catch { /* The caller's validated in-memory snapshot remains authoritative if storage is unreadable. */ }
       }
-      const validated = v5Schema.parse({ ...snapshot, guild });
+      const validated = v7Schema.parse({ ...snapshot, guild });
       const encrypted = await encrypt(JSON.stringify(validated));
       const envelope: SaveEnvelope = { schemaVersion: CURRENT_SCHEMA_VERSION, ...encrypted };
       localStorage.setItem(KEY, JSON.stringify(envelope));
