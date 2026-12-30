@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
-import { ArrowLeft, Backpack, Castle, Check, CheckCircle, Coins, Compass, Crown, Lock, Pencil, Shield, Sparkles, Swords, UserRound, Users, X, Zap } from 'lucide-react';
-import { GUILD_CREATION_COST, GUILD_DUNGEONS, RECRUITMENT_REFRESH_COST_PER_RANK } from '../data/guild';
+import { ArrowLeft, Backpack, BookOpen, Castle, Check, CheckCircle, Coins, Compass, Crown, Lock, Package, Pencil, Shield, Sparkles, Swords, Timer, UserRound, Users, X, Zap } from 'lucide-react';
+import { GUILD_CREATION_COST, GUILD_DUNGEONS, GUILD_UPGRADES, RECRUITMENT_REFRESH_COST_PER_RANK } from '../data/guild';
 import { DUNGEONS } from '../data/dungeons';
 import { LOOT_ITEMS } from '../data/loot';
-import type { ExplorerState, GuildState, RecruitmentCandidate } from '../game/models/guild';
+import type { ExplorerState, GuildState, GuildUpgradeId, GuildUpgradeRanks, RecruitmentCandidate } from '../game/models/guild';
 import { canAssignExplorer, getExplorerProgression, getExplorerRank, getGuildCapacity, getMissionDurationMs, getDungeonProgression } from '../game/systems/guild/guild';
 
 const RANK_COLORS = { Recruit: '#72BD96', Trained: '#83ADDB', Veteran: '#D4B46A' } as const;
 const RANK_ICONS = { Recruit: Compass, Trained: Shield, Veteran: Crown } as const;
+const UPGRADE_PRESENTATION = {
+  'expedition-logistics': { icon: Timer, color: '#83ADDB', background: '#203246' },
+  'trade-network': { icon: Coins, color: '#D4B46A', background: '#352D1B' },
+  'research-archives': { icon: BookOpen, color: '#B399ED', background: '#2D2545' },
+  'loot-specialists': { icon: Package, color: '#72BD96', background: '#1B352C' },
+} as const;
 function formatDuration(ms: number): string {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
   const hours = Math.floor(totalSeconds / 3600);
@@ -20,14 +26,15 @@ function poolLootValue(loot: ExplorerState['pending']['loot']): number {
   return loot.reduce((sum, entry) => sum + (LOOT_ITEMS.find((item) => item.id === entry.itemId)?.sellPrice ?? 0) * entry.quantity, 0);
 }
 
-export function GuildView({ guild, guildWriterActive, gold, completedDungeonIds, onFound, onEnsureOffers, onRecruit, onRefreshOffers, onAssign, onRecall, onRename, onDismiss, onClaim, onBack }: {
+export function GuildView({ guild, guildWriterActive, gold, completedDungeonIds, onFound, onEnsureOffers, onRecruit, onRefreshOffers, onAssign, onRecall, onRename, onDismiss, onClaim, onUpgrade, onBack }: {
   guild: GuildState; guildWriterActive: boolean; gold: number; completedDungeonIds: readonly string[];
   onFound: () => boolean; onEnsureOffers: () => boolean; onRecruit: (candidateId: string) => boolean; onRefreshOffers: () => boolean;
   onAssign: (explorerId: string, dungeonId: string) => boolean; onRecall: (explorerId: string) => boolean;
   onRename: (explorerId: string, name: string) => boolean; onDismiss: (explorerId: string) => boolean;
-  onClaim: (explorerId?: string) => boolean; onBack: () => void;
+  onClaim: (explorerId?: string) => boolean; onUpgrade: (upgradeId: GuildUpgradeId) => boolean; onBack: () => void;
 }) {
   const [recruitmentOpen, setRecruitmentOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'Explorers' | 'Upgrades'>('Explorers');
   const capacity = getGuildCapacity(completedDungeonIds);
   const progression = getDungeonProgression(completedDungeonIds);
   const totalPendingGold = guild.explorers.reduce((sum, explorer) => sum + explorer.pending.netGold, 0);
@@ -50,9 +57,12 @@ export function GuildView({ guild, guildWriterActive, gold, completedDungeonIds,
     {!guildWriterActive && <p className="guild-writer-notice">Another open game tab is managing guild missions. Close it to make guild changes here.</p>}
     {!completedDungeonIds.includes('abandoned-mines') ? <section className="guild-gate-card locked"><div className="guild-gate-icon"><Castle size={30} /></div><h3>Guild Locked</h3><p>Complete Abandoned Mines to unlock.</p><button disabled><Lock size={17} />Locked</button></section> : !guild.founded ? <section className="guild-gate-card available"><div className="guild-gate-icon"><Castle size={30} /></div><h3>Found Your Guild</h3><p>Recruit explorers and send them on missions while you continue your own adventures.</p><div className="guild-found-cost"><Coins size={19} /><strong>{GUILD_CREATION_COST} Gold</strong><span>Your balance: {gold} Gold</span></div><button className="guild-found-button" disabled={!guildWriterActive || gold < GUILD_CREATION_COST} onClick={onFound}><Check size={18} />{gold < GUILD_CREATION_COST ? 'Not Enough Gold' : 'Found Guild'}</button></section> : <>
       <section className="guild-summary"><article><Users /><span>Explorers</span><strong>{guild.explorers.length} / {capacity}</strong></article><article><Compass /><span>Active</span><strong>{activeCount}</strong></article><article><Coins /><span>Gold to Claim</span><strong>{totalPendingGold}</strong></article><article><Sparkles /><span>XP to Claim</span><strong>{totalPendingXp}</strong></article><article><Backpack /><span>Loot Value</span><strong>{pendingLootValue}</strong></article><button disabled={claimAllDisabled} onClick={() => onClaim()}><CheckCircle size={18} />Claim All</button></section>
-      <section className="guild-roster-heading"><div><h3>Your Explorers</h3><p>{guild.explorers.length} of {capacity} recruitment slots occupied · Dungeon rank {progression.highestRank}</p></div><button disabled={!guildWriterActive || full} title={full ? 'Guild capacity reached. Dismiss an explorer to free a slot.' : undefined} onClick={() => { if (onEnsureOffers()) setRecruitmentOpen(true); }}><Users size={18} />Recruit Explorer</button></section>
-      {full && <p className="guild-capacity-notice">Guild capacity reached. Dismiss an explorer before recruiting or refreshing offers.</p>}
-      {guild.explorers.length === 0 ? <p className="guild-empty"><Users size={24} />You have no recruited explorers yet. Recruit your first explorer to begin.</p> : <div className="guild-explorer-grid">{guild.explorers.map((explorer) => <ExplorerCard key={explorer.id} explorer={explorer} completedDungeonIds={completedDungeonIds} guildWriterActive={guildWriterActive} onAssign={onAssign} onRecall={onRecall} onRename={onRename} onDismiss={onDismiss} onClaim={onClaim} />)}</div>}
+      <nav className="guild-tabs" aria-label="Guild sections"><button className={activeTab === 'Explorers' ? 'active' : ''} onClick={() => setActiveTab('Explorers')}><Users size={17} />Explorers</button><button className={activeTab === 'Upgrades' ? 'active' : ''} onClick={() => setActiveTab('Upgrades')}><Sparkles size={17} />Upgrades</button></nav>
+      {activeTab === 'Explorers' ? <>
+        <section className="guild-roster-heading"><div><h3>Your Explorers</h3><p>{guild.explorers.length} of {capacity} recruitment slots occupied · Dungeon rank {progression.highestRank}</p></div><button disabled={!guildWriterActive || full} title={full ? 'Guild capacity reached. Dismiss an explorer to free a slot.' : undefined} onClick={() => { if (onEnsureOffers()) setRecruitmentOpen(true); }}><Users size={18} />Recruit Explorer</button></section>
+        {full && <p className="guild-capacity-notice">Guild capacity reached. Dismiss an explorer before recruiting or refreshing offers.</p>}
+        {guild.explorers.length === 0 ? <p className="guild-empty"><Users size={24} />You have no recruited explorers yet. Recruit your first explorer to begin.</p> : <div className="guild-explorer-grid">{guild.explorers.map((explorer) => <ExplorerCard key={explorer.id} explorer={explorer} upgrades={guild.upgrades} completedDungeonIds={completedDungeonIds} guildWriterActive={guildWriterActive} onAssign={onAssign} onRecall={onRecall} onRename={onRename} onDismiss={onDismiss} onClaim={onClaim} />)}</div>}
+      </> : <div className="guild-upgrade-grid">{GUILD_UPGRADES.map((upgrade) => <GuildUpgradeCard key={upgrade.id} upgradeId={upgrade.id} ranks={guild.upgrades} gold={gold} guildWriterActive={guildWriterActive} onUpgrade={onUpgrade} />)}</div>}
     </>}
     {recruitmentOpen && guild.recruitmentSelection && <RecruitmentModal selection={guild.recruitmentSelection} gold={gold} capacity={capacity} occupied={guild.explorers.length} guildWriterActive={guildWriterActive} onRecruit={(candidateId) => { if (onRecruit(candidateId)) setRecruitmentOpen(false); }} onRefresh={onRefreshOffers} onCancel={() => setRecruitmentOpen(false)} />}
     <button className="secondary-button guild-return-bottom" onClick={onBack}><ArrowLeft size={17} />Back to Town</button>
@@ -90,8 +100,26 @@ function CandidateCard({ candidate, gold, canRecruit, onRecruit }: { candidate: 
   </article>;
 }
 
-function ExplorerCard({ explorer, completedDungeonIds, guildWriterActive, onAssign, onRecall, onRename, onDismiss, onClaim }: {
-  explorer: ExplorerState; completedDungeonIds: readonly string[]; guildWriterActive: boolean;
+function GuildUpgradeCard({ upgradeId, ranks, gold, guildWriterActive, onUpgrade }: { upgradeId: GuildUpgradeId; ranks: GuildUpgradeRanks; gold: number; guildWriterActive: boolean; onUpgrade: (upgradeId: GuildUpgradeId) => boolean }) {
+  const definition = GUILD_UPGRADES.find((upgrade) => upgrade.id === upgradeId);
+  if (!definition) return null;
+  const presentation = UPGRADE_PRESENTATION[upgradeId];
+  const Icon = presentation.icon;
+  const rank = ranks[upgradeId];
+  const price = definition.prices[rank];
+  const maxed = price === undefined;
+  const canAfford = !maxed && gold >= price;
+  return <article className="guild-upgrade-card" style={{ '--upgrade-color': presentation.color, '--upgrade-background': presentation.background } as CSSProperties}>
+    <div className="guild-upgrade-icon"><Icon size={34} strokeWidth={1.7} /></div>
+    <div className="guild-upgrade-copy"><h3>{definition.name}</h3><p>{definition.description}</p></div>
+    <div className="guild-upgrade-rank"><strong>Rank {rank} / 5</strong><div aria-label={`${rank} of 5 ranks`} className="guild-upgrade-segments">{Array.from({ length: 5 }, (_, index) => <i className={index < rank ? 'filled' : ''} key={index} />)}</div></div>
+    <div className="guild-upgrade-bonuses"><span>Current bonus<strong>+{rank * 10}%</strong></span>{!maxed && <span>Next rank<strong>+{(rank + 1) * 10}%</strong></span>}</div>
+    {maxed ? <button className="guild-upgrade-button maxed" disabled>MAXED</button> : <button className="guild-upgrade-button" disabled={!guildWriterActive || !canAfford} title={!guildWriterActive ? 'Another tab is managing guild missions.' : !canAfford ? `Need ${price} Gold.` : undefined} onClick={() => onUpgrade(upgradeId)}>{canAfford ? `Upgrade · ${price} Gold` : 'Not Enough Gold'}{!canAfford && <small>{price} Gold</small>}</button>}
+  </article>;
+}
+
+function ExplorerCard({ explorer, upgrades, completedDungeonIds, guildWriterActive, onAssign, onRecall, onRename, onDismiss, onClaim }: {
+  explorer: ExplorerState; upgrades: GuildUpgradeRanks; completedDungeonIds: readonly string[]; guildWriterActive: boolean;
   onAssign: (explorerId: string, dungeonId: string) => boolean; onRecall: (explorerId: string) => boolean;
   onRename: (explorerId: string, name: string) => boolean; onDismiss: (explorerId: string) => boolean; onClaim: (explorerId?: string) => boolean;
 }) {
@@ -100,7 +128,7 @@ function ExplorerCard({ explorer, completedDungeonIds, guildWriterActive, onAssi
   const [renameValue, setRenameValue] = useState(explorer.name);
   const [renameError, setRenameError] = useState('');
   const rank = explorer.rank;
-  const explorerProgression = getExplorerProgression(explorer);
+  const explorerProgression = getExplorerProgression(explorer, upgrades);
   const RankIcon = RANK_ICONS[rank];
   const assignedDungeon = GUILD_DUNGEONS.find((dungeon) => dungeon.id === explorer.dungeonId);
   const duration = assignedDungeon ? getMissionDurationMs({ speed: explorerProgression.effectiveSpeed }, assignedDungeon) : 0;
@@ -116,7 +144,8 @@ function ExplorerCard({ explorer, completedDungeonIds, guildWriterActive, onAssi
   return <article className={`guild-explorer-card rank-${rank.toLowerCase()}`} style={{ '--rank-color': RANK_COLORS[rank] } as CSSProperties}>
     <header className="guild-explorer-heading"><div className="guild-rank-icon"><RankIcon /></div><div><h3>{explorer.name}</h3><span>{rank} · Power {explorer.explorationPower} · Speed ×{explorer.speed.toFixed(2)}</span></div><b className={`guild-explorer-status ${explorer.status}`}>{explorer.status === 'exploring' ? 'Exploring' : 'Idle'}</b></header>
     <section className="guild-explorer-progression" aria-label={`${explorer.name} progression`}>
-      <div className="guild-progression-stats"><span><Swords size={14} />Power <strong>{explorerProgression.effectivePower}</strong>{explorerProgression.powerBonus > 0 && <small>(Base {explorer.explorationPower} +{explorerProgression.powerBonus})</small>}</span><span><Zap size={14} />Speed <strong>×{explorerProgression.effectiveSpeed.toFixed(2)}</strong><small>Base ×{explorer.speed.toFixed(2)} · +{explorerProgression.speedBonusPercent}%</small></span><span><Coins size={14} />Rewards <strong>+{explorerProgression.rewardsBonusPercent}%</strong></span></div>
+      <div className="guild-progression-stats"><span><Swords size={14} />Power <strong>{explorerProgression.effectivePower}</strong>{explorerProgression.powerBonus > 0 && <small>(Base {explorer.explorationPower} +{explorerProgression.powerBonus})</small>}</span><span><Zap size={14} />Speed <strong>×{explorerProgression.effectiveSpeed.toFixed(2)}</strong><small>Base ×{explorer.speed.toFixed(2)} · Level +{explorerProgression.speedBonusPercent}% · Guild +{explorerProgression.guildSpeedBonusPercent}%</small></span><span><Sparkles size={14} />Level Reward <strong>+{explorerProgression.rewardsBonusPercent}%</strong></span></div>
+      <div className="guild-effective-rewards"><span><Coins size={13} />Gold <strong>+{explorerProgression.goldBonusPercent}%</strong><small>Level +{explorerProgression.rewardsBonusPercent}% · Guild +{upgrades['trade-network'] * 10}%</small></span><span><Sparkles size={13} />Player XP <strong>+{explorerProgression.playerXpBonusPercent}%</strong><small>Level +{explorerProgression.rewardsBonusPercent}% · Guild +{upgrades['research-archives'] * 10}%</small></span><span><Package size={13} />Loot <strong>+{explorerProgression.lootBonusPercent}%</strong><small>Level +{explorerProgression.rewardsBonusPercent}% · Guild +{upgrades['loot-specialists'] * 10}%</small></span></div>
       <div className="guild-explorer-xp-heading"><span><Sparkles size={14} />Explorer XP</span><strong>{explorerProgression.maxLevel ? `${explorerProgression.explorerXp} / ${explorerProgression.explorerXp} XP` : `${explorerProgression.xpIntoLevel} / ${explorerProgression.xpToNextLevel} XP`}</strong></div>
       <div className="guild-explorer-xp-track" role="progressbar" aria-label="Explorer XP progress" aria-valuemin={0} aria-valuemax={explorerProgression.xpToNextLevel || 1} aria-valuenow={explorerProgression.maxLevel ? 1 : explorerProgression.xpIntoLevel}><i style={{ width: `${explorerProgression.maxLevel ? 100 : explorerProgression.xpIntoLevel / explorerProgression.xpToNextLevel * 100}%` }} /></div>
       <div className="guild-explorer-xp-footer"><span>Total {explorerProgression.explorerXp} XP</span>{explorerProgression.maxLevel ? <strong>MAX LEVEL</strong> : <span>{explorerProgression.xpToNextLevel - explorerProgression.xpIntoLevel} XP to Level {explorerProgression.level + 1}</span>}{explorer.lastLevelUpMissionCycle === explorer.missionCycle && <strong className="guild-level-gained">LEVEL UP!</strong>}</div>
@@ -128,10 +157,10 @@ function ExplorerCard({ explorer, completedDungeonIds, guildWriterActive, onAssi
     <button className="guild-claim-button" disabled={!guildWriterActive || !hasPending} onClick={() => onClaim(explorer.id)}><CheckCircle size={16} />Claim Rewards</button>
     <div className="guild-assignment"><label htmlFor={`guild-dungeon-${explorer.id}`}>Assign Dungeon</label><select id={`guild-dungeon-${explorer.id}`} value={selectedDungeonId} onChange={(event) => setSelectedDungeonId(event.target.value)}><option value="">Choose a dungeon</option>{GUILD_DUNGEONS.map((dungeon) => {
       const name = DUNGEONS.find((entry) => entry.id === dungeon.id)?.name ?? dungeon.id;
-      const eligibility = canAssignExplorer({ explorationPower: explorerProgression.effectivePower }, dungeon.id, completedDungeonIds);
+      const eligibility = canAssignExplorer({ explorationPower: getExplorerProgression(explorer, upgrades).effectivePower }, dungeon.id, completedDungeonIds);
       const reason = eligibility.ok ? '' : eligibility.reason === 'complete-dungeon-first' ? ' — Complete Dungeon First' : ' — Insufficient Exploration Power';
       return <option key={dungeon.id} value={dungeon.id} disabled={!eligibility.ok}>{name}{reason}</option>;
-    })}</select><button disabled={!guildWriterActive || !canChange || !canAssignExplorer({ explorationPower: explorerProgression.effectivePower }, selectedDungeonId, completedDungeonIds).ok} onClick={() => {
+    })}</select><button disabled={!guildWriterActive || !canChange || !canAssignExplorer({ explorationPower: getExplorerProgression(explorer, upgrades).effectivePower }, selectedDungeonId, completedDungeonIds).ok} onClick={() => {
       const changing = explorer.status === 'exploring';
       if (changing && !window.confirm('Change Dungeon? The unfinished mission will be stopped with no partial reward. Accumulated rewards will be kept.')) return;
       if (onAssign(explorer.id, selectedDungeonId)) setSelectedDungeonId(selectedDungeonId);

@@ -3726,13 +3726,43 @@ body {
 .guild-explorer-xp-footer { color: #9CA8B8; font-size: 9px; }
 .guild-explorer-xp-footer > strong { color: #B399ED; letter-spacing: .04em; }
 .guild-explorer-xp-footer > .guild-level-gained { color: #D4B46A; }
+.guild-tabs { margin: 20px 0 15px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.guild-tabs > button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: #9CA8B8; background: #171C28; border: 1px solid #303644; border-radius: 8px; font-weight: 750; cursor: pointer; }
+.guild-tabs > button.active { color: #D4B46A; background: #352D1B; border-color: #D4B46A; }
+.guild-upgrade-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.guild-upgrade-card { min-width: 0; min-height: 340px; padding: 18px; display: flex; flex-direction: column; background: #171C28; border: 1px solid #303644; border-radius: 12px; }
+.guild-upgrade-icon { width: 76px; height: 76px; margin: 0 auto 13px; display: grid; place-items: center; color: var(--upgrade-color); background: var(--upgrade-background); border: 1px solid color-mix(in srgb, var(--upgrade-color) 25%, transparent); border-radius: 12px; }
+.guild-upgrade-copy { text-align: center; }
+.guild-upgrade-copy h3 { margin: 0; color: #EAE6DB; font: 700 20px/1.2 Georgia, 'Times New Roman', serif; }
+.guild-upgrade-copy p { min-height: 38px; margin: 7px 0 14px; color: #9CA8B8; font-size: 12px; line-height: 1.5; }
+.guild-upgrade-rank { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #EAE6DB; font-size: 12px; }
+.guild-upgrade-segments { display: flex; gap: 4px; }
+.guild-upgrade-segments > i { width: 22px; height: 7px; background: #303644; border-radius: 99px; }
+.guild-upgrade-segments > i.filled { background: var(--upgrade-color); box-shadow: 0 0 8px color-mix(in srgb, var(--upgrade-color) 35%, transparent); }
+.guild-upgrade-bonuses { margin: 13px 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.guild-upgrade-bonuses > span { padding: 9px; display: flex; flex-direction: column; gap: 4px; color: #9CA8B8; background: #101620; border: 1px solid #303644; border-radius: 7px; font-size: 10px; }
+.guild-upgrade-bonuses strong { color: var(--upgrade-color); font-size: 15px; }
+.guild-upgrade-button { min-height: 42px; margin-top: auto; padding: 0 10px; color: #101620; background: #D4B46A; border: 1px solid #D4B46A; border-radius: 8px; font-weight: 800; cursor: pointer; }
+.guild-upgrade-button:disabled { color: #9CA8B8; background: #303644; border-color: #303644; cursor: not-allowed; }
+.guild-upgrade-button small { margin-left: 7px; color: #C4CAD3; }
+.guild-upgrade-button.maxed { color: #D4B46A; background: #352D1B; border-color: #66552E; }
+.guild-upgrade-contributions { margin-top: 7px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: #B399ED; font-size: 9px; }
+.guild-upgrade-contributions > span { width: 100%; color: #9CA8B8; }
+.guild-upgrade-contributions > strong { color: #B399ED; font-weight: 650; }
+.guild-effective-rewards { margin-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.guild-effective-rewards > span { min-width: 0; padding: 5px; display: flex; align-items: center; flex-wrap: wrap; gap: 3px; color: #9CA8B8; background: #171C28; border-radius: 5px; font-size: 9px; }
+.guild-effective-rewards > span > svg { color: #B399ED; }
+.guild-effective-rewards > span > strong { color: #EAE6DB; }
+.guild-effective-rewards > span > small { width: 100%; color: #9CA8B8; font-size: 8px; }
 @media (max-width: 680px) {
   .guild-progression-stats { grid-template-columns: 1fr; }
+  .guild-effective-rewards { grid-template-columns: 1fr; }
   .guild-roster-heading { align-items: stretch; flex-direction: column; }
   .guild-roster-heading > button { width: 100%; }
   .guild-modal-backdrop { padding: 10px; }
   .guild-recruitment-modal { max-height: 94vh; padding: 15px; }
   .guild-candidate-grid { grid-template-columns: 1fr; }
+  .guild-upgrade-grid { grid-template-columns: 1fr; }
   .guild-candidate-card { padding: 13px; }
   .guild-candidate-portrait { width: 70px; height: 70px; }
   .guild-candidate-card h3 { margin-bottom: 8px; }

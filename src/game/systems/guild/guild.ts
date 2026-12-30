@@ -2,7 +2,7 @@ import { DUNGEONS } from '../../../data/dungeons';
 import { EXPLORER_NAME_POOL, GUILD_COMMISSION_RATE, GUILD_DUNGEONS, LEGACY_EXPLORERS, RECRUITMENT_CANDIDATE_COUNT } from '../../../data/guild';
 import { LOOT_ITEMS } from '../../../data/loot';
 import { addItems } from '../inventory/inventory';
-import { createEmptyGuildRewardPool, type ExplorerRank, type ExplorerState, type GuildDungeonDefinition, type GuildRewardPool, type GuildState, type LegacyGuildState, type PreProgressionGuildState, type RecruitmentCandidate, type RecruitmentSelection } from '../../models/guild';
+import { createEmptyGuildRewardPool, createEmptyGuildUpgradeRanks, type ExplorerRank, type ExplorerState, type GuildDungeonDefinition, type GuildRewardPool, type GuildState, type LegacyGuildState, type PreProgressionGuildState, type PreUpgradeGuildState, type RecruitmentCandidate, type RecruitmentSelection } from '../../models/guild';
 
 export const MAX_EXPLORER_LEVEL = 10;
 export const MAX_EXPLORER_XP = 2250;
@@ -11,7 +11,7 @@ export function getExplorerLevel(explorerXp: number): number {
   for (let level = MAX_EXPLORER_LEVEL; level >= 1; level -= 1) if (xp >= 25 * level * (level - 1)) return level;
   return 1;
 }
-export function getExplorerProgression(explorer: Pick<ExplorerState, 'explorationPower' | 'speed' | 'explorerXp'>) {
+export function getExplorerProgression(explorer: Pick<ExplorerState, 'explorationPower' | 'speed' | 'explorerXp'>, upgrades = createEmptyGuildUpgradeRanks()) {
   const explorerXp = Math.max(0, Math.min(MAX_EXPLORER_XP, explorer.explorerXp));
   const level = getExplorerLevel(explorerXp);
   const currentThreshold = 25 * level * (level - 1);
@@ -19,8 +19,13 @@ export function getExplorerProgression(explorer: Pick<ExplorerState, 'exploratio
   const xpToNextLevel = level >= MAX_EXPLORER_LEVEL ? 0 : 50 * level;
   const speedBonusPercent = 5 * (level - 1);
   const rewardsBonusPercent = 3 * (level - 1);
+  const guildSpeedBonusPercent = upgrades['expedition-logistics'] * 10;
+  const goldBonusPercent = rewardsBonusPercent + upgrades['trade-network'] * 10;
+  const playerXpBonusPercent = rewardsBonusPercent + upgrades['research-archives'] * 10;
+  const lootBonusPercent = rewardsBonusPercent + upgrades['loot-specialists'] * 10;
   const powerBonus = (level >= 5 ? 1 : 0) + (level >= 10 ? 1 : 0);
-  return { level, explorerXp, xpIntoLevel, xpToNextLevel, maxLevel: level >= MAX_EXPLORER_LEVEL, speedBonusPercent, rewardsBonusPercent, powerBonus, effectivePower: explorer.explorationPower + powerBonus, effectiveSpeed: explorer.speed * (1 + speedBonusPercent / 100) };
+  const totalSpeedBonusPercent = speedBonusPercent + guildSpeedBonusPercent;
+  return { level, explorerXp, xpIntoLevel, xpToNextLevel, maxLevel: level >= MAX_EXPLORER_LEVEL, speedBonusPercent, guildSpeedBonusPercent, totalSpeedBonusPercent, rewardsBonusPercent, goldBonusPercent, playerXpBonusPercent, lootBonusPercent, powerBonus, effectivePower: explorer.explorationPower + powerBonus, effectiveSpeed: explorer.speed * (1 + totalSpeedBonusPercent / 100) };
 }
 
 export function getDungeonProgression(completedDungeonIds: readonly string[]): { completedCount: number; highestRank: number } {
@@ -101,33 +106,35 @@ export function migrateLegacyGuildState(legacy: LegacyGuildState): GuildState {
       pending: explorer.pending,
     } satisfies ExplorerState;
   });
-  return { founded: legacy.founded, revision: legacy.revision, explorers, recruitmentSelection: null };
+  return { founded: legacy.founded, revision: legacy.revision, explorers, recruitmentSelection: null, upgrades: createEmptyGuildUpgradeRanks() };
 }
 
 export function migratePreProgressionGuildState(guild: PreProgressionGuildState): GuildState {
-  return { ...guild, explorers: guild.explorers.map((explorer) => ({ ...explorer, rank: getExplorerRank(explorer.explorationPower), explorerXp: 0, lastLevelUpMissionCycle: null })) };
+  return { ...guild, explorers: guild.explorers.map((explorer) => ({ ...explorer, rank: getExplorerRank(explorer.explorationPower), explorerXp: 0, lastLevelUpMissionCycle: null })), upgrades: createEmptyGuildUpgradeRanks() };
 }
 
-function rollMission(dungeon: GuildDungeonDefinition, rewardsBonusPercent: number, random: () => number) {
-  const directGold = Math.floor(rollInteger(dungeon.directGold.min, dungeon.directGold.max, random) * (100 + rewardsBonusPercent) / 100);
-  const xp = Math.floor(rollInteger(dungeon.xp.min, dungeon.xp.max, random) * (100 + rewardsBonusPercent) / 100);
+export function migratePreUpgradeGuildState(guild: PreUpgradeGuildState): GuildState { return { ...guild, upgrades: createEmptyGuildUpgradeRanks() }; }
+
+function rollMission(dungeon: GuildDungeonDefinition, goldBonusPercent: number, playerXpBonusPercent: number, lootBonusPercent: number, random: () => number) {
+  const directGold = Math.floor(rollInteger(dungeon.directGold.min, dungeon.directGold.max, random) * (100 + goldBonusPercent) / 100);
+  const xp = Math.floor(rollInteger(dungeon.xp.min, dungeon.xp.max, random) * (100 + playerXpBonusPercent) / 100);
   const loot = dungeon.guaranteedLoot.map((entry) => ({ itemId: entry.itemId, quantity: rollInteger(entry.min, entry.max, random) }));
   for (const bonus of dungeon.bonusLoot) if (random() < bonus.chance) loot.push({ itemId: bonus.itemId, quantity: bonus.quantity });
   const aggregated = addItems([], loot);
   const scaledLoot = aggregated.map((entry) => {
-    const scaled = entry.quantity * (100 + rewardsBonusPercent);
+    const scaled = entry.quantity * (100 + lootBonusPercent);
     const whole = Math.floor(scaled / 100);
     const remainder = scaled % 100;
     return { ...entry, quantity: whole + (remainder > 0 && rollInteger(0, 99, random) < remainder ? 1 : 0) };
   }).filter((entry) => entry.quantity > 0);
   const lootValue = scaledLoot.reduce((sum, entry) => sum + (LOOT_ITEMS.find((item) => item.id === entry.itemId)?.sellPrice ?? 0) * entry.quantity, 0);
   const grossValue = directGold + lootValue;
-  const commissionPaid = Math.min(directGold, Math.floor(grossValue * GUILD_COMMISSION_RATE));
-  return { grossValue, commissionPaid, netGold: Math.max(0, directGold - commissionPaid), xp, loot: scaledLoot };
+  const commissionPaid = Math.floor(grossValue * GUILD_COMMISSION_RATE);
+  return { grossValue, commissionPaid, netGold: directGold - commissionPaid, xp, loot: scaledLoot };
 }
 
-function addMissionRewards(pool: GuildRewardPool, dungeon: GuildDungeonDefinition, rewardsBonusPercent: number, random: () => number): GuildRewardPool {
-  const result = rollMission(dungeon, rewardsBonusPercent, random);
+function addMissionRewards(pool: GuildRewardPool, dungeon: GuildDungeonDefinition, progression: ReturnType<typeof getExplorerProgression>, random: () => number): GuildRewardPool {
+  const result = rollMission(dungeon, progression.goldBonusPercent, progression.playerXpBonusPercent, progression.lootBonusPercent, random);
   return {
     grossValue: pool.grossValue + result.grossValue,
     commissionPaid: pool.commissionPaid + result.commissionPaid,
@@ -138,20 +145,20 @@ function addMissionRewards(pool: GuildRewardPool, dungeon: GuildDungeonDefinitio
   };
 }
 
-function getRemainingMs(explorer: ExplorerState): number {
+function getRemainingMs(explorer: ExplorerState, upgrades: GuildState['upgrades']): number {
   const dungeon = explorer.dungeonId ? getGuildDungeon(explorer.dungeonId) : undefined;
   if (!dungeon) return Number.POSITIVE_INFINITY;
-  return Math.max(0, getMissionDurationMs({ speed: getExplorerProgression(explorer).effectiveSpeed }, dungeon) - explorer.missionElapsedMs);
+  return Math.max(0, getMissionDurationMs({ speed: getExplorerProgression(explorer, upgrades).effectiveSpeed }, dungeon) - explorer.missionElapsedMs);
 }
 
-function finishMission(explorer: ExplorerState, random: () => number): ExplorerState {
+function finishMission(explorer: ExplorerState, upgrades: GuildState['upgrades'], random: () => number): ExplorerState {
   const dungeon = explorer.dungeonId ? getGuildDungeon(explorer.dungeonId) : undefined;
   if (!dungeon) return { ...explorer, status: 'idle', dungeonId: null, missionElapsedMs: 0 };
-  const before = getExplorerProgression(explorer);
+  const before = getExplorerProgression(explorer, upgrades);
   const nextXp = Math.min(MAX_EXPLORER_XP, explorer.explorerXp + dungeon.explorerXp);
   const nextLevel = getExplorerLevel(nextXp);
   const nextCycle = explorer.missionCycle + 1;
-  return { ...explorer, explorerXp: nextXp, lastLevelUpMissionCycle: nextLevel > before.level ? nextCycle : null, missionElapsedMs: 0, missionCycle: nextCycle, pending: addMissionRewards(explorer.pending, dungeon, before.rewardsBonusPercent, random) };
+  return { ...explorer, explorerXp: nextXp, lastLevelUpMissionCycle: nextLevel > before.level ? nextCycle : null, missionElapsedMs: 0, missionCycle: nextCycle, pending: addMissionRewards(explorer.pending, dungeon, before, random) };
 }
 
 /** Advances all active guild missions by real session time, completing every elapsed cycle exactly once. */
@@ -162,16 +169,16 @@ export function advanceGuildState(state: GuildState, deltaMs: number, random: ()
   while (remaining > 0) {
     const active = explorers.filter((explorer) => explorer.status === 'exploring');
     if (active.length === 0) break;
-    const untilCompletion = Math.min(...active.map(getRemainingMs));
+    const untilCompletion = Math.min(...active.map((explorer) => getRemainingMs(explorer, state.upgrades)));
     const step = Math.min(remaining, untilCompletion);
     if (step > 0) {
       explorers = explorers.map((explorer) => explorer.status === 'exploring' ? { ...explorer, missionElapsedMs: explorer.missionElapsedMs + step } : explorer);
       remaining -= step;
     }
-    const completed = explorers.filter((explorer) => explorer.status === 'exploring' && getRemainingMs(explorer) === 0);
+    const completed = explorers.filter((explorer) => explorer.status === 'exploring' && getRemainingMs(explorer, state.upgrades) === 0);
     if (completed.length === 0) break;
     const completedIds = new Set(completed.map((explorer) => explorer.id));
-    explorers = explorers.map((explorer) => completedIds.has(explorer.id) ? finishMission(explorer, random) : explorer);
+    explorers = explorers.map((explorer) => completedIds.has(explorer.id) ? finishMission(explorer, state.upgrades, random) : explorer);
   }
   return { ...state, revision: state.revision + 1, explorers };
 }

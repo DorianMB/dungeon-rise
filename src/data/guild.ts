@@ -1,4 +1,4 @@
-import type { GuildDungeonDefinition } from '../game/models/guild';
+import type { GuildDungeonDefinition, GuildUpgradeDefinition } from '../game/models/guild';
 
 export const GUILD_CREATION_COST = 500;
 export const GUILD_COMMISSION_RATE = 0.1;
@@ -14,6 +14,13 @@ export const LEGACY_EXPLORERS = [
 
 export const RECRUITMENT_CANDIDATE_COUNT = 3;
 export const RECRUITMENT_REFRESH_COST_PER_RANK = 50;
+export const GUILD_UPGRADE_PRICES = [500, 1_500, 4_000, 10_000, 25_000] as const;
+export const GUILD_UPGRADES: readonly GuildUpgradeDefinition[] = [
+  { id: 'expedition-logistics', name: 'Expedition Logistics', description: 'Increase all explorers’ mission speed.', prices: GUILD_UPGRADE_PRICES },
+  { id: 'trade-network', name: 'Trade Network', description: 'Increase Gold earned from guild missions.', prices: GUILD_UPGRADE_PRICES },
+  { id: 'research-archives', name: 'Research Archives', description: 'Increase player XP earned from guild missions.', prices: GUILD_UPGRADE_PRICES },
+  { id: 'loot-specialists', name: 'Loot Specialists', description: 'Increase loot quantities from guild missions.', prices: GUILD_UPGRADE_PRICES },
+];
 export const EXPLORER_NAME_POOL = [
   'Edric', 'Rowan', 'Kaelen', 'Alden', 'Brenna', 'Lyra', 'Mira', 'Thalia', 'Elara', 'Cedric', 'Gareth', 'Alaric',
   'Nessa', 'Riven', 'Soren', 'Dorian', 'Freya', 'Maeve', 'Corvin', 'Eira', 'Sylas', 'Leif', 'Talia', 'Orin',

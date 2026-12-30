@@ -13,6 +13,7 @@ import { createCombatant } from '../game/systems/combat/engine';
 import { useCombatStore } from './combatStore';
 import { LOOT_ITEMS, LOOT_TABLES } from '../data/loot';
 import type { Inventory, LootDrop } from '../game/models/item';
+import type { GuildUpgradeId } from '../game/models/guild';
 import { addItems, inventoryValue } from '../game/systems/inventory/inventory';
 import { rollLoot } from '../game/systems/loot/loot';
 import { deleteSavedGame, getEncryptedSave, loadGame, saveGame, validateSaveFile } from '../services/save/saveService';
@@ -20,8 +21,8 @@ import { resaleValue } from '../game/systems/economy/transactions';
 import { TALENTS } from '../data/talents';
 import { canUnlockTalent, getAvailableTalentPoints, getLevelFromXp, getTalentBonuses, getUnlockedCombatSpeeds } from '../game/systems/progression/progression';
 import { createEmptyGuildState, createEmptyGuildRewardPool, type GuildState } from '../game/models/guild';
-import { GUILD_CREATION_COST, RECRUITMENT_REFRESH_COST_PER_RANK } from '../data/guild';
-import { advanceGuildState, canAssignExplorer, generateRecruitmentSelection, getDungeonProgression, getGuildCapacity, getGuildDungeon, getExplorerProgression, makeExplorerState } from '../game/systems/guild/guild';
+import { GUILD_CREATION_COST, GUILD_UPGRADES, RECRUITMENT_REFRESH_COST_PER_RANK } from '../data/guild';
+import { advanceGuildState, canAssignExplorer, generateRecruitmentSelection, getDungeonProgression, getGuildCapacity, getGuildDungeon, getExplorerProgression, getMissionDurationMs, makeExplorerState } from '../game/systems/guild/guild';
 
 interface ExpeditionStore {
   totalXp: number; gold: number; combatSpeed: CombatSpeed; completedDungeonIds: string[]; ownedEquipment: typeof PLAYER.initialState.ownedEquipment;
@@ -43,6 +44,7 @@ interface ExpeditionStore {
   assignExplorer: (explorerId: string, dungeonId: string) => boolean; recallExplorer: (explorerId: string) => boolean;
   renameExplorer: (explorerId: string, name: string) => boolean; dismissExplorer: (explorerId: string) => boolean;
   claimExplorerRewards: (explorerId?: string) => boolean;
+  upgradeGuild: (upgradeId: GuildUpgradeId) => boolean;
   syncGuildSnapshot: (guild: GuildState) => void;
   resetFromExternalDeletion: () => void;
 }
@@ -57,6 +59,7 @@ function consumeOne(inventory: Inventory, itemId: string): Inventory { return in
 function treasureTable(drop: LootDrop) { return { id: 'treasure-room', entries: [...drop.guaranteed.map((entry) => ({ ...entry, chance: 1 })), ...drop.bonus] }; }
 let hydrationPromise: Promise<void> | null = null;
 let latestPersistRequest = 0;
+const guildUpgradePurchasesInFlight = new Set<GuildUpgradeId>();
 const markerFromExpedition = (expedition: ExpeditionState): ActiveExpeditionSave => ({ id: expedition.id, dungeonId: expedition.dungeonId, completedRooms: expedition.completedRooms, temporaryGold: expedition.temporaryGold, loot: expedition.loot, earnedXp: expedition.earnedXp, activeElapsedMs: expedition.activeElapsedMs });
 const markerFromState = (state: ExpeditionStore): ActiveExpeditionSave | null => state.expedition && state.expedition.phase !== 'result' ? markerFromExpedition(state.expedition) : state.activeExpeditionMarker;
 const initialRoomState = (id: string, dungeonId: string, rooms: RoomDefinition[], currentHp: number): ExpeditionState => ({ id, dungeonId, rooms, currentRoomIndex: 0, completedRooms: 0, defeatedMonsters: 0, temporaryGold: 0, earnedXp: 0, startedAt: Date.now(), activeElapsedMs: 0, currentHp, phase: 'room', securedGold: 0, lostGold: 0, loot: [], currentRoomLoot: [], roomHealingMessages: [], currentRoomGoldReward: 0, currentRoomXpReward: 0, temporaryAttackBonus: 0, temporaryDefenseBonus: 0 });
@@ -96,7 +99,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
           set({ gold: save.gold, totalXp: save.totalXp, combatSpeed, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level, availableTalentPoints, unlockedTalents, guild: save.guild, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: save.activeExpedition !== null, lastSavedAt: save.savedAt });
           useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
           useCombatStore.getState().selectSpeed(combatSpeed);
-          if (save.activeExpedition || save.schemaVersion !== 7) {
+          if (save.activeExpedition || save.schemaVersion !== 8) {
             const savedAt = await saveGame({ gold: save.gold, totalXp: save.totalXp, inventory: save.inventory, consumables: save.consumables, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, completedDungeonIds: save.completedDungeonIds, level, availableTalentPoints, unlockedTalents, activeExpedition: null, combatSpeed, guild: save.guild });
             set({ lastSavedAt: savedAt });
           }
@@ -269,7 +272,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
   },
   assignExplorer: (explorerId, dungeonId) => {
     const state = get(); const explorer = state.guild.explorers.find((entry) => entry.id === explorerId);
-    if (!state.guildWriterActive || !state.guild.founded || hasActiveExpedition(state) || !explorer || !getGuildDungeon(dungeonId) || !canAssignExplorer({ explorationPower: getExplorerProgression(explorer).effectivePower }, dungeonId, state.completedDungeonIds).ok) return false;
+    if (!state.guildWriterActive || !state.guild.founded || hasActiveExpedition(state) || !explorer || !getGuildDungeon(dungeonId) || !canAssignExplorer({ explorationPower: getExplorerProgression(explorer, state.guild.upgrades).effectivePower }, dungeonId, state.completedDungeonIds).ok) return false;
     set({ guild: { ...state.guild, revision: state.guild.revision + 1, explorers: state.guild.explorers.map((entry) => entry.id === explorerId ? { ...entry, status: 'exploring', dungeonId, missionElapsedMs: 0 } : entry) } });
     void get().persist();
     return true;
@@ -322,6 +325,28 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     const guild = { ...state.guild, revision: state.guild.revision + 1, explorers: state.guild.explorers.map((explorer) => selected.some((entry) => entry.id === explorer.id) ? { ...explorer, pending: createEmptyGuildRewardPool() } : explorer) };
     set({ guild, gold: state.gold + rewards.netGold, totalXp, level, availableTalentPoints: getAvailableTalentPoints(level, unlockedTalents, TALENTS), inventory: addItems(state.inventory, rewards.loot) });
     void get().persist();
+    return true;
+  },
+  upgradeGuild: (upgradeId) => {
+    const state = get();
+    const definition = GUILD_UPGRADES.find((upgrade) => upgrade.id === upgradeId);
+    if (!state.guildWriterActive || !state.guild.founded || hasActiveExpedition(state) || !definition || guildUpgradePurchasesInFlight.has(upgradeId)) return false;
+    const currentRank = state.guild.upgrades[upgradeId];
+    const price = definition.prices[currentRank];
+    if (currentRank >= definition.prices.length || price === undefined || state.gold < price) return false;
+    const upgrades = { ...state.guild.upgrades, [upgradeId]: currentRank + 1 };
+    const explorers = upgradeId === 'expedition-logistics' ? state.guild.explorers.map((explorer) => {
+      if (explorer.status !== 'exploring' || !explorer.dungeonId) return explorer;
+      const dungeon = getGuildDungeon(explorer.dungeonId);
+      if (!dungeon) return explorer;
+      const previousDuration = getMissionDurationMs({ speed: getExplorerProgression(explorer, state.guild.upgrades).effectiveSpeed }, dungeon);
+      const nextDuration = getMissionDurationMs({ speed: getExplorerProgression(explorer, upgrades).effectiveSpeed }, dungeon);
+      const completedFraction = previousDuration > 0 ? Math.min(1, Math.max(0, explorer.missionElapsedMs / previousDuration)) : 0;
+      return { ...explorer, missionElapsedMs: completedFraction * nextDuration };
+    }) : state.guild.explorers;
+    guildUpgradePurchasesInFlight.add(upgradeId);
+    set({ gold: state.gold - price, guild: { ...state.guild, upgrades, explorers, revision: state.guild.revision + 1 } });
+    void get().persist().finally(() => guildUpgradePurchasesInFlight.delete(upgradeId));
     return true;
   },
   syncGuildSnapshot: (guild) => { if (guild.revision > get().guild.revision) set({ guild }); },
