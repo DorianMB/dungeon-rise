@@ -3797,6 +3797,66 @@ body {
   .offline-metrics > article { padding: 9px; }
 }
 
+/* V1.4.0 personal exploration automation */
+.automation-settings { margin: 0 0 20px; padding: 18px; color: #EAE6DB; background: #0F121B; border: 1px solid #303644; border-radius: 12px; }
+.automation-settings > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.automation-settings h2 { margin: 0; display: flex; align-items: center; gap: 9px; color: #D4B46A; font: 700 20px/1.2 Georgia, 'Times New Roman', serif; }
+.automation-settings header p { margin: 5px 0 0; color: #9CA8B8; font-size: 12px; }
+.automation-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.automation-setting { min-width: 0; min-height: 68px; padding: 12px 13px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #171C28; border: 1px solid #303644; border-radius: 8px; cursor: pointer; }
+.automation-setting > span { min-width: 0; display: grid; gap: 4px; }
+.automation-setting strong { display: flex; align-items: center; gap: 6px; color: #EAE6DB; font-size: 13px; }
+.automation-setting small { color: #9CA8B8; font-size: 11px; line-height: 1.4; }
+.automation-toggle { width: 44px; height: 28px; flex: 0 0 44px; position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.automation-toggle > input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.automation-switch { width: 42px; height: 24px; padding: 3px; display: flex; align-items: center; background: #303644; border: 1px solid #495364; border-radius: 999px; transition: background-color 160ms ease, border-color 160ms ease; pointer-events: none; }
+.automation-switch > i { width: 16px; height: 16px; display: block; background: #A7B0BC; border-radius: 50%; box-shadow: 0 1px 3px #0008; transition: transform 160ms ease, background-color 160ms ease; }
+.automation-toggle > input:checked + .automation-switch { background: #473A24; border-color: #D4B46A; }
+.automation-toggle > input:checked + .automation-switch > i { background: #D4B46A; transform: translateX(17px); }
+.automation-toggle > input:focus-visible + .automation-switch { outline: 2px solid #83ADDB; outline-offset: 3px; }
+.automation-toggle > input:disabled { cursor: not-allowed; }
+.automation-toggle > input:disabled + .automation-switch { opacity: .58; }
+.automation-range { width: min(150px, 42vw); min-width: 105px; height: 22px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
+.automation-range::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(to right, #D4B46A 0 var(--range-progress), #303644 var(--range-progress) 100%); border: 1px solid #465061; border-radius: 999px; }
+.automation-range::-moz-range-track { height: 5px; background: #303644; border: 1px solid #465061; border-radius: 999px; }
+.automation-range::-moz-range-progress { height: 5px; background: #D4B46A; border-radius: 999px; }
+.automation-range::-webkit-slider-thumb { width: 17px; height: 17px; margin-top: -7px; appearance: none; background: #D4B46A; border: 2px solid #101620; border-radius: 50%; box-shadow: 0 0 0 1px #D4B46A, 0 2px 6px #0008; }
+.automation-range::-moz-range-thumb { width: 13px; height: 13px; background: #D4B46A; border: 2px solid #101620; border-radius: 50%; box-shadow: 0 0 0 1px #D4B46A, 0 2px 6px #0008; }
+.automation-range:focus-visible { outline: 2px solid #83ADDB; outline-offset: 4px; border-radius: 8px; }
+.automation-range:disabled { opacity: .5; cursor: not-allowed; }
+.automation-setting.locked { opacity: .63; cursor: not-allowed; }
+.automation-mode { min-height: 25px; padding: 4px 9px; display: inline-flex; align-items: center; justify-content: center; color: #9CA8B8; background: #171C28; border: 1px solid #303644; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+.automation-mode.auto { color: #83ADDB; background: #203246; border-color: #426383; }
+.automation-notice { margin: 10px 0; padding: 9px 11px; color: #EAE6DB; background: #171C28; border: 1px solid #303644; border-radius: 8px; font-size: 12px; }
+.dungeon-start-actions { min-width: 170px; display: flex; flex-direction: column; align-items: stretch; gap: 7px; }
+.automated-start-button, .automation-enable-button, .automation-stop-button { min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: #D9E7F5; background: #203246; border: 1px solid #426383; border-radius: 8px; font-weight: 750; cursor: pointer; }
+.automated-start-button:hover, .automation-enable-button:hover { background: #29415A; }
+.automated-start-button:disabled { color: #9CA8B8; background: #171C28; border-color: #303644; cursor: not-allowed; }
+.automation-requirement { display: flex; align-items: center; justify-content: center; gap: 4px; color: #9CA8B8; font-size: 11px; }
+.automation-run-state { margin: 0 0 12px; display: flex; align-items: center; justify-content: flex-end; gap: 9px; color: #9CA8B8; font-size: 12px; }
+.automation-run-state > span:not(.automation-mode) { display: inline-flex; align-items: center; gap: 5px; }
+.automation-stop-button { min-height: 34px; color: #F1B3AC; background: #392127; border-color: #7A3F46; }
+.automation-stop-button:hover { background: #4A292E; }
+.automation-active-settings { width: 100%; display: flex; flex-wrap: wrap; gap: 5px; }
+.automation-active-settings > span { padding: 4px 7px; color: #B9C9D8; background: #171C28; border: 1px solid #303644; border-radius: 6px; font-size: 10px; font-weight: 700; }
+.automation-enable-button { min-height: 34px; color: #D4B46A; background: #352D1B; border-color: #66552E; }
+.prediction-label { margin: 8px 0; display: inline-flex; align-items: center; gap: 6px; color: #9CA8B8; font-size: 12px; font-weight: 750; }
+.prediction-victory { color: #72BD96; }
+.prediction-defeat, .prediction-unavailable { color: #E08B80; }
+.summary-automation-notice { color: #E08B80; }
+.combat-controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.combat-controls .combat-result { margin-right: auto; }
+.talent-special-fork { min-width: 0; }
+.talent-fork-caption { margin: 6px 0 0; display: flex; align-items: center; justify-content: center; gap: 5px; color: #D4AF65; font-size: 11px; font-weight: 700; }
+.talent-special-fork > .talent-branch-paths { margin-top: 5px; }
+@media (max-width: 720px) {
+  .automation-settings-grid { grid-template-columns: 1fr; }
+  .automation-settings > header { align-items: flex-start; }
+  .dungeon-start-actions { min-width: 0; width: 100%; }
+  .automation-run-state { align-items: stretch; flex-wrap: wrap; justify-content: flex-start; }
+  .combat-controls .combat-result { margin-right: 0; }
+}
+
 /* Town hub and dedicated exploration navigation */
 .town-hub, .exploration-view, .expedition-summary-page { width: min(1100px, calc(100% - 40px)); margin: 34px auto 48px; }
 .town-hub-heading { margin: 0 0 22px; text-align: center; }

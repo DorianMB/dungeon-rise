@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.3
+- **Version du document :** 1.4
 - **Dernière mise à jour :** 30 décembre 2026
-- **Version du jeu validée :** V1.2.2 (V1.2.0, V1.2.1 et refonte Town validées manuellement par le joueur)
-- **Version du jeu ciblée :** V1.3 — Guild Expansion, en quatre lots successifs (§19 à §22)
-- **Statut :** V1.2.2 fonctionnelle selon les retours du joueur ; V1.3 spécifiée et approuvée, pas encore développée
-- **Source de départ :** GDD v1.2 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
+- **Version du jeu validée :** V1.3.3 (Guild Expansion complète, validée manuellement par le joueur)
+- **Version du jeu ciblée :** V1.4 — Advanced Automation, en quatre lots successifs (§24 à §27)
+- **Statut :** V1.3.3 fonctionnelle selon les retours du joueur ; V1.4 spécifiée, pas encore développée
+- **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les chapitres 1 à 11 définissent les règles générales ; le §12 conserve les données historiques de V1.0, le §14 les modifications de V1.1, le §15 le contenu de V1.2.0 et le §16 la guilde initiale V1.2.1. Le §18 documente la navigation V1.2.2. Les §19 (recrutement), §20 (progression), §21 (améliorations) et §22 (hors ligne) sont les nouvelles spécifications V1.3 approuvées par le joueur. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; conserver toutes les autres règles, tables de données et fonctionnalités. Le §23 définit l'ordre de développement. Les valeurs sont validées pour le premier équilibrage V1.3, à ajuster uniquement après playtest. Ne pas implémenter les quatre lots simultanément.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1 à §11 définissent les règles générales ; les §12 à §17 conservent les spécifications historiques V1.0 à V1.2.1 ; le §18 documente Town ; les §19 à §22 définissent la guilde V1.3 validée. Les §24 (Auto Exploration), §25 (Auto Consumables), §26 (Auto Expedition) et §27 (Economy Automation) spécifient V1.4, dans l'ordre impératif du §28. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables de données et fonctionnalités. Ne pas implémenter simultanément les quatre lots. World Expansion est reportée à V1.5.
 ---
 
 ## 1. Vision du jeu
@@ -59,12 +59,16 @@ Le rôle du joueur évoluera d'explorateur indépendant vers fondateur, puis ma�
 | V1.2.0 | Abandoned Mines et Sunken Crypt, huit monstres, huit équipements, huit loots, quatre nouvelles potions (deux soins et deux buffs), trésors par donjon, catalogue verrouillable | Implémentée et validée (§15) |
 | V1.2.1 | Guilde achetable, six explorateurs, affectations, récompenses aléatoires, commission et collecte manuelle, progression AFK onglet ouvert | Implémentée et validée (§16) |
 | V1.2.2 | Hub Town, écran Exploration distinct, retour unique après bilan | Implémentée et validée (§18) |
-| V1.3.0 | Recrutement aléatoire, capacité dynamique, renvoi et renommage | Spécifiée, approuvée (§19) |
-| V1.3.1 | XP, niveaux et bonus individuels | Spécifiée, approuvée (§20) |
-| V1.3.2 | Quatre améliorations de guilde | Spécifiée, approuvée (§21) |
-| V1.3.3 | Progression hors ligne de la guilde, limitée à 24 heures | Spécifiée, approuvée (§22) |
+| V1.3.0 | Recrutement aléatoire, capacité dynamique, renvoi et renommage | Implémentée et validée (§19) |
+| V1.3.1 | XP, niveaux et bonus individuels | Implémentée et validée (§20) |
+| V1.3.2 | Quatre améliorations de guilde | Implémentée et validée (§21) |
+| V1.3.3 | Progression hors ligne de la guilde, limitée à 24 heures | Implémentée et validée (§22) |
+| V1.4.0 | Auto Advance, Safe Passage, réglages globaux, activité onglet inactif | Spécifiée, approuvée (§24) |
+| V1.4.1 | Auto Healing et Auto Buff Potions | Spécifiée, approuvée (§25) |
+| V1.4.2 | Repeat Expedition et suivi de session | Spécifiée, approuvée (§26) |
+| V1.4.3 | Auto Sell, Auto Restock, Auto Claim | Spécifiée, approuvée (§27) |
 
-Hors périmètre de V1.3 : automatisation des expéditions personnelles, équipement et simulation de combat des employés, blessures/échecs des salariés, classes et spécialisations, nouveaux donjons et équipements, quêtes, crafting, enchantements et revente automatique.
+Hors périmètre de V1.4 : progression personnelle hors ligne, automatisation de la première victoire d'un donjon, équipement et simulation de combat des employés, nouveaux donjons, nouveaux objets, crafting, classes et enchantements.
 
 ---
 
@@ -292,7 +296,7 @@ Cible indicative : 5 à 20 secondes pour un combat classique correctement équil
 ### 5.8. Interruption
 Si le joueur ferme ou recharge la page durant une expédition active, l'expédition est considérée comme abandonnée au prochain chargement, qu'un combat soit en cours ou que le joueur se trouve entre deux salles. Perdre le butin et les PO temporaires, conserver l'XP et les ressources permanentes déjà sauvegardées, puis retourner en ville avec tous ses PV. Aucun combat ne reprend après rechargement.
 
-Une simple bascule vers un autre onglet, sans fermeture ni rechargement, ne constitue pas un abandon : le **combat personnel** est mis en pause tant que la page est masquée, puis reprend en mémoire au retour, sans progression personnelle de combat pendant l’absence. Depuis V1.2.1, cette pause ne s’applique pas aux expéditions de guilde (voir §16.7). À partir de V1.3.3, la guilde bénéficie également du rattrapage hors ligne (§22).
+Une simple bascule vers un autre onglet, sans fermeture ni rechargement, ne constitue pas un abandon : le **combat personnel** est mis en pause tant que la page est masquée, puis reprend en mémoire au retour, sans progression personnelle de combat pendant l’absence. Depuis V1.2.1, cette pause ne s’applique pas aux expéditions de guilde (voir §16.7). À partir de V1.3.3, la guilde bénéficie également du rattrapage hors ligne (§22). Exception V1.4.0 : une exploration personnelle automatisée explicitement activée peut progresser dans un onglet masqué, tant que le même document reste ouvert (§24). En mode manuel, la pause reste inchangée. Aucun rattrapage personnel après rechargement, fermeture ou import.
 
 ---
 
@@ -428,7 +432,7 @@ Les talents sont uniques et non répétables. Il n’existe pas de réinitialisa
 ### 9.3. Arbre actuel
 Quatre branches : Offense (14), Protection (14), Vitality (14) et Exploration (16), soit 58 talents. Chaque branche possède une racine et deux voies indépendantes reliées par des prérequis. Tous coûtent 1 point. La définition exacte est au §14.2 ; l’ancien arbre de six talents au §12.9 est conservé comme référence historique de migration.
 
-Les bonus des quatre branches peuvent se cumuler. Aucun choix n’interdit une autre branche ; aucun gain de statistique ne provient directement du niveau. La V1.2 conserve exactement les 58 talents.
+Les bonus des quatre branches peuvent se cumuler. Aucun choix n’interdit une autre branche ; aucun gain de statistique ne provient directement du niveau. La V1.2 et la V1.3 conservent les 58 talents historiques. V1.4 en ajoute huit, progressivement selon les lots (§24.2), pour un total cible de 66.
 
 ---
 
@@ -1273,7 +1277,7 @@ Conserver la navbar globale : Dungeonrise, Gold, XP et Settings. Le style reste 
 
 ---
 
-## 19. V1.3.0 — Random Recruitment (spécification validée)
+## 19. V1.3.0 — Random Recruitment (historique, implémentée et validée)
 
 ### 19.1. Périmètre
 
@@ -1387,7 +1391,7 @@ Les employés recrutés conservent les commandes Assign/Change Dungeon, Recall e
 
 ---
 
-## 20. V1.3.1 — Explorer Progression (spécification validée)
+## 20. V1.3.1 — Explorer Progression (historique, implémentée et validée)
 
 ### 20.1. Expérience et niveaux
 
@@ -1454,7 +1458,7 @@ Persister l'XP cumulée avec le résultat de mission et le cycle correspondant. 
 
 ---
 
-## 21. V1.3.2 — Guild Upgrades (spécification validée)
+## 21. V1.3.2 — Guild Upgrades (historique, implémentée et validée)
 
 ### 21.1. Améliorations indépendantes
 
@@ -1521,7 +1525,7 @@ Sauvegarder les quatre rangs (entiers 0 à 5) avec chaque achat ; migration à r
 
 ---
 
-## 22. V1.3.3 — Offline Progression (spécification validée)
+## 22. V1.3.3 — Offline Progression (historique, implémentée et validée)
 
 ### 22.1. Périmètre et durée
 
@@ -1568,7 +1572,7 @@ Bouton Continue to Town : fermer la modale vers le hub Town, sans créditer les 
 
 ---
 
-## 23. Synthèse, ordre de développement et roadmap
+## 23. Synthèse historique V1.3, ordre de développement et roadmap
 
 ### 23.1. Ordre impératif V1.3
 
@@ -1586,9 +1590,297 @@ Aucune nouvelle dépendance, aucun backend, pas de refonte globale des systèmes
 
 | Version | Objectif | Statut |
 |---|---|---|
-| V1.4 | World Expansion : nouveaux donjons, contenu, équipements, lore | À définir |
-| V1.5 | Advanced Automation : exploration personnelle et automatisations configurables | À définir |
+| V1.4 | Advanced Automation : exploration personnelle et automatisations configurables | Spécifiée aux §24–28 |
+| V1.5 | World Expansion : nouveaux donjons, contenu, équipements, lore | À définir |
 | V1.6 | Visual & UX Overhaul : illustrations, animations, adaptation mobile | Proposition |
 | V2.0 | Late Game : boss et loots légendaires, gestion avancée, progression long terme | Proposition |
 
 La V1.3 ne prévoit ni équipement des salariés, ni classes, ni combats individuels salariés, ni blessures, ni défaite aléatoire des missions, ni nouveau donjon, ni vente automatique, ni prestige. La vision long terme reste celle d'une automatisation plus rentable que l'exploration personnelle en fin de jeu, sans rendre inutiles la découverte des nouveaux donjons et les boss à loot prestigieux.
+
+---
+
+## 24. V1.4.0 — Auto Exploration (spécification validée)
+
+### 24.1. Principes et périmètre
+
+Introduire l'automatisation personnelle sur les donjons déjà terminés personnellement. La découverte d'un nouveau donjon, sa première victoire et son déblocage restent manuels. Les combats, monstres, récompenses, talents historiques, risques, potions manuelles, sauvegardes et guilde V1.3.3 ne changent pas.
+
+- L'automatisation est facultative, acquise via talents, puis activée volontairement. Posséder un talent ne démarre jamais une expédition et n'active pas automatiquement ses réglages.
+- Conserver une configuration globale (pas de profils ni de paramètres par donjon), sauvegardée et disponible en ville. Montrer les réglages pertinents entre les salles. Les réglages non débloqués sont désactivés et expliqués, imposer également leurs prérequis côté métier.
+- Utiliser un mode de fonctionnement manuel par défaut. Un joueur équipé des talents requis peut démarrer une expédition éligible en mode Auto ou activer Auto Advance entre les salles d'une expédition éligible. La première victoire d'un donjon ne peut pas être automatisée en cours de route.
+- Les automates font les mêmes actions que le joueur : aucune téléportation de salle, aucune récompense gratuite, aucune dispense de combat, aucune réduction des risques hors règles explicites de Safe Passage.
+- En V1.4.0, une expédition automatisée unique s'arrête sur Retreat, Defeat ou Victory. La répétition est réservée à §26. Les potions automatiques et transactions automatiques sont réservées à §25 et §27.
+- Les guildeurs continuent leurs missions indépendamment. Ne pas ajouter de bonus sur les salariés ni de progression personnelle hors ligne.
+
+### 24.2. Extension de l'arbre de talents Exploration
+
+Ajouter une ramification linéaire Automation rattachée à Swift Expeditions II. La chaîne spéciale existante Swift Expeditions I → Appraiser → Treasure Hunter → Swift Expeditions II → Scavenger → Gold Hunter est conservée ; Swift Expeditions II possède désormais un second chemin sortant. Les huit talents coûtent chacun 1 point, achat unique permanent uniquement en ville, sans remboursement ou dépendance supplémentaire à un donjon. Les 58 talents historiques et leurs IDs, coûts et effets restent identiques. Les quatre branches historiques restent inchangées hors extension Exploration.
+
+| Lot | ID stable proposé | Nom | Prérequis | Effet |
+|---|---|---|---|---|
+| V1.4.0 | auto-advance | Auto Advance | Swift Expeditions II | Passage automatique aux salles suivantes |
+| V1.4.0 | safe-passage | Safe Passage | Auto Advance | Seuil de retraite PV et prévention de défaite prédite |
+| V1.4.1 | field-medic | Field Medic | Safe Passage | Auto Healing Potion |
+| V1.4.1 | battle-preparation | Battle Preparation | Field Medic | Auto Attack et Defense Potion |
+| V1.4.2 | endless-expeditions | Endless Expeditions | Battle Preparation | Repeat Expedition |
+| V1.4.3 | loot-trader | Loot Trader | Endless Expeditions | Auto Sell du nouveau loot ordinaire |
+| V1.4.3 | stockkeeper | Stockkeeper | Loot Trader | Auto Restock de potions |
+| V1.4.3 | guild-steward | Guild Steward | Stockkeeper | Auto Claim des gains de guilde au retour d'expédition |
+
+Respecter les conventions réelles des identifiants de talents si elles diffèrent, avec une seule correspondance stable et déclarative. Chaque lot ajoute uniquement ses talents (60 talents au total après V1.4.0, 62 après V1.4.1, 63 après V1.4.2, 66 après V1.4.3 ; Exploration passe de 16 à 24). Ne pas afficher un talent achetable dont l'effet n'est pas encore implémenté. Mettre à jour la navigation / disposition / compteurs de l'arbre, pas les anciens effets. La branche peut s'étendre verticalement ou horizontalement selon le composant existant ; conserver la lisibilité et les connecteurs. Les réglages restent indépendants même si les achats sont en chaîne.
+
+### 24.3. Réglages globaux et état de session
+
+Les noms de champs ci-dessous sont indicatifs ; réutiliser l'architecture TypeScript, Zustand et Zod existante. Les valeurs sont les conventions d'implémentation initiales pour les détails non chiffrés par le joueur.
+
+| Réglage | Type / valeurs | Défaut | Talent |
+|---|---|---|---|
+| Auto Advance | booléen | false | Auto Advance |
+| Auto Retreat — HP | booléen | false | Safe Passage |
+| HP Retreat Threshold | entier 5–90 %, pas 5 % | 25 % | Safe Passage |
+| Avoid Predicted Defeat | booléen | false | Safe Passage |
+
+Tous les interrupteurs sont désactivés par défaut pour les sauvegardes existantes et nouvelles. Le seuil HP n'est évalué que si son interrupteur est activé ; la prédiction est indépendante. L'automatisation personnelle doit être explicitement armée pour une expédition donnée via Start Automated Expedition (ou action équivalente), ou Enable Automation entre les salles. Un Start Expedition manuel reste toujours accessible et n'arme pas implicitement l'automatisation, même si les préférences sont activées. Auto Advance doit être activé et acquis pour armer cette conduite ; Safe Passage n'a d'effet automatique que lorsque celle-ci est armée.
+ 
+Dériver l'éligibilité du donjon de la victoire personnelle sauvegardée au démarrage de l'expédition (identifiants de completedDungeons) ; ne jamais déduire qu'un donjon est terminé à partir de son déblocage ou d'un niveau d'explorateur. Une requête d'activation sur un donjon non éligible ou sans talent échoue sans effet. Ne pas perdre les réglages sauvegardés si un donjon est inéligible ; expliquer uniquement pourquoi ils ne s'appliquent pas.
+
+L'état d'exécution (ID d'expédition, roomId/index, étape, deadline, mode armé, jetons de transition, session future) est temporaire, propre au document. Il n'est jamais repris à partir de localStorage. Les préférences sont persistantes ; au rechargement, import confirmé, reset ou nouvelle ouverture, désarmer toute automatisation et appliquer les règles d'abandon personnel existantes. Ne pas créditer de temps personnel depuis une date de sauvegarde. La guilde suit son rattrapage hors ligne normal.
+
+### 24.4. Passage de salle, interruption et reprise manuelle
+
+- Après résolution métier complète d'une salle (combat ou trésor, gains, XP, soins passifs déjà traités), afficher Room Cleared ou le résultat existant. Programmer une seule transition Auto Advance après 1 seconde de temps réel, indépendante du multiplicateur de vitesse du combat. Afficher l'action prévue et un bouton Stop Automation immédiatement accessible.
+- À l'échéance, vérifier l'identité de la même expédition et de la même salle résolue, le mode armé, le talent, l'éligibilité et l'absence de transition déjà exécutée. Lire les paramètres actuels et exécuter l'action métier Continue Expedition ou Return to Town existante. Invalider l'action programmée après son exécution ou annulation. Aucun clic simulé, aucun double démarrage direct du moteur.
+- Les salles de trésor sont traitées par la logique existante et ont aussi une transition automatique après résolution. Ne pas révéler les rencontres au-delà de celles réellement visibles dans la prévisualisation actuelle ni générer de nouvelles salles.
+- En cas de Stop Automation, annuler les échéances et désarmer seulement l'automatisation. Si un combat est déjà lancé, il continue en manuel (et obéit à la règle de pause en onglet masqué). Ne pas compter Stop comme retrait, défaite ou abandon. À une transition, conserver PV, buffs, gains et actions manuelles. Toute action manuelle conflictuelle (continue, retraite, utilisation manuelle de potion, modification des réglages actifs via la transition) désarme d'abord la conduite ; le joueur peut la réarmer explicitement.
+- Après une retraite, une défaite ou une victoire, conserver Expedition Summary, sauvegarder comme d'habitude et n'afficher que Return to Town. V1.4.0 ne relance rien automatiquement et ne supprime pas le bilan.
+- Un changement d'écran non autorisé ne doit pas permettre d'échapper à une expédition ni de la dupliquer.
+
+### 24.5. Safe Passage et prédiction
+
+Séquence de décision à l'échéance d'une transition : (1) si la V1.4.1 est installée, appliquer le traitement de soin de §25 ; (2) si Safe Passage et Auto Retreat — HP activés, retourner en ville dès que 100 × currentHP <= HPThreshold × maxHP ; (3) si un combat est prévu, préparer les buffs autorisés de §25 le cas échéant ; (4) si Avoid Predicted Defeat activé, prédire le combat sur un état isolé ; (5) si la prédiction annonce une défaite, effectuer une retraite normale ; sinon continuer. En V1.4.0, les étapes de potion automatique sont inexistantes. Le seuil PV est évalué avant toute nouvelle salle, trésor compris, conformément à la priorité de retrait ; la prédiction est uniquement applicable aux combats. Les deux conditions sont indépendantes : l'une peut être cochée sans l'autre. Le retrait sécurise les gains selon les règles normales.
+
+Prédiction :
+
+- Réutiliser le moteur de combat déterministe existant et ses formules exactes (stats effectives, PV courants, équipement, talents, buffs, boss, ordre des attaques simultanées, passifs d'ennemis et première attaque, minimum de dégâts). Créer l'état de début de combat tel qu'il serait réellement créé, puis le faire avancer jusqu'à victoire ou défaite. Utiliser une fonction pure sans store, timers React, journal réel, sauvegarde, XP, loot ou achats ; aucun tirage de loot. Ne pas copier le moteur avec une seconde formule approximative. La vitesse d'affichage n'affecte pas le résultat prédit.
+- Ne pas réutiliser l'état de fin du combat précédent ni laisser une simulation consommer des états ou effets réels. Ne prédire que le prochain ennemi déjà généré connu du système, pas toutes les salles futures.
+- Quand la prédiction échoue à terminer (garde de sécurité contre boucle infinie, état invalide, ennemi inconnu ou erreur), signaler Prediction Unavailable et désarmer l'automatisation à la transition ; ne jamais avancer de manière risquée par défaut. Les actions manuelles restent possibles.
+- Pour le lancement d'une expédition explicitement automatisée, vérifier la prédiction du premier combat avant de lancer celui-ci, avec PV maximum et état effectivement prévu ; si elle est perdante ou invalide, refuser le départ automatique et revenir à la sélection du donjon (sans gains, perte ou retraite fictive). Générer une fois les salles pour cette tentative, utiliser la même première rencontre pour le contrôle et le démarrage effectif si accepté. Le cas §25 avec buffs d'entrée est détaillé dans ce chapitre.
+- Afficher Predicted Victory / Predicted Defeat ou Prediction Unavailable pour le combat évalué, et la cause d'une retraite automatique (Low Health, Predicted Defeat). Ne pas présenter ces indications comme un nouveau système de probabilités. Ne pas annoncer une prédiction exacte si le moteur ne garantit pas la même initialisation.
+
+### 24.6. Onglet inactif et temps réel
+
+Modifier la règle de pause historique uniquement pour l'expédition personnelle explicitement automatisée et éligible. Tant que le même document reste ouvert, le moteur doit progresser malgré le masquage de l'onglet. Une expédition manuelle reste suspendue lorsque la page est masquée, sans rattrapage.
+
+- Utiliser une horloge monotone de session et le moteur/scheduler existant ; avancer selon le temps réel écoulé et la vitesse de combat déjà débloquée, pas au nombre de frames ou callbacks. Traiter les actions dues dans l'ordre chronologique, en conservant les transitions de salle d'une seconde en temps réel. Si des callbacks sont retardés, traiter les échéances lors de la reprise du document encore vivant, par lots bornés si nécessaire, sans dupliquer les attaques, les fins de salle et récompenses.
+- Arrêter la consommation d'un delta à chaque étape terminale s'il n'existe pas d'étape suivante automatisée autorisée. En mode manuel, ne pas appliquer le delta de masquage à une action personnelle ; lors d'un changement de mode ou vitesse, traiter l'intervalle écoulé avec les réglages précédents puis repartir de l'instant courant.
+- Ne pas mélanger le temps simulé personnel avec l'horloge persistante de guilde. Le combat ne doit pas réactiver une mission guilde ni réutiliser son rattrapage hors ligne. Un seul écrivain actif par sauvegarde ; exclure les mutations concurrentes.
+- Si le navigateur ferme/détruit le document ou si le jeu est rechargé, aucune session personnelle ne reprend. Ne pas prétendre que le navigateur peut continuer à exécuter JavaScript pendant sa fermeture.
+
+### 24.7. Interface et sauvegarde
+
+Ajouter une zone Automation accessible depuis Exploration (lien ou panneau de configuration global ; prendre en compte le système de navigation réel), et indiquer les réglages actifs sur l'écran de combat/inter-salles. Conserver Town et navbar existants. Utiliser les couleurs dark fantasy, icônes Lucide, boutons accessibles et raisons de verrouillage. Afficher Manual / Auto, Auto Advance, Auto Retreat, HP threshold et Avoid Predicted Defeat, prérequis de talent, et éligibilité du donjon. Sans talent, afficher les options désactivées et leur prérequis. Le mode en cours est apparent et Stop Automation est accessible en combat et inter-salles. Ne pas créer un écran de statistiques de session de répétition avant §26.
+
+Persister les nouveaux achats de talent et préférences dans le schéma versionné validé Zod et la file de sauvegardes existante, sans changer la clé AES. Migration : préférences par défaut désactivées ; conserver tous les talents, points, équipements, progression, guilde et inventaires. Des préférences sans talent acquis ne peuvent produire aucune action. Une migration ne donne pas les nouveaux talents ni ne rend de points.
+
+### 24.8. Critères de validation
+
+- [ ] Les deux talents sont accessibles après Swift Expeditions II pour 1 point chacun, sans perturber Scavenger / Gold Hunter ni les 58 talents existants.
+- [ ] Les préférences sont globales, sauvegardées mais jamais activées spontanément au lancement.
+- [ ] Réglages verrouillés sans talent ; impossible d'automatiser un donjon non terminé même par une action métier directe.
+- [ ] Mode manuel intact ; démarrage automatisé volontaire ; passage exactement une fois après 1 seconde, y compris les trésors.
+- [ ] Seuil PV inclusif et prédiction indépendants ; retraite normale sécurise les gains. Comparer les prédictions aux combats réels (boss, passifs, talents, buffs manuels, égalité d'attaques). Aucune simulation ne produit de gains ni d'effet réel.
+- [ ] Un départ prédit perdant ne lance pas une expédition automatique et ne génère pas de retrait ou récompense fictifs.
+- [ ] Stop Automation reprend la main sans abandon ni perte ; fin d'expédition affiche le bilan et un Return to Town.
+- [ ] L'onglet inactif progresse en mode auto, pas en manuel ; aucune progression après fermeture/rechargement ; la guilde reste indépendante.
+- [ ] Les anciennes sauvegardes, buffs, talents, inventaires et expéditions manuelles fonctionnent ; aucune récompense double.
+- [ ] Build sans erreur. Pas d'Auto Potion, Auto Repeat, vente, collecte ni restock automatique dans ce lot.
+
+---
+
+## 25. V1.4.1 — Auto Consumables (spécification validée)
+
+### 25.1. Talents et préférences
+
+Ajouter Field Medic (prérequis Safe Passage) et Battle Preparation (prérequis Field Medic) à la chaîne §24.2. Aucun nouveau consommable ni changement de prix, de boost ou de soin. Les réglages sont globaux, sauvegardés ; même en possession du talent ils ne s'activent pas automatiquement.
+
+| Préférence | Valeurs | Défaut |
+|---|---|---|
+| Auto Healing Potion | booléen | false |
+| Healing HP Threshold | 10–90 %, pas 5 % | 50 % |
+| Healing Potion Type | health-potion / greater-health-potion / superior-health-potion | health-potion |
+| Auto Attack Potion | Disabled / Expedition Start / Before Boss | Disabled |
+| Auto Defense Potion | Disabled / Expedition Start / Before Boss | Disabled |
+
+Les modes d'attaque et défense sont indépendants. Un seul type de soin autorisé, choisi par le joueur. Pas de remplacement automatique par un autre type. Les options de type non débloquées sont clairement expliquées, et aucun achat ni utilisation ne contourne l'inventaire réel ou les prérequis du consommable. Appliquer les validations existantes.
+
+### 25.2. Soin automatique
+
+Uniquement en conduite auto armée, pendant une transition après résolution d'une salle, avant toute nouvelle rencontre ou décision de Safe Passage. Si Field Medic acquis, Auto Healing Potion activé, joueur vivant, PV manquants et 100 × currentHP <= HealingThreshold × maxHP, tenter de consommer exactement une unité du type sélectionné. Soin calculé comme §15.6 (Potion Mastery, plafonnement aux PV manquants), retrait définitif du stock et sauvegarde via l'action métier existante.
+
+Une seule tentative de potion de soin par transition (identifiant d'expédition + salle), même si les PV après soin restent sous le seuil. Ne pas boucler jusqu'au seuil ni jusqu'aux PV maximum, ne pas déclencher sur le rendu React. Si pas de stock ou action refusée, afficher une indication utile et poursuivre l'évaluation de Safe Passage sans achat automatique ni remplacement. Pas de soin pendant combat, à 0 PV, après fin d'expédition, ou au départ à PV maximum.
+
+### 25.3. Buffs et préparation du premier combat
+
+Attack Potion et Defense Potion conservent leurs effets de §15.6, leur portée et leur non-cumul. Battle Preparation autorise les consommations automatiques uniquement dans une conduite auto éligible et armée :
+
+- Disabled : jamais de consommation automatique.
+- Expedition Start : préparer l'effet avant le premier combat uniquement.
+- Before Boss : préparer l'effet à la transition précédant la salle du boss, une seule fois.
+- Si le buff du même type est déjà actif, ne pas consommer une seconde unité ; si indisponible, poursuivre sans ce buff et indiquer l'absence. Les deux types peuvent coexister. Chaque tentative est protégée par la phase correspondante.
+
+Exception à la règle V1.2 de consommation seulement entre les salles : ajouter une phase technique de préparation après création de l'expédition (et enregistrement de son marqueur), avant le premier démarrage de combat, uniquement pour les buffs Expedition Start automatisés. Pas de nouvelle phase accessible pour consommer librement en ville, ni de potion pendant le combat. Les buffs consommés suivent le cycle de vie normal de l'expédition et disparaissent à toute fin ou abandon ; aucune restitution. Attendre la sauvegarde du marqueur et des consommations avant le combat. Ne pas lancer deux fois ce premier combat.
+
+Lors d'un départ automatisé, construire le plan de buffs réellement disponibles sur l'état initial et effectuer, si activée, la prédiction sur une copie avec les buffs planifiés avant de consommer quoi que ce soit. Si refus de départ, consommer zéro potion. Si départ accepté, créer l'expédition avec la même première rencontre, appliquer les consommations et lancer le combat après validation. Si une action échoue et rend la prévision caduque, recalculer la situation réelle avant tout combat automatisé ; sinon désarmer par sécurité.
+
+À une transition ordinaire : soin réel une fois → seuil PV de retrait → plan des buffs Before Boss réellement disponibles → prédiction avec buffs prévus → consommation réelle des buffs seulement si l'avance est autorisée → démarrage de la rencontre. Pour un seuil PV déclenché, ne pas dépenser de buff supplémentaire. Un soin déjà consommé reste consommé même si une retraite s'ensuit. Pas d'effet de potion simulé sur l'état réel au moment de la prédiction.
+
+### 25.4. Interface, sauvegarde, validation
+
+Ajouter au panneau Automation la section Consumables avec seuil lisible, type de soin autorisé, et sélecteurs séparés Attack Potion et Defense Potion. Afficher les stocks réels, indicateurs de buff, consommation et PV effectivement restaurés. Les options verrouillées expliquent leur talent. Les potions manuelles restent accessibles selon les règles normales en désarmant l'automatisation si une action concurrente était programmée.
+
+Migration : nouveaux réglages désactivés et aucun effet actif ajouté. Ne pas effacer l'inventaire ni les préférences §24. Les consommations utilisent les sauvegardes existantes. Les marqueurs temporaires de tentative par transition ne reprennent pas après rechargement.
+
+- [ ] Deux nouveaux talents, chaîne et coûts exacts, aucune modification des anciens.
+- [ ] Soin uniquement au seuil configuré, du type sélectionné, une unité maximum par transition ; respect Potion Mastery.
+- [ ] Type sans stock : aucun autre type consommé, pas d'achat et aucun blocage ; seuil de retraite/prediction restent cohérents.
+- [ ] Buffs d'entrée et de boss activés selon les réglages distincts, pas de cumul même type ni consommation en combat.
+- [ ] Marqueur de départ et consommation sauvegardés avant le premier combat, aucun départ dupliqué.
+- [ ] Prédiction tient compte des buffs réellement planifiés ; si départ refusé, pas de consommation.
+- [ ] Fin/abandon effacent les buffs sans restituer les potions. Les modes manuels restent normaux.
+- [ ] Les nouveaux réglages sont persistants ; ancien save intact ; build sans erreur. Pas encore d'auto-repeat ni d'achats automatiques.
+
+---
+
+## 26. V1.4.2 — Auto Expedition (spécification validée)
+
+### 26.1. Talent, paramètres et démarrage
+
+Ajouter Endless Expeditions (prérequis Battle Preparation, coût 1 point). Il débloque la répétition d'un même donjon personnellement terminé et l'affichage d'une session de farm. Auto Advance doit être acquis et activé, Repeat Expedition activé, et le départ de session confirmé depuis Exploration. Réutiliser la configuration globale. Aucun démarrage automatique à l'ouverture du jeu.
+
+| Préférence | Valeurs | Défaut |
+|---|---|---|
+| Repeat Expedition | booléen | false |
+| Repeat Mode | Limited / Unlimited | Limited |
+| Expedition Limit | entier 1–1 000 | 10 |
+| Retreat Limit | entier 1–1 000 | 3 |
+
+Le joueur peut choisir Unlimited, mais la limite de retraites et l'arrêt à la première défaite restent toujours actifs en session de répétition. Lire et figer ces limites au démarrage de la session ; une modification ultérieure s'applique à la prochaine session. Les autres paramètres d'automatisation restent les réglages globaux, les changements en cours désarment l'auto s'ils interfèrent avec une transition (§24).
+
+Une session ne change jamais de donjon automatiquement. Enregistrer en mémoire un ID de session unique, donjon, heure de début monotone, compteur d'expéditions effectivement terminées (victoire, retraite, défaite), victoires, retraites, défaites, Gold d'expéditions sécurisé, XP personnelle, loot sécurisé agrégé par ID et potions consommées. Les compteurs de session ne doivent pas être mélangés avec les gains de guilde ni avec des actions antérieures. Le temps affiché est réel, pas multiplié par Combat Speed. Les statistiques de session sont temporaires et informatives, pas des ressources.
+
+### 26.2. Cycle et arrêts
+
+- Chaque expédition part selon le chemin de départ existant (PV restaurés en ville, nouvelles salles générées une seule fois, buffs neufs, marqueur et sauvegarde). Toutes les missions gardent leur mécanique de combat et risques. Aucune victoire synthétique ni suppression de la sauvegarde entre runs.
+- À chaque issue, finaliser exactement une fois le résultat et les ressources, effacer le marqueur actif et sauvegarder avant toute relance. Mettre à jour les compteurs une seule fois par ID d'expédition. Appliquer §27 lorsqu'il sera développé.
+- Respecter le retour logique vers la ville, les PV maximum et le bilan de mission. Pendant une session active, afficher le résultat et un compte à rebours de relance de 2 secondes de temps réel, avec Stop Automation accessible. À l'échéance, après retour vers Town (ou état de ville métier équivalent), lancer exactement une nouvelle expédition du même donjon si toutes les conditions sont encore satisfaites. Ne pas nécessiter de simuler un clic sur Return to Town ; réutiliser la logique de retour. Si arrêt, aucun départ, conserver le bilan et son bouton Return to Town.
+- Arrêt impératif à la première défaite, lorsque le nombre total de retraites (non consécutives) depuis le début de la session atteint Retreat Limit, ou lorsque le nombre total d'expéditions terminées atteint Expedition Limit en mode Limited. Toute issue effectivement finalisée consomme une unité de la limite ; un départ refusé n'est pas une expédition terminée et arrête immédiatement la session sans réessai.
+- Arrêt immédiat sur demande Stop Automation, retraite manuelle, intervention manuelle conflictuelle, perte d'éligibilité, action métier invalide, prédiction indisponible, échec de sauvegarde ou refus de départ. Stop pendant un combat désarme la session, le combat personnel en cours continue en manuel et conserve son résultat réel ; aucun nouveau départ. Stop pendant la relance annule la minuterie. Ne pas confondre arrêt de session et abandon d'une expédition.
+- Aucun mode auto ne peut restaurer une session après rechargement, fermeture, import ou reset. Conserver les préférences seulement. Respecter la progression en arrière-plan du même document (§24) et les limites dans l'ordre chronologique (ne pas ignorer les arrêts lors d'un rattrapage de callbacks). Ne jamais boucler immédiatement sur un résultat refusé.
+
+### 26.3. Interface et validation
+
+Afficher la section Repeat Expedition, choix Limited / Unlimited, quantité limite, limite cumulative de retraites, et le bouton de démarrage explicite pour un donjon éligible. Une session active présente donjon, temps réel, compteur terminé/limite ou ∞, victoires, retraites, défaites, Gold sécurisé, XP, potions utilisées et Stop Automation ; les gains différés de guilde ne gonflent pas ces statistiques. Afficher la raison de fin de session et le dernier bilan si applicable, sans modifier les ressources quand le joueur ferme ce résumé. Sur mobile garder des compteurs lisibles.
+
+Sauvegarder les réglages, pas un bail de session automatique ni ses échéances. Les ressources et résultats métier déjà sauvegardés persistent normalement. Une ancienne partie reçoit les options désactivées; aucun auto-départ.
+
+- [ ] Talent Endless Expeditions acquis selon la chaîne, prix 1 point.
+- [ ] Répétition Limited / Unlimited avec limites validées ; nouvelle session explicitement lancée.
+- [ ] Chaque run génère ses propres salles, guérit au retour, finalise ses gains une seule fois ; délai de relance 2 s et bouton Stop fonctionnel.
+- [ ] Première défaite arrête ; les retraites cumulées (y compris non consécutives) atteignant la limite arrêtent ; limite de missions correcte pour toutes issues.
+- [ ] Une prédiction perdante au départ ou une erreur arrête sans départ fantôme ni boucle.
+- [ ] Interruptions manuelles reprennent les commandes et suppriment la relance, sans abandon implicite.
+- [ ] Statistiques agrégées cohérentes et distinctes des gains de guilde ; fonctionnement document masqué, pas de reprise personnelle hors ligne.
+- [ ] Sauvegarde compatible, build sans erreur. Les transactions économiques automatiques n'existent pas encore.
+
+---
+
+## 27. V1.4.3 — Economy Automation (spécification validée)
+
+### 27.1. Talents et réglages
+
+Ajouter Loot Trader, Stockkeeper et Guild Steward suivant la chaîne §24.2, chacun coûtant un point. Trois interrupteurs globaux indépendants, désactivés par défaut : Auto Sell Loot (Loot Trader), Auto Restock Potions (Stockkeeper), Auto Claim Guild Rewards (Guild Steward). Ces actions économiques peuvent être activées pour les retours d'expéditions manuelles ou automatiques ; ne pas exiger d'automatiser un donjon pour automatiser la gestion en ville. Elles sont exécutées uniquement après une issue définitive d'expédition personnelle (retraite, défaite, victoire) quand son règlement métier a ramené les ressources et PV en ville. Un simple clic Back to Town depuis un sous-menu, une nouvelle partie, un chargement, l'abandon traité au chargement, une importation ou le résumé hors ligne ne sont pas un nouveau retour éligible. N'effectuer aucune transaction en combat, ni en boucle permanente, ni hors ligne.
+
+### 27.2. Ordre des transactions et idempotence
+
+Après finalisation des récompenses personnelles et avant toute éventuelle relance §26, exécuter exactement une fois, par ID unique de retour éligible :
+
+1. Sécuriser les récompenses personnelles selon les règles existantes (retraite/victoire : gains temporaires transférés ; défaite : loot et Gold temporaires perdus ; XP personnelle déjà créditée selon le moteur).
+2. Si Guild Steward acquis, Auto Claim activé et guilde fondée, utiliser Claim All sur les gains terminés déjà dus à cet instant. Créditer Gold net, XP joueur, loot ; aucun nouveau salaire ni redistribution des missions. Une guilde non fondée ou solde vide n'entraîne aucun crédit. Les missions salariées et leur propre XP continuent indépendamment.
+3. Si Loot Trader acquis et Auto Sell activé, revendre uniquement les nouveaux loots ordinaires sécurisés par la finalisation personnelle de ce retour et par l'Auto Claim de ce même retour (voir §27.3). Ne pas vendre automatiquement le stock ancien ni un objet réclamé manuellement à une autre occasion.
+4. Si Stockkeeper acquis et Auto Restock activé, compléter les potions choisies selon les règles de §27.4.
+5. Finaliser et sauvegarder le résultat. Puis laisser le joueur lire le bilan et retourner au hub, ou autoriser une nouvelle expédition si §26 l'autorise.
+
+Exécuter les actions dans la logique métier centrale, pas lors du montage de Town ou du clic Return to Town. Agréger explicitement les deltas de loot réellement reçus dans la transaction, isoler les ressources déjà possédées ; ne pas utiliser l'intégralité du contenu de l'inventaire. Empêcher l'accès à une transaction concurrente durant ce pipeline. Utiliser une écriture logique sérialisée et atomique du règlement + effets économiques si compatible avec l'architecture ; sinon persister un identifiant de retour et les étapes déjà appliquées avec leurs effets et débits, sans jamais rejouer une étape commise. Gérer les erreurs en arrêtant toute relance, sans dupliquer les transferts, ventes ou achats. Un chargement ne déclenche pas une nouvelle conduite ou un nouveau pipeline ; une transaction déjà commise demeure acquise. Un échec ne permet pas de multiplier les ressources.
+
+### 27.3. Auto Sell : vente des nouveaux loots ordinaires
+
+Ne vendre que les quantités nouvellement sécurisées et effectivement présentes dans l'inventaire, pour les IDs de catégorie loot ordinaire éligibles. Les objets exclusifs de boss sont protégés : Matriarch's Fang, Goblin Chief Brooch, Deepstone Heart, Warden's Crown, et tout futur loot exclusif de boss. Utiliser les IDs existants et une métadonnée déclarative de protection/exclusivité des définitions (ou règle centrale issue de leurs tables boss) ; ne pas se baser sur le texte affiché, une liste de noms traduits ni sur la rareté cosmétique. Les quantités anciennes du même ID restent en stock. Ne jamais vendre d'équipement, de potion, d'objet unique protégé ou de loot temporaire non sécurisé. Si un futur objet a un statut inconnu, privilégier la conservation tant que la définition n'est pas correctement classée.
+
+Réutiliser le système de vente de loot du marchand : prix de base, bonus Appraiser, arrondi inférieur une seule fois sur la somme de cette transaction de vente groupée. Les commissions des explorateurs ont déjà été débitées à la résolution de leurs missions, elles ne sont pas recalculées. Exemple : stock ancien de 10 dents de rat, nouvelle expédition +2, Auto Claim +3, Auto Sell vend exactement 5 dents et laisse 10 en stock. Un trophée de boss nouvellement obtenu reste en inventaire.
+
+La valeur affichée dans le bilan e.g. Auto Sell · +X Gold doit être celle effectivement créditée. Distinction claire entre loot sécurisé, quantité vendue automatiquement et loot conservé ; ne pas compter la valeur de vente deux fois dans les revenus.
+
+### 27.4. Auto Restock : réapprovisionnement réglementé
+
+Configuration globale avec réserve de Gold et cible par type de potion, aucun achat automatique d'équipement. Le joueur choisit indépendamment les types autorisés, leurs quantités cibles et le solde de Gold à ne jamais dépasser à la baisse.
+
+| Préférence | Valeur initiale |
+|---|---:|
+| Minimum Gold Reserve | 500 Gold |
+| Health Potion target | 20 |
+| Greater Health Potion target | 10 |
+| Superior Health Potion target | 5 |
+| Attack Potion target | 5 |
+| Defense Potion target | 5 |
+
+Chaque type est désactivé par défaut, indépendamment de la cible. Les quantités cibles sont des entiers 0–9 999 ; réserve entière non négative dans les bornes numériques sûres et compatibles avec le moteur. Ces bornes et défauts sont des conventions d'interface, pas une limitation de la capacité réelle de l'inventaire.
+
+Traiter dans l'ordre affiché : Health, Greater, Superior, Attack, Defense. Pour chaque potion autorisée et débloquée :
+
+```text
+Missing = max(0, TargetQuantity - CurrentStock)
+Budget = max(0, CurrentGold - MinimumGoldReserve)
+Affordable = floor(Budget / EffectiveMerchantPrice)
+QuantityToBuy = min(Missing, Affordable)
+```
+
+Réutiliser les prix effectifs du marchand et le talent Herbalist (§15.6), les verrous et les actions métier d'achat. Si le prix est invalide ou non positif, le consommable inconnu ou verrouillé, ignorer et signaler sans débiter. Acheter la quantité autorisée, même si elle est inférieure à la cible ; recalculer le budget avant le type suivant. Ne jamais vendre un autre objet pour atteindre une cible, ne jamais acheter au-delà du stock manquant ni sous la réserve. Si le Gold disponible était déjà sous la réserve, ne rien acheter. Le stock existant au-dessus de la cible est conservé. Pas de réapprovisionnement à chaque consommation dans un donjon, uniquement lors du pipeline de retour. Ne pas acheter au démarrage d'une nouvelle partie ou d'une session sans retour préalable.
+
+### 27.5. Interface, sauvegarde et validation
+
+Ajouter une section Economy aux réglages Automation : interrupteurs, talent requis, Auto Sell avec mention « New ordinary loot only; boss loot is kept », Auto Restock avec cibles et réserve, Auto Claim activé ou désactivé. Montrer les consommables verrouillés et leurs prix effectifs. Les trois interrupteurs ne sont pas liés à Auto Advance ou Repeat Expedition. Sur chaque résumé de retour, afficher les transactions réellement réalisées (claim net / XP / loot, montant et quantités vendus, potions achetées et coût, solde final). Dans la session de farm, ne pas attribuer automatiquement les revenus collectifs de guilde au compteur de gains personnels ; identifier les flux économiques séparément.
+
+Persister les réglages et états transactionnels nécessaires au mécanisme de sauvegarde choisi ; les nouvelles options commencent désactivées lors d'une migration. Préserver la sauvegarde de guilde et son horloge §22. Aucune nouvelle source de progression hors ligne personnelle ou de collecte économique hors ligne.
+
+- [ ] Les trois talents s'ajoutent à la chaîne existante, 66 talents au total et 24 dans Exploration.
+- [ ] Auto Claim se déclenche au retour réel seulement, une fois, avec Gold net, XP et loot corrects. Aucun transfert automatique au chargement ou en simple navigation.
+- [ ] Auto Sell vend seulement les quantités nouvelles ordinaires du retour personnel et de l'Auto Claim, laisse tout ancien stock et tout trophée de boss, respecte Appraiser.
+- [ ] Auto Restock respecte type activé, cible, déblocage, prix Herbalist, priorité et réserve de Gold ; aucun achat en combat, ni achat d'équipement.
+- [ ] Ordre Claim → Sell → Restock après sécurisation du résultat, puis relance éventuelle ; si une option est désactivée, les autres continuent indépendamment.
+- [ ] Défaite ne sécurise pas de loot personnel perdu ; les éventuels gains de guilde peuvent toujours être collectés selon le réglage de retour.
+- [ ] Recharger/cliquer deux fois/scheduler en retard ne répète pas les transferts, ventes et achats ; pas de reprise de session personnelle.
+- [ ] Sauvegarde, export/import/reset, anciennes données, mode manuel et guilde hors ligne inchangés. Build sans erreur.
+
+---
+
+## 28. Synthèse et ordre de développement V1.4
+
+1. **V1.4.0 — Auto Exploration** : §24 seul. Deux nouveaux talents, configuration globale, Auto Advance, Safe Passage, éligibilité et arrière-plan personnel automatisé.
+2. **V1.4.1 — Auto Consumables** : §25 après validation de §24. Deux talents, soin unique entre les salles, buffs de départ/boss, prédiction avec les effets prévus.
+3. **V1.4.2 — Auto Expedition** : §26 après validation de §25. Un talent, session de farm, répétition limitée/illimitée et limites d'arrêt.
+4. **V1.4.3 — Economy Automation** : §27 après validation de §26. Trois talents, pipeline de retour et réglages économiques.
+5. Playtest complet en manuel, semi-auto, répétition, arrière-plan et sauvegarde migrée. Observer les risques réels de farm, rendement actif/passif, inflation, intérêt de la découverte personnelle et de la guilde. Ajuster uniquement après retours du joueur.
+
+Les paramètres chiffrés d'interface non explicitement décidés (seuils par défaut, plage 1–1 000, délai de répétition 2 s, cibles initiales, réserve 500, ordre des achats) sont des conventions initiales de ce document, modifiables selon playtest ; aucun changement des statistiques du contenu V1.0–V1.3. Les paramètres et déblocages restent facultatifs.
+
+Consignes transversales §23.2 inchangées : lire les fichiers réels et ce document avant de modifier, préserver les saves, ne pas remplacer les moteurs métier par des copies, aucune nouvelle dépendance, aucun backend, pas de tests automatisés demandés, pas de commit/push sans demande. Vérifier `npm.cmd run build` sous Windows à chaque lot et signaler tout point incomplet.
+
+| Version | Objectif | Statut |
+|---|---|---|
+| V1.3.3 | Guild Expansion complète / Offline Progression | Validée |
+| V1.4 | Advanced Automation | Spécifiée, à développer |
+| V1.5 | World Expansion : nouveaux donjons, ennemis, équipements, lore | À définir |
+| V1.6 | Visual & UX Overhaul | Proposition |
+| V2.0 | Late Game : boss légendaires, gestion avancée, progression long terme | Proposition |
+
+La simulation personnelle hors ligne ne fait pas partie de cette roadmap V1.4. Le joueur doit toujours personnellement terminer chaque nouveau donjon avant de pouvoir l'automatiser ou d'y affecter un salarié. Aucune nouvelle table de rencontre, équipement, monnaie ou système de prestige n'est requis.

@@ -34,6 +34,8 @@ export function TalentTreeView({ level, availablePoints, unlocked, onUnlock, onB
   const root = branchTalents.find((talent) => talent.prerequisites.length === 0);
   const statsPath = branchTalents.filter((talent) => talent.path === 'stats' && talent !== root);
   const specialPath = branchTalents.filter((talent) => talent.path === 'special');
+  const automationPath = branchTalents.filter((talent) => talent.path === 'automation');
+  const isExplorationBranch = selected === 'exploration';
   const branchUnlocked = branchTalents.filter((talent) => unlocked.includes(talent.id)).length;
   const BranchIcon = branch.icon;
   return <main className="talent-tree-view">
@@ -42,7 +44,7 @@ export function TalentTreeView({ level, availablePoints, unlocked, onUnlock, onB
     <section className={`talent-branch ${branch.id}`} style={{ '--branch-color': branch.color } as React.CSSProperties}>
       <h2><BranchIcon />{branch.name}<span>{branchUnlocked} / {branchTalents.length}</span></h2>
       {root && <div className="talent-root"><TalentNode talent={root} unlocked={unlocked} availablePoints={availablePoints} onUnlock={onUnlock} /></div>}
-      <div className="talent-branch-paths"><TalentPath title={selected === 'exploration' ? "Adventurer's Knowledge" : 'Stat Progression'} talents={statsPath} unlocked={unlocked} availablePoints={availablePoints} onUnlock={onUnlock} /><TalentPath title="Special Talents" talents={specialPath} unlocked={unlocked} availablePoints={availablePoints} onUnlock={onUnlock} /></div>
+      <div className="talent-branch-paths"><TalentPath title={isExplorationBranch ? "Adventurer's Knowledge" : 'Stat Progression'} talents={statsPath} unlocked={unlocked} availablePoints={availablePoints} onUnlock={onUnlock} />{isExplorationBranch ? <div className="talent-special-fork"><TalentPath title="Exploration Mastery" talents={specialPath.slice(0, 4)} unlocked={unlocked} availablePoints={availablePoints} onUnlock={onUnlock} /><p className="talent-fork-caption"><ArrowDown size={16} />Branches from Swift Expeditions II</p><div className="talent-branch-paths"><TalentPath title="Scavenging" talents={specialPath.slice(4)} unlocked={unlocked} availablePoints={availablePoints} onUnlock={onUnlock} /><TalentPath title="Automation" talents={automationPath} unlocked={unlocked} availablePoints={availablePoints} onUnlock={onUnlock} /></div></div> : <TalentPath title="Special Talents" talents={specialPath} unlocked={unlocked} availablePoints={availablePoints} onUnlock={onUnlock} />}</div>
     </section>
   </main>;
 }

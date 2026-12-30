@@ -64,6 +64,8 @@ export const TALENTS: readonly TalentDefinition[] = [
     { name: 'Scavenger', description: 'Increase bonus loot chances by 10 percentage points.', effect: { type: 'loot-chance-increase', amount: 0.1 } },
     { name: 'Gold Hunter', description: 'Increase monster Gold rewards by 20%.', effect: { type: 'gold-reward-increase', amount: 0.2 } },
   ]),
+  { id: 'auto-advance', name: 'Auto Advance', branch: 'exploration', path: 'automation', rank: 1, cost: 1, prerequisites: ['swift-expeditions-ii'], description: 'Allows you to explicitly automate room transitions in personally completed dungeons.', effect: { type: 'automation-auto-advance' } },
+  { id: 'safe-passage', name: 'Safe Passage', branch: 'exploration', path: 'automation', rank: 2, cost: 1, prerequisites: ['auto-advance'], description: 'Unlocks automatic low-health retreats and predicted-defeat protection.', effect: { type: 'automation-safe-passage' } },
 ];
 
 export const TALENT_COUNT = TALENTS.length;

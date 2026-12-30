@@ -29,8 +29,10 @@ export type TalentEffect =
   | { type: 'treasure-item'; itemId: string; quantity: number }
   | { type: 'loot-chance-increase'; amount: number }
   | { type: 'gold-reward-increase'; amount: number }
+  | { type: 'automation-auto-advance' }
+  | { type: 'automation-safe-passage' }
   | { type: 'combat-speed-unlock'; speed: 1.5 | 2 };
 export interface TalentDefinition {
-  id: string; name: string; branch: TalentBranch; path: 'stats' | 'special'; rank: number;
+  id: string; name: string; branch: TalentBranch; path: 'stats' | 'special' | 'automation'; rank: number;
   cost: number; prerequisites: string[]; description: string; effect: TalentEffect;
 }

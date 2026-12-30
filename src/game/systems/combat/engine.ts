@@ -1,6 +1,7 @@
 import type { CombatantState, CombatEvent, CombatStatus, MonsterPassiveState } from '../../models/combat';
 import type { MonsterPassiveDefinition } from '../../models/monster';
 import { applyDamageReductions, calculateDamage } from '../../formulas/stats';
+import { createMonsterPassiveStates } from './passives';
 
 export interface CombatRules {
   isBoss: boolean;
@@ -26,6 +27,27 @@ export interface CombatSnapshot {
   passiveStates: MonsterPassiveState[];
 }
 export function createCombatant(id: string, stats: CombatantState['stats'], currentHp = stats.maxHp): CombatantState { return { id, stats: { ...stats }, currentHp: Math.min(stats.maxHp, Math.max(0, currentHp)), attackProgressMs: 0 }; }
+
+export type CombatPrediction = { status: 'victory' | 'defeat' } | { status: 'unavailable'; reason: string };
+
+/** Runs the exact deterministic combat rules on an isolated snapshot without touching stores or game rewards. */
+export function predictCombatOutcome(player: CombatantState, enemy: CombatantState, rules: Partial<CombatRules> = {}, names = { player: 'Explorer', enemy: 'Monster' }): CombatPrediction {
+  const mergedRules: CombatRules = { ...EMPTY_COMBAT_RULES, ...rules };
+  const inputs = [player.stats.maxHp, player.stats.attack, player.stats.defense, player.stats.attackIntervalMs, player.currentHp, enemy.stats.maxHp, enemy.stats.attack, enemy.stats.defense, enemy.stats.attackIntervalMs, enemy.currentHp];
+  if (inputs.some((value) => !Number.isFinite(value)) || player.stats.maxHp <= 0 || enemy.stats.maxHp <= 0 || player.stats.attackIntervalMs <= 0 || enemy.stats.attackIntervalMs <= 0 || player.currentHp <= 0 || enemy.currentHp <= 0) {
+    return { status: 'unavailable', reason: 'The combat state is invalid.' };
+  }
+  const isolatedEnemy = createCombatant(enemy.id, { ...enemy.stats, attackIntervalMs: Math.max(1, Math.round(enemy.stats.attackIntervalMs * (1 + mergedRules.enemyAttackIntervalIncrease))) }, enemy.currentHp);
+  let snapshot: CombatSnapshot = {
+    status: 'running', player: createCombatant(player.id, player.stats, player.currentHp), enemy: isolatedEnemy,
+    elapsedMs: 0, events: [], rules: mergedRules, playerAttackCount: 0, playerHitCount: 0, enemyAttackCount: 0,
+    passiveStates: createMonsterPassiveStates(mergedRules.enemyPassives),
+  };
+  for (let step = 0; step < 10_000 && snapshot.status === 'running'; step += 1) snapshot = advanceCombat(snapshot, 60_000, names);
+  if (snapshot.status === 'victory') return { status: 'victory' };
+  if (snapshot.status === 'defeat') return { status: 'defeat' };
+  return { status: 'unavailable', reason: 'Combat prediction reached its safety limit.' };
+}
 
 export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: { player: string; enemy: string }): CombatSnapshot {
   if (snapshot.status !== 'running' || deltaMs <= 0) return snapshot;

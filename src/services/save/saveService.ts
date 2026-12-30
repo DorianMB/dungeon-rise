@@ -4,6 +4,7 @@ import type { ActiveExpeditionSave } from '../../game/models/dungeon';
 import type { CombatSpeed } from '../../game/models/combat';
 import type { Inventory } from '../../game/models/item';
 import type { OwnedEquipment } from '../../game/models/player';
+import { DEFAULT_AUTOMATION_SETTINGS, type AutomationSettings } from '../../game/models/automation';
 import type { GuildState, LegacyGuildState, PreProgressionGuildState, PreUpgradeGuildState } from '../../game/models/guild';
 import { createEmptyGuildState, createEmptyGuildUpgradeRanks } from '../../game/models/guild';
 import { migrateLegacyGuildState, migratePreProgressionGuildState, migratePreUpgradeGuildState } from '../../game/systems/guild/guild';
@@ -11,7 +12,7 @@ import { migrateLegacyGuildState, migratePreProgressionGuildState, migratePreUpg
 const KEY = 'dungeonrise-save';
 const RESET_TOKEN_KEY = 'dungeonrise-save-reset-token';
 const WRITE_LEASE_KEY = 'dungeonrise-save-write-lease';
-const CURRENT_SCHEMA_VERSION = 9;
+const CURRENT_SCHEMA_VERSION = 10;
 const inventorySchema = z.array(z.object({ itemId: z.string(), quantity: z.number().int().positive() }));
 const activeExpeditionSchema = z.object({ id: z.string().min(1), dungeonId: z.string().min(1), completedRooms: z.number().int().nonnegative(), temporaryGold: z.number().nonnegative(), loot: inventorySchema, earnedXp: z.number().nonnegative(), activeElapsedMs: z.number().nonnegative() });
 const legacySaveFields = {
@@ -35,6 +36,7 @@ const preUpgradeGuildStateSchema = z.object({ founded: z.boolean(), revision: z.
 const guildUpgradeRanksSchema = z.object({ 'expedition-logistics': z.number().int().min(0).max(5), 'trade-network': z.number().int().min(0).max(5), 'research-archives': z.number().int().min(0).max(5), 'loot-specialists': z.number().int().min(0).max(5) });
 const guildStateSchema = preUpgradeGuildStateSchema.extend({ upgrades: guildUpgradeRanksSchema.default(createEmptyGuildUpgradeRanks()) });
 const guildProcessedAtSchema = z.union([z.number().int().nonnegative(), z.null()]).catch(null);
+const automationSettingsSchema = z.object({ autoAdvance: z.boolean().catch(false), autoRetreatHp: z.boolean().catch(false), hpRetreatThreshold: z.number().int().min(5).max(90).refine((value) => value % 5 === 0).catch(25), avoidPredictedDefeat: z.boolean().catch(false) }).catch(DEFAULT_AUTOMATION_SETTINGS);
 const v1Schema = z.object({ schemaVersion: z.literal(1), ...legacySaveFields });
 const v2Schema = z.object({ schemaVersion: z.literal(2), ...legacySaveFields, activeExpedition: activeExpeditionSchema.nullable().default(null) });
 const v3Schema = z.object({ schemaVersion: z.literal(3), ...legacySaveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), combatSpeed: combatSpeedSchema });
@@ -43,12 +45,13 @@ const v5Schema = z.object({ schemaVersion: z.literal(5), ...saveFields, activeEx
 const v6Schema = z.object({ schemaVersion: z.literal(6), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: preProgressionGuildStateSchema.default({ founded: false, revision: 0, explorers: [], recruitmentSelection: null }) });
 const v7Schema = z.object({ schemaVersion: z.literal(7), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: preUpgradeGuildStateSchema.default({ founded: false, revision: 0, explorers: [], recruitmentSelection: null }) });
 const v8Schema = z.object({ schemaVersion: z.literal(8), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()) });
-const v9Schema = z.object({ schemaVersion: z.literal(CURRENT_SCHEMA_VERSION), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema });
+const v9Schema = z.object({ schemaVersion: z.literal(9), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema });
+const v10Schema = z.object({ schemaVersion: z.literal(CURRENT_SCHEMA_VERSION), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS) });
 const envelopeSchema = z.object({ schemaVersion: z.number().int().positive(), iv: z.string(), ciphertext: z.string() });
 export interface SaveData {
   schemaVersion: number; savedAt: string; gold: number; totalXp: number; inventory: Inventory; consumables: Inventory;
   ownedEquipment: OwnedEquipment[]; equippedWeaponId: string; equippedArmorId: string; completedDungeonIds: string[];
-  level: number; availableTalentPoints: number; unlockedTalents: string[]; activeExpedition: ActiveExpeditionSave | null; combatSpeed: CombatSpeed; guild: GuildState; guildProcessedAtMs: number | null;
+  level: number; availableTalentPoints: number; unlockedTalents: string[]; activeExpedition: ActiveExpeditionSave | null; combatSpeed: CombatSpeed; guild: GuildState; guildProcessedAtMs: number | null; automationSettings: AutomationSettings;
 }
 export type SaveSnapshot = Omit<SaveData, 'schemaVersion' | 'savedAt'>;
 export interface SaveEnvelope { schemaVersion: number; iv: string; ciphertext: string; }
@@ -84,8 +87,8 @@ async function withWriteLock<T>(operation: () => Promise<T> | T): Promise<T> {
   }
   throw new Error('Unable to acquire the save write lock. Close other game tabs and retry.');
 }
-function refundOldTalents(previous: Omit<SaveData, 'schemaVersion' | 'combatSpeed' | 'guild' | 'guildProcessedAtMs'> & { schemaVersion: number; combatSpeed?: CombatSpeed }): SaveData {
-  return { ...previous, combatSpeed: previous.combatSpeed ?? 1, guild: createEmptyGuildState(), guildProcessedAtMs: null, availableTalentPoints: Math.max(0, previous.level - 1), unlockedTalents: [], activeExpedition: null };
+function refundOldTalents(previous: Omit<SaveData, 'schemaVersion' | 'combatSpeed' | 'guild' | 'guildProcessedAtMs' | 'automationSettings'> & { schemaVersion: number; combatSpeed?: CombatSpeed }): SaveData {
+  return { ...previous, combatSpeed: previous.combatSpeed ?? 1, guild: createEmptyGuildState(), guildProcessedAtMs: null, automationSettings: DEFAULT_AUTOMATION_SETTINGS, availableTalentPoints: Math.max(0, previous.level - 1), unlockedTalents: [], activeExpedition: null };
 }
 async function decodeEnvelope(serialized: string): Promise<SaveData> {
   let parsedJson: unknown;
@@ -104,15 +107,16 @@ async function decodeEnvelope(serialized: string): Promise<SaveData> {
   if (!parsedVersion.success) throw new Error('The decrypted save contents are invalid or incomplete.');
   const version = parsedVersion.data.schemaVersion;
   if (version !== envelope.schemaVersion) throw new Error('The save envelope and its contents have different versions.');
-  if (version === 1) { const result = v1Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 1 save failed validation and cannot be loaded.'); return refundOldTalents({ ...result.data, activeExpedition: null }); }
-  if (version === 2) { const result = v2Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 2 save failed validation and cannot be loaded.'); return refundOldTalents(result.data); }
-  if (version === 3) { const result = v3Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 3 save failed validation and cannot be loaded.'); return { ...result.data, guild: createEmptyGuildState(), guildProcessedAtMs: null }; }
-  if (version === 4) { const result = v4Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 4 save failed validation and cannot be loaded.'); return { ...result.data, guild: createEmptyGuildState(), guildProcessedAtMs: null }; }
-  if (version === 5) { const result = v5Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 5 save failed validation and cannot be loaded.'); return { ...result.data, guild: migrateLegacyGuildState(result.data.guild as LegacyGuildState), guildProcessedAtMs: null }; }
-  if (version === 6) { const result = v6Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 6 save failed validation and cannot be loaded.'); return { ...result.data, guild: migratePreProgressionGuildState(result.data.guild as PreProgressionGuildState), guildProcessedAtMs: null }; }
-  if (version === 7) { const result = v7Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 7 save failed validation and cannot be loaded.'); return { ...result.data, guild: migratePreUpgradeGuildState(result.data.guild as PreUpgradeGuildState), guildProcessedAtMs: null }; }
-  if (version === 8) { const result = v8Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 8 save failed validation and cannot be loaded.'); return { ...result.data, guildProcessedAtMs: null }; }
-  if (version === CURRENT_SCHEMA_VERSION) { const result = v9Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return result.data; }
+  if (version === 1) { const result = v1Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 1 save failed validation and cannot be loaded.'); return { ...refundOldTalents({ ...result.data, activeExpedition: null }), automationSettings: DEFAULT_AUTOMATION_SETTINGS }; }
+  if (version === 2) { const result = v2Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 2 save failed validation and cannot be loaded.'); return { ...refundOldTalents(result.data), automationSettings: DEFAULT_AUTOMATION_SETTINGS }; }
+  if (version === 3) { const result = v3Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 3 save failed validation and cannot be loaded.'); return { ...result.data, guild: createEmptyGuildState(), guildProcessedAtMs: null, automationSettings: DEFAULT_AUTOMATION_SETTINGS }; }
+  if (version === 4) { const result = v4Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 4 save failed validation and cannot be loaded.'); return { ...result.data, guild: createEmptyGuildState(), guildProcessedAtMs: null, automationSettings: DEFAULT_AUTOMATION_SETTINGS }; }
+  if (version === 5) { const result = v5Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 5 save failed validation and cannot be loaded.'); return { ...result.data, guild: migrateLegacyGuildState(result.data.guild as LegacyGuildState), guildProcessedAtMs: null, automationSettings: DEFAULT_AUTOMATION_SETTINGS }; }
+  if (version === 6) { const result = v6Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 6 save failed validation and cannot be loaded.'); return { ...result.data, guild: migratePreProgressionGuildState(result.data.guild as PreProgressionGuildState), guildProcessedAtMs: null, automationSettings: DEFAULT_AUTOMATION_SETTINGS }; }
+  if (version === 7) { const result = v7Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 7 save failed validation and cannot be loaded.'); return { ...result.data, guild: migratePreUpgradeGuildState(result.data.guild as PreUpgradeGuildState), guildProcessedAtMs: null, automationSettings: DEFAULT_AUTOMATION_SETTINGS }; }
+  if (version === 8) { const result = v8Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 8 save failed validation and cannot be loaded.'); return { ...result.data, guildProcessedAtMs: null, automationSettings: DEFAULT_AUTOMATION_SETTINGS }; }
+  if (version === 9) { const result = v9Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 9 save failed validation and cannot be loaded.'); return { ...result.data, automationSettings: DEFAULT_AUTOMATION_SETTINGS }; }
+  if (version === CURRENT_SCHEMA_VERSION) { const result = v10Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return result.data; }
   throw new Error(`Save schema version ${version} is not supported.`);
 }
 export async function saveGame(data: SaveSnapshot): Promise<string> {
@@ -133,7 +137,7 @@ export async function saveGame(data: SaveSnapshot): Promise<string> {
           } else if (current.guild.revision === guild.revision && current.guildProcessedAtMs !== null && (guildProcessedAtMs === null || current.guildProcessedAtMs > guildProcessedAtMs)) guildProcessedAtMs = current.guildProcessedAtMs;
         } catch { /* The caller's validated in-memory snapshot remains authoritative if storage is unreadable. */ }
       }
-      const validated = v9Schema.parse({ ...snapshot, guild, guildProcessedAtMs });
+      const validated = v10Schema.parse({ ...snapshot, guild, guildProcessedAtMs });
       const encrypted = await encrypt(JSON.stringify(validated));
       const envelope: SaveEnvelope = { schemaVersion: CURRENT_SCHEMA_VERSION, ...encrypted };
       localStorage.setItem(KEY, JSON.stringify(envelope));

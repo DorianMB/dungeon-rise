@@ -6,11 +6,12 @@ import { isDungeonUnlocked } from '../game/models/dungeon';
 import { LootItemCard } from './LootItemCardView';
 import { LOOT_ITEMS } from '../data/loot';
 
-export function ExpeditionSummaryView({ expedition, completedDungeonIds, loot, lootValue, onReturn }: {
+export function ExpeditionSummaryView({ expedition, completedDungeonIds, loot, lootValue, automationNotice, onReturn }: {
   expedition: ExpeditionState;
   completedDungeonIds: readonly string[];
   loot: Inventory;
   lootValue: number;
+  automationNotice: string | null;
   onReturn: () => void;
 }) {
   const dungeon = DUNGEONS.find((entry) => entry.id === expedition.dungeonId);
@@ -24,6 +25,7 @@ export function ExpeditionSummaryView({ expedition, completedDungeonIds, loot, l
       <h2>{title}</h2>
       <h3 className="summary-dungeon-name">{dungeon?.name ?? expedition.dungeonId}</h3>
       {expedition.result === 'completed' && <p className="summary-boss-victory"><Trophy size={17} />Boss defeated. Dungeon completed.</p>}
+      {automationNotice?.startsWith('Automatic retreat:') && <p className="automation-notice summary-automation-notice">{automationNotice}</p>}
       <div className="summary-stat-grid"><article><span>Rooms cleared</span><strong>{expedition.completedRooms}</strong></article><article><span>Monsters defeated</span><strong>{expedition.defeatedMonsters}</strong></article><article><span>Gold secured</span><strong>{expedition.securedGold}</strong></article><article><span>Gold lost</span><strong>{expedition.lostGold}</strong></article><article><span>XP earned</span><strong>{expedition.earnedXp}</strong></article><article><span>Active duration</span><strong>{(expedition.activeElapsedMs / 1000).toFixed(1)}s</strong></article></div>
       {newUnlocks.length > 0 && <div className="summary-unlocks"><strong>New dungeon unlocked</strong>{newUnlocks.map((entry) => <span key={entry.id}>{entry.name}</span>)}</div>}
       {loot.length > 0 && <section className="loot-list"><h3>{expedition.result === 'failed' ? 'Loot Lost' : 'Loot Secured'}</h3><div className="loot-card-row">{loot.map((entry) => { const item = LOOT_ITEMS.find((definition) => definition.id === entry.itemId); return item ? <LootItemCard key={entry.itemId} item={item} quantity={entry.quantity} variant="compact" /> : null; })}</div></section>}
