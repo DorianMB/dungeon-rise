@@ -1,6 +1,7 @@
 ﻿import { create } from 'zustand';
 import type { CombatSpeed, CombatantState } from '../game/models/combat';
 import { advanceCombat, createCombatant, EMPTY_COMBAT_RULES, type CombatRules, type CombatSnapshot } from '../game/systems/combat/engine';
+import { createMonsterPassiveStates } from '../game/systems/combat/passives';
 interface CombatStore extends CombatSnapshot {
   combatSpeed: CombatSpeed; allowedSpeeds: CombatSpeed[]; lastFrameTime: number | null; realElapsedMs: number;
   startCombat: (player: CombatantState, enemy: CombatantState, playerName: string, enemyName: string, rules?: Partial<CombatRules>, speed?: CombatSpeed, allowedSpeeds?: CombatSpeed[]) => void;
@@ -8,7 +9,7 @@ interface CombatStore extends CombatSnapshot {
   setAllowedSpeeds: (speeds: CombatSpeed[]) => void; selectSpeed: (speed: CombatSpeed, timestamp?: number) => boolean;
   names: { player: string; enemy: string }; paused: boolean;
 }
-const empty: CombatSnapshot = { status: 'idle', player: createCombatant('player', { maxHp: 1, attack: 0, defense: 0, attackIntervalMs: 1 }), enemy: createCombatant('enemy', { maxHp: 1, attack: 0, defense: 0, attackIntervalMs: 1 }), elapsedMs: 0, events: [], rules: EMPTY_COMBAT_RULES, playerAttackCount: 0, playerHitCount: 0 };
+const empty: CombatSnapshot = { status: 'idle', player: createCombatant('player', { maxHp: 1, attack: 0, defense: 0, attackIntervalMs: 1 }), enemy: createCombatant('enemy', { maxHp: 1, attack: 0, defense: 0, attackIntervalMs: 1 }), elapsedMs: 0, events: [], rules: EMPTY_COMBAT_RULES, playerAttackCount: 0, playerHitCount: 0, enemyAttackCount: 0, passiveStates: [] };
 export const useCombatStore = create<CombatStore>((set, get) => {
   const advanceTo = (timestamp: number) => {
     const state = get();
@@ -29,7 +30,7 @@ export const useCombatStore = create<CombatStore>((set, get) => {
       const adjustedEnemy = createCombatant(enemy.id, { ...enemy.stats, attackIntervalMs: Math.max(1, Math.round(enemy.stats.attackIntervalMs * (1 + mergedRules.enemyAttackIntervalIncrease))) }, enemy.currentHp);
       const normalizedSpeeds: CombatSpeed[] = allowedSpeeds.includes(1) ? allowedSpeeds : [1, ...allowedSpeeds];
       const initialSpeed = normalizedSpeeds.includes(speed) ? speed : 1;
-      set({ status: 'running', player: createCombatant(player.id, player.stats, player.currentHp), enemy: adjustedEnemy, elapsedMs: 0, realElapsedMs: 0, events: [], names: { player: playerName, enemy: enemyName }, paused: false, rules: mergedRules, playerAttackCount: 0, playerHitCount: 0, combatSpeed: initialSpeed, allowedSpeeds: normalizedSpeeds, lastFrameTime: null });
+      set({ status: 'running', player: createCombatant(player.id, player.stats, player.currentHp), enemy: adjustedEnemy, elapsedMs: 0, realElapsedMs: 0, events: [], names: { player: playerName, enemy: enemyName }, paused: false, rules: mergedRules, playerAttackCount: 0, playerHitCount: 0, enemyAttackCount: 0, passiveStates: createMonsterPassiveStates(mergedRules.enemyPassives), combatSpeed: initialSpeed, allowedSpeeds: normalizedSpeeds, lastFrameTime: null });
     },
     tickAt: (timestamp) => advanceTo(timestamp),
     setPaused: (paused, timestamp = performance.now()) => { advanceTo(timestamp); set({ paused, lastFrameTime: timestamp }); },

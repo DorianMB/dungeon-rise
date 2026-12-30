@@ -4,6 +4,7 @@ import type { CombatSpeed } from '../game/models/combat';
 import { isDungeonUnlocked } from '../game/models/dungeon';
 import { DUNGEONS } from '../data/dungeons';
 import { MONSTERS, TREASURE_LOOT } from '../data/monsters';
+import { MONSTER_PASSIVE_ABILITIES } from '../data/monsterAbilities';
 import { PLAYER } from '../data/player';
 import { adjustedLootSale, adjustedMonsterGold, adjustedMonsterXp, adjustedPotionPrice, calculatePlayerStats } from '../game/formulas/stats';
 import { CONSUMABLES, EQUIPMENT } from '../data/equipment';
@@ -55,7 +56,7 @@ function startRoomCombat(state: ExpeditionStore, expedition: ExpeditionState, ro
   const stats = currentPlayerStats(state);
   useCombatStore.getState().startCombat(
     createCombatant('player', stats, expedition.currentHp), createCombatant(monster.id, monster.stats), 'Explorer', monster.name,
-    { isBoss: room.type === 'boss', bossAttackBonus: talents.bossAttack, openingStrikeDamage: talents.openingStrikeDamage, firstHitReduction: talents.firstHitReduction, bossDamageReduction: talents.bossDamageReduction, regularDamageReduction: talents.regularDamageReduction, enemyAttackIntervalIncrease: talents.enemyAttackIntervalIncrease },
+    { isBoss: room.type === 'boss', bossAttackBonus: talents.bossAttack, openingStrikeDamage: talents.openingStrikeDamage, firstHitReduction: talents.firstHitReduction, bossDamageReduction: talents.bossDamageReduction, regularDamageReduction: talents.regularDamageReduction, enemyAttackIntervalIncrease: talents.enemyAttackIntervalIncrease, enemyPassives: monster.passiveIds.map((id) => MONSTER_PASSIVE_ABILITIES[id]) },
     state.combatSpeed,
     getUnlockedCombatSpeeds(state.unlockedTalents, TALENTS),
   );

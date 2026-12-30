@@ -118,7 +118,7 @@ Les récompenses, dépenses et modifications d'inventaire doivent être appliqu�
 | PlayerState | Niveau, XP cumulée, points disponibles, or, talents, équipements possédés et équipés, inventaire sécurisé |
 | CombatStats | PV max, attaque, défense, intervalle d'attaque (ms) |
 | CombatantState | Identifiant, statistiques calculées, PV actuels, progression de l'attaque |
-| MonsterDefinition | ID stable, nom, stats, XP, or, table de loot, indicateur de boss |
+| MonsterDefinition | ID stable, nom, stats, XP, or, table de loot, indicateur de boss, IDs de passifs |
 | DungeonDefinition | ID, nom, nombre de salles, ensembles de rencontres par position, boss |
 | ItemDefinition | ID, nom, catégorie, prix, bonus ou effet, empilement |
 | TalentDefinition | ID, nom, branche, coût en points, prérequis, bonus |
@@ -280,6 +280,24 @@ Si le joueur ferme ou recharge la page durant une expédition active, l'expédit
 Une simple bascule vers un autre onglet, sans fermeture ni rechargement, ne constitue pas un abandon : convention V1, le combat est mis en pause tant que la page est masquée, puis reprend en mémoire au retour, sans gains pendant l'absence.
 
 ---
+
+
+### 5.9. Capacités passives des monstres
+
+Les passifs sont des définitions permanentes typées, référencées par ID depuis chaque monstre. Le moteur crée une liste d'états temporaires à chaque nouveau combat. Les déclenchements et leurs événements sont résolus par le moteur déterministe, indépendamment de React, de la vitesse globale et du nombre de frames. Les états temporaires ne sont jamais sauvegardés.
+
+| Monstre | Capacité | Déclenchement et effet |
+|---|---|---|
+| Giant Rat | Aucune | Aucun passif; statistiques et récompenses inchangées. |
+| Goblin | Frenzy | Quand les PV passent strictement sous 50 %, l'intervalle courant est multiplié par 0,8. La progression relative de l'attaque est conservée. Le passif ne s'active qu'une fois. |
+| Skeleton | Bone Armor | Réduit de 2, au minimum sans faire descendre les dégâts finaux sous 1, la première attaque reçue. Cette attaque consomme l'armure même si la réduction appliquée vaut 0. L'état passe de Ready à Consumed. |
+| Hobgoblin | Heavy Strike | Chaque troisième attaque réellement exécutée utilise `floor(ATQ × 1,5)`. Le compteur est propre au combat; aucune statistique permanente ni attaque supplémentaire n'est créée. |
+| Goblin Chief | Enrage | Quand ses PV passent strictement sous 50 %, son ATQ effective augmente de 3. Le bonus est ajouté une fois et ne change pas son intervalle. |
+| Rat Matriarch | Aucune | Aucun passif; statistiques et récompenses inchangées. |
+
+Le calcul de dégâts du Heavy Strike précède la défense du joueur, puis les réductions de Brace, Boss Ward ou Veteran Guard s'appliquent normalement avec un minimum final de 1. Opening Strike est d'abord inclus dans les dégâts du joueur, puis Bone Armor applique sa réduction. Intimidation modifie d'abord l'intervalle du monstre; Frenzy multiplie ensuite cet intervalle effectif par 0,8 (2 500 × 1,10 × 0,80 = 2 200 ms). Swift Expeditions multiplie séparément le delta temporel simulé et ne modifie aucun paramètre de capacité.
+
+Les activations et absorptions génèrent des événements uniques dans le journal. Le panneau Passive Ability affiche l'icône, le nom, la description et l'état courant; Heavy Strike montre trois segments et annonce son prochain coup après deux attaques normales. Les statistiques temporaires d'ATQ et d'intervalle sont mises en évidence. Le prochain monstre révélé affiche son passif dans Next Encounter; les salles encore inconnues ne révèlent rien. Les flashs orange, bleus, rouges et l'impact doré du Heavy Strike sont cosmétiques et suivent les préférences de réduction des mouvements.
 
 ## 6. Donjons
 
@@ -741,15 +759,24 @@ Les statistiques montrées en combat sont celles effectivement utilisées : Quic
 
 ### 14.4. Migration des sauvegardes
 
-Le chiffrement, la clé de stockage et l'enveloppe existante sont conservés. Le schéma passe de v2 à v3. Les sauvegardes v1 et v2, y compris les fichiers importés, sont validées puis migrées avant écriture. La migration conserve XP, niveau calculé, or, inventaire et quantités, équipements possédés et équipés, consommables, donjons terminés et autres données permanentes. Elle efface uniquement les anciens identifiants de talents et crédite une seule fois les points correspondant au niveau (`niveau − 1`). Les sauvegardes v3 ne perdent pas leurs acquisitions lors d'un chargement.
+Le chiffrement, la clé de stockage et l'enveloppe existante sont conservés. Le schéma courant est v4. Les sauvegardes v1 et v2 sont validées puis migrées en remboursant une seule fois les talents legacy; les sauvegardes v3 conservent leurs talents V1.1 et reçoivent x1 comme vitesse initiale. Les sauvegardes v4 valident la vitesse parmi x1, x1.5 et x2. Une vitesse invalide ou non débloquée revient à x1. XP, niveau, or, inventaire et quantités, équipements, consommables, donjons terminés et autres données permanentes sont conservés. Les états de combat et passifs temporaires ne sont jamais persistés.
 
-Une sauvegarde corrompue n'est pas effacée et n'est pas remplacée par une nouvelle partie. Une migration validée est écrite avec le format v3; les expéditions interrompues ne sont jamais reprises.
+Une sauvegarde corrompue n'est pas effacée et n'est pas remplacée par une nouvelle partie. Les expéditions interrompues ne sont jamais reprises.
 
 ### 14.5. Architecture des systèmes futurs
 
 Les règles de déblocage sont stockées dans les définitions des donjons. Les effets de talents utilisent des configurations typées par effet et un agrégat central de bonus. Les futures fonctionnalités d'automatisation pourront s'appuyer sur les identifiants de donjon terminés, les définitions de rencontres, les bonus déclaratifs et les résultats de transactions, sans coupler leurs règles aux composants d'écran. Cela conserve la vision long terme de guilde : les explorateurs salariés ne pourront être affectés qu'à un donjon terminé personnellement.
 
-Hors périmètre de cette mise à jour : capacités passives de monstres, accélération temporelle effective, choix de vitesse dans l'interface, transition et répétition automatiques, guilde, gains hors ligne, réinitialisation de talents, équipements, potions ou donjons additionnels.
+Hors périmètre de cette mise à jour : transition et répétition automatiques, guilde, gains hors ligne, réinitialisation de talents, équipements, potions ou donjons additionnels. La vitesse de combat et les passifs de monstres sont implémentés.
+
+
+### 14.6. Capacités passives des monstres
+
+Les quatre passifs, leurs seuils, multiplicateurs, dégâts et couleurs sont définis dans les données statiques. Les monstres sans passif (Giant Rat et Rat Matriarch) gardent exactement leurs réglages. Les événements réels du moteur portent un ID unique et décrivent activation, consommation et Heavy Strike; un état séparé par passif est recréé au début de chaque combat.
+
+Les effets s'appliquent dans l'ordre des attaques : le joueur conserve la priorité en cas de simultanéité; les capacités de seuil s'activent après les dégâts reçus seulement si le monstre survit. Frenzy conserve la progression relative de sa jauge et se combine multiplicativement avec Intimidation. Bone Armor est consommée après le calcul de l'attaque du joueur, dont Opening Strike, puis le minimum de 1 dégât est garanti. Heavy Strike et Enrage modifient l'ATQ effective du monstre avant la défense et les réductions défensives du joueur. Les compteurs et états sont temporaires, indépendants de la vitesse x1/x1.5/x2 et exclus de la sauvegarde.
+
+L'interface affiche les passifs actifs ou disponibles sur la carte du monstre et dans l'aperçu de la prochaine salle révélée. Les rats sans capacité n'affichent pas de panneau vide. Les événements de capacités alimentent le Combat Log et leurs effets visuels restent cosmétiques.
 
 #### Identifiants stables de la V1.1
 

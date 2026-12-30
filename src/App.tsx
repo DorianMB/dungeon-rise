@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { AlertCircle, ArrowLeft, Backpack, Check, CheckCircle, Coins, DoorOpen, FlaskRound, Gem, Heart, HeartPlus, HelpCircle, LoaderCircle, Settings as SettingsIcon, Shield, Shirt, Skull, Sparkles, Sword, Swords, Timer, Trophy, UserRound, Mountain, Crown, Package, Store, Lock, Rat } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { CombatStats } from './game/models/combat';
+import type { CombatSpeed, CombatStats } from './game/models/combat';
 import { CONSUMABLES, EQUIPMENT } from './data/equipment';
 import { MONSTERS, TREASURE_LOOT } from './data/monsters';
 import { PLAYER } from './data/player';
@@ -25,9 +25,11 @@ import { getLevelProgressPercent, getXpIntoCurrentLevel, getXpRequiredForCurrent
 import { TALENTS } from './data/talents';
 import { Toast, type ToastVariant } from './components/Toast';
 import { CombatSpeedSelector } from './components/CombatSpeedSelector';
-import type { CombatSpeed } from './game/models/combat';
+import { MonsterPassiveView } from './components/MonsterPassiveView';
+import { MONSTER_PASSIVE_ABILITIES } from './data/monsterAbilities';
+import { getMonsterPassiveState } from './game/systems/combat/passives';
 
-type VisualEffect = { key: number; attack: boolean; damage: number | null };
+type VisualEffect = { key: number; attack: boolean; damage: number | null; passiveFlash?: 'frenzy' | 'bone-armor' | 'heavy-strike' | 'enrage'; heavyStrike?: boolean };
 type AppToast = { id: number; variant: ToastVariant; title: string; message?: string; duration?: number };
 
 function HealthBar({ current, maximum, variant }: { current: number; maximum: number; variant: 'player' | 'enemy' }) {
@@ -36,25 +38,27 @@ function HealthBar({ current, maximum, variant }: { current: number; maximum: nu
 }
 
 function StatCard({ icon: Icon, label, value, tone }: { icon: LucideIcon; label: string; value: string; tone: string }) {
-  return <div className="stat-card"><Icon className={tone} size={22} strokeWidth={1.8} /><strong>{value}</strong><span>{label}</span></div>;
+  const passiveTone = tone.includes('tone-enrage') ? 'stat-enraged' : tone.includes('tone-frenzy') ? 'stat-frenzied' : '';
+  return <div className={`stat-card ${passiveTone}`}><Icon className={tone} size={22} strokeWidth={1.8} /><strong>{value}</strong><span>{label}</span></div>;
 }
 
-function CombatantCard({ title, subtitle, portraitIcon: PortraitIcon, variant, health, maxHealth, attack, defense, interval, progress, remainingMs, effect, defeated, combatSpeed, children }: {
-  title: string; subtitle?: string; portraitIcon: LucideIcon; variant: 'player' | 'enemy'; health: number; maxHealth: number; attack: number; defense: number; interval: number; progress: number; remainingMs: number; effect: VisualEffect | null; defeated: boolean; combatSpeed: CombatSpeed; children: ReactNode;
+function CombatantCard({ title, subtitle, portraitIcon: PortraitIcon, variant, health, maxHealth, attack, defense, interval, progress, remainingMs, effect, defeated, combatSpeed, passive, attackTone, intervalTone, children }: {
+  title: string; subtitle?: string; portraitIcon: LucideIcon; variant: 'player' | 'enemy'; health: number; maxHealth: number; attack: number; defense: number; interval: number; progress: number; remainingMs: number; effect: VisualEffect | null; defeated: boolean; combatSpeed: CombatSpeed; passive?: ReactNode; attackTone?: string; intervalTone?: string; children: ReactNode;
 }) {
-  const animationStyle = { '--attack-duration': `${180 / combatSpeed}ms`, '--hit-duration': `${200 / combatSpeed}ms`, '--float-duration': `${700 / combatSpeed}ms` } as CSSProperties;
+  const animationStyle = { '--attack-duration': `${180 / combatSpeed}ms`, '--hit-duration': `${200 / combatSpeed}ms`, '--float-duration': `${700 / combatSpeed}ms`, '--passive-flash-color': effect?.passiveFlash === 'frenzy' ? '#E5AA6B' : effect?.passiveFlash === 'bone-armor' ? '#5A9CE8' : effect?.passiveFlash === 'enrage' ? '#DC5B5B' : '#D4AF65' } as CSSProperties;
   return <article className="combat-card">
-    <div style={animationStyle} className={`portrait portrait-${variant} ${effect?.attack ? 'portrait-attack' : ''} ${effect?.damage !== null && effect ? 'portrait-hit' : ''} ${defeated ? 'portrait-defeated' : ''}`} key={`${variant}-${effect?.key ?? 0}`}><PortraitIcon size={96} strokeWidth={1.25} />{effect?.damage !== null && effect && <span className="damage-number" key={effect.key}>-{effect.damage}</span>}</div>
+    <div style={animationStyle} className={`portrait portrait-${variant} ${effect?.attack ? 'portrait-attack' : ''} ${effect?.damage !== null && effect?.damage !== undefined ? 'portrait-hit' : ''} ${effect?.passiveFlash ? `portrait-passive-flash flash-${effect.passiveFlash}` : ''} ${effect?.heavyStrike ? 'portrait-heavy-strike' : ''} ${defeated ? 'portrait-defeated' : ''}`} key={`${variant}-${effect?.key ?? 0}`}><PortraitIcon size={96} strokeWidth={1.25} />{effect?.damage !== null && effect?.damage !== undefined && <span className={`damage-number ${effect.heavyStrike ? 'damage-number-heavy' : ''}`} key={effect.key}>-{effect.damage}</span>}</div>
     <div className="identity"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
     <HealthBar current={health} maximum={maxHealth} variant={variant} />
     <div className="next-attack"><div><span>Next Attack (real time)</span><strong>{(remainingMs / combatSpeed / 1000).toFixed(1)}s</strong></div><div className="attack-track"><div className="attack-fill" style={{ width: `${progress * 100}%` }} /></div></div>
-    <div className="stats-grid"><StatCard icon={Swords} label="Attack" value={`${attack}`} tone="tone-attack" /><StatCard icon={Shield} label="Defense" value={`${defense}`} tone="tone-defense" /><StatCard icon={Timer} label="Attack Interval (real time)" value={`${(interval / combatSpeed / 1000).toFixed(1)}s`} tone="tone-speed" /></div>
+    <div className="stats-grid"><StatCard icon={Swords} label="Attack" value={`${attack}`} tone={attackTone ?? 'tone-attack'} /><StatCard icon={Shield} label="Defense" value={`${defense}`} tone="tone-defense" /><StatCard icon={Timer} label="Attack Interval (real time)" value={`${(interval / combatSpeed / 1000).toFixed(1)}s`} tone={intervalTone ?? 'tone-speed'} /></div>
+    {passive}
     <section className="details"><h3>{variant === 'player' ? 'Equipment' : 'Rewards'}</h3>{children}</section>
   </article>;
 }
 
 function App() {
-  const { status, player, enemy, events, tickAt, setPaused, combatSpeed } = useCombatStore();
+  const { status, player, enemy, events, tickAt, setPaused, combatSpeed, passiveStates } = useCombatStore();
   const expeditionState = useExpeditionStore();
   const { expedition } = expeditionState;
   const talentBonuses = getTalentBonuses(expeditionState.unlockedTalents, TALENTS);
@@ -85,6 +89,11 @@ function App() {
   }, [expeditionState.expeditionAbandoned, expeditionState.dismissExpeditionAbandoned, showToast]);
   const currentRoom = expedition?.rooms[expedition.currentRoomIndex];
   const currentMonster = currentRoom ? getRoomMonster(currentRoom, MONSTERS) : undefined;
+  const currentMonsterPassives = currentMonster?.passiveIds.map((id) => MONSTER_PASSIVE_ABILITIES[id]) ?? [];
+  const frenzyState = getMonsterPassiveState(passiveStates, 'frenzy');
+  const enrageState = getMonsterPassiveState(passiveStates, 'enrage');
+  const frenzyActive = frenzyState?.passiveId === 'frenzy' && frenzyState.active;
+  const enrageActive = enrageState?.passiveId === 'enrage' && enrageState.active;
   const [playerEffect, setPlayerEffect] = useState<VisualEffect | null>(null);
   const [enemyEffect, setEnemyEffect] = useState<VisualEffect | null>(null);
   const seenEventId = useRef(0);
@@ -107,12 +116,19 @@ function App() {
     seenEventId.current = newEvents[newEvents.length - 1].id;
     let playerFx: VisualEffect | null = null;
     let enemyFx: VisualEffect | null = null;
+    let enemyDamage: number | null = null;
+    let enemyPassiveFlash: VisualEffect['passiveFlash'];
     for (const event of newEvents) {
+      if (event.type === 'passive') {
+        if (event.passiveId === 'heavy-strike' && event.passiveAction === 'attack') enemyFx = { key: event.id, attack: true, damage: null, passiveFlash: 'heavy-strike' };
+        else if (event.targetId === enemy.id && event.passiveId) { enemyPassiveFlash = event.passiveId; enemyFx = { key: event.id, attack: false, damage: enemyDamage, passiveFlash: enemyPassiveFlash }; }
+        continue;
+      }
       if (event.type !== 'attack' || event.attackerId === undefined || event.targetId === undefined || event.damage === undefined) continue;
       if (event.attackerId === 'player') playerFx = { key: event.id, attack: true, damage: null };
-      if (event.attackerId === enemy.id) enemyFx = { key: event.id, attack: true, damage: null };
-      if (event.targetId === 'player') playerFx = { key: event.id, attack: false, damage: event.damage };
-      if (event.targetId === enemy.id) enemyFx = { key: event.id, attack: false, damage: event.damage };
+      if (event.attackerId === enemy.id) enemyFx = { key: event.id, attack: true, damage: null, heavyStrike: event.heavyStrike };
+      if (event.targetId === 'player') playerFx = { key: event.id, attack: false, damage: event.damage, heavyStrike: event.heavyStrike };
+      if (event.targetId === enemy.id) { enemyDamage = event.damage; enemyFx = { key: event.id, attack: false, damage: enemyDamage, passiveFlash: enemyPassiveFlash }; }
     }
     setPlayerEffect(playerFx);
     setEnemyEffect(enemyFx);
@@ -161,7 +177,7 @@ function App() {
     <main className="arena"><CombatantCard title="Explorer" subtitle={`Level ${expeditionState.level}`} portraitIcon={UserRound} variant="player" health={playerState.currentHp} maxHealth={playerState.stats.maxHp} attack={playerState.stats.attack + (currentRoom?.type === 'boss' ? talentBonuses.bossAttack : 0)} defense={playerState.stats.defense} interval={playerState.stats.attackIntervalMs} progress={getAttackProgress(playerState)} remainingMs={getAttackRemainingMs(playerState)} effect={playerEffect} defeated={status === 'defeat'} combatSpeed={combatSpeed}>
       <p><Sword size={17} />{weapon?.name}</p><p><Shirt size={17} />{armor?.name}</p>
     </CombatantCard><div className="clash" aria-hidden="true"><Swords size={30} /></div>
-    {currentMonster && <CombatantCard title={currentMonster.name} portraitIcon={getMonsterIcon(currentMonster.id)} variant="enemy" health={enemyState.currentHp} maxHealth={enemyState.stats.maxHp} attack={enemyState.stats.attack} defense={enemyState.stats.defense} interval={enemyState.stats.attackIntervalMs} progress={getAttackProgress(enemyState)} remainingMs={getAttackRemainingMs(enemyState)} effect={enemyEffect} defeated={status === 'victory'} combatSpeed={combatSpeed}>
+    {currentMonster && <CombatantCard title={currentMonster.name} portraitIcon={getMonsterIcon(currentMonster.id)} variant="enemy" health={enemyState.currentHp} maxHealth={enemyState.stats.maxHp} attack={enemyState.stats.attack} defense={enemyState.stats.defense} interval={enemyState.stats.attackIntervalMs} progress={getAttackProgress(enemyState)} remainingMs={getAttackRemainingMs(enemyState)} effect={enemyEffect} defeated={status === 'victory'} combatSpeed={combatSpeed} attackTone={enrageActive ? 'tone-enrage passive-stat-highlight' : undefined} intervalTone={frenzyActive ? 'tone-frenzy passive-stat-highlight' : undefined} passive={currentMonsterPassives.length > 0 ? <>{currentMonsterPassives.map((ability) => <MonsterPassiveView key={ability.id} ability={ability} state={getMonsterPassiveState(passiveStates, ability.id)} />)}</> : undefined}>
       <p><Coins className="tone-gold" size={17} />{adjustedMonsterGold(currentMonster.goldReward, talentBonuses.goldPerKill, talentBonuses.goldRewardIncrease)} Gold</p><p><Sparkles className="tone-xp" size={17} />{adjustedMonsterXp(currentMonster.xpReward, talentBonuses.xpPerKill)} XP</p>
     </CombatantCard>}</main>
     <section className="combat-controls">{status === 'victory' ? <p className="combat-result victory"><Trophy size={20} /> Room Victory</p> : status === 'defeat' ? <p className="combat-result defeat"><Skull size={20} /> Expedition Failed</p> : <p className="combat-result">Combat in progress</p>}</section>
@@ -179,7 +195,7 @@ function EncounterPreview({ room, talentBonuses }: { room: import('./game/models
   }
   if (!target) return null;
   const Portrait = getMonsterIcon(target.id);
-  return <div className={`encounter-preview ${room.type === 'boss' ? 'boss-preview' : ''}`}><div className="encounter-portrait"><Portrait size={48} /></div><div className="encounter-info"><h3>{target.name} {room.type === 'boss' && <b>Boss</b>}</h3><div className="encounter-stats"><span><Heart />{target.stats.maxHp} HP</span><span><Swords />{target.stats.attack} ATK</span><span><Shield />{target.stats.defense} DEF</span><span><Timer />{(target.stats.attackIntervalMs * (1 + talentBonuses.enemyAttackIntervalIncrease) / 1000).toFixed(1)}s</span><span><Coins />{adjustedMonsterGold(target.goldReward, talentBonuses.goldPerKill, talentBonuses.goldRewardIncrease)} Gold</span><span><Sparkles />{adjustedMonsterXp(target.xpReward, talentBonuses.xpPerKill)} XP</span></div></div></div>;
+  return <div className={`encounter-preview ${room.type === 'boss' ? 'boss-preview' : ''}`}><div className="encounter-portrait"><Portrait size={48} /></div><div className="encounter-info"><h3>{target.name} {room.type === 'boss' && <b>Boss</b>}</h3><div className="encounter-stats"><span><Heart />{target.stats.maxHp} HP</span><span><Swords />{target.stats.attack} ATK</span><span><Shield />{target.stats.defense} DEF</span><span><Timer />{(target.stats.attackIntervalMs * (1 + talentBonuses.enemyAttackIntervalIncrease) / 1000).toFixed(1)}s</span><span><Coins />{adjustedMonsterGold(target.goldReward, talentBonuses.goldPerKill, talentBonuses.goldRewardIncrease)} Gold</span><span><Sparkles />{adjustedMonsterXp(target.xpReward, talentBonuses.xpPerKill)} XP</span></div>{target.passiveIds.map((id) => <MonsterPassiveView compact key={id} ability={MONSTER_PASSIVE_ABILITIES[id]} />)}</div></div>;
 }
 
 function DungeonProgress({ expedition }: { expedition: import('./game/models/dungeon').ExpeditionState }) {

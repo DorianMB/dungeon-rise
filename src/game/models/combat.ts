@@ -1,5 +1,11 @@
 export type CombatSpeed = 1 | 1.5 | 2;
 
+export type MonsterPassiveState =
+  | { passiveId: 'frenzy'; active: boolean }
+  | { passiveId: 'bone-armor'; consumed: boolean; lastDamageReduction: number }
+  | { passiveId: 'heavy-strike'; attacksInCycle: number }
+  | { passiveId: 'enrage'; active: boolean };
+
 export interface CombatStats {
   maxHp: number;
   attack: number;
@@ -20,9 +26,12 @@ export type CombatOutcome = 'player-won' | 'player-defeated' | 'ongoing';
 
 export interface CombatEvent {
   id: number;
-  type: 'attack' | 'victory' | 'defeat';
+  type: 'attack' | 'victory' | 'defeat' | 'passive';
   message: string;
   attackerId?: string;
   targetId?: string;
   damage?: number;
+  passiveId?: 'frenzy' | 'bone-armor' | 'heavy-strike' | 'enrage';
+  passiveAction?: 'activated' | 'consumed' | 'attack';
+  heavyStrike?: boolean;
 }
