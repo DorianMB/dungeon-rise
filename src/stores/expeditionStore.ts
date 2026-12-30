@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { ActiveExpeditionSave, ExpeditionState, RoomDefinition } from '../game/models/dungeon';
+import type { CombatSpeed } from '../game/models/combat';
 import { isDungeonUnlocked } from '../game/models/dungeon';
 import { DUNGEONS } from '../data/dungeons';
 import { MONSTERS, TREASURE_LOOT } from '../data/monsters';
@@ -16,16 +17,16 @@ import { rollLoot } from '../game/systems/loot/loot';
 import { deleteSavedGame, getEncryptedSave, loadGame, saveGame, validateSaveFile } from '../services/save/saveService';
 import { resaleValue } from '../game/systems/economy/transactions';
 import { TALENTS } from '../data/talents';
-import { canUnlockTalent, getAvailableTalentPoints, getLevelFromXp, getTalentBonuses } from '../game/systems/progression/progression';
+import { canUnlockTalent, getAvailableTalentPoints, getLevelFromXp, getTalentBonuses, getUnlockedCombatSpeeds } from '../game/systems/progression/progression';
 
 interface ExpeditionStore {
-  totalXp: number; gold: number; completedDungeonIds: string[]; ownedEquipment: typeof PLAYER.initialState.ownedEquipment;
+  totalXp: number; gold: number; combatSpeed: CombatSpeed; completedDungeonIds: string[]; ownedEquipment: typeof PLAYER.initialState.ownedEquipment;
   equippedWeaponId: string; equippedArmorId: string; level: number; availableTalentPoints: number; unlockedTalents: string[];
   expedition: ExpeditionState | null; activeExpeditionMarker: ActiveExpeditionSave | null; expeditionAbandoned: boolean;
   lastSavedAt: string | null; inventory: Inventory; consumables: Inventory; lastLoot: Inventory; lastLostLoot: Inventory; lootValue: number;
   hydrated: boolean; saveStatus: 'idle' | 'saving' | 'success' | 'error'; saveError: string | null;
   hydrate: () => Promise<void>; persist: () => Promise<boolean>; exportSave: () => Promise<string>; importSave: (serialized: string) => Promise<void>;
-  resetProgress: () => Promise<void>; dismissExpeditionAbandoned: () => void;
+  resetProgress: () => Promise<void>; setCombatSpeed: (speed: CombatSpeed) => boolean; dismissExpeditionAbandoned: () => void;
   buyEquipment: (itemId: string) => boolean; unlockTalent: (talentId: string) => boolean; buyConsumable: (itemId: string) => boolean;
   useConsumable: (itemId: string) => number; equipEquipment: (itemId: string) => boolean; sellEquipment: (itemId: string) => boolean;
   sellLoot: (itemId: string, quantity: number) => boolean; sellAllLoot: () => boolean;
@@ -55,10 +56,12 @@ function startRoomCombat(state: ExpeditionStore, expedition: ExpeditionState, ro
   useCombatStore.getState().startCombat(
     createCombatant('player', stats, expedition.currentHp), createCombatant(monster.id, monster.stats), 'Explorer', monster.name,
     { isBoss: room.type === 'boss', bossAttackBonus: talents.bossAttack, openingStrikeDamage: talents.openingStrikeDamage, firstHitReduction: talents.firstHitReduction, bossDamageReduction: talents.bossDamageReduction, regularDamageReduction: talents.regularDamageReduction, enemyAttackIntervalIncrease: talents.enemyAttackIntervalIncrease },
+    state.combatSpeed,
+    getUnlockedCombatSpeeds(state.unlockedTalents, TALENTS),
   );
 }
 export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
-  totalXp: PLAYER.initialState.totalXp, gold: PLAYER.initialState.gold, completedDungeonIds: [...PLAYER.initialState.completedDungeonIds], ownedEquipment: PLAYER.initialState.ownedEquipment,
+  totalXp: PLAYER.initialState.totalXp, gold: PLAYER.initialState.gold, combatSpeed: 1, completedDungeonIds: [...PLAYER.initialState.completedDungeonIds], ownedEquipment: PLAYER.initialState.ownedEquipment,
   equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, level: PLAYER.initialState.level, availableTalentPoints: PLAYER.initialState.availableTalentPoints, unlockedTalents: PLAYER.initialState.unlockedTalents,
   expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastSavedAt: null, inventory: [], consumables: [], lastLoot: [], lastLostLoot: [], lootValue: 0,
   hydrated: false, saveStatus: 'idle', saveError: null,
@@ -70,9 +73,13 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
         if (save) {
           const level = getLevelFromXp(save.totalXp); const unlockedTalents = [...new Set(save.unlockedTalents)];
           const availableTalentPoints = getAvailableTalentPoints(level, unlockedTalents, TALENTS);
-          set({ gold: save.gold, totalXp: save.totalXp, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level, availableTalentPoints, unlockedTalents, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: save.activeExpedition !== null, lastSavedAt: save.savedAt });
-          if (save.activeExpedition || save.schemaVersion !== 3) {
-            const savedAt = await saveGame({ gold: save.gold, totalXp: save.totalXp, inventory: save.inventory, consumables: save.consumables, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, completedDungeonIds: save.completedDungeonIds, level, availableTalentPoints, unlockedTalents, activeExpedition: null });
+          const allowedSpeeds = getUnlockedCombatSpeeds(unlockedTalents, TALENTS);
+          const combatSpeed = allowedSpeeds.includes(save.combatSpeed) ? save.combatSpeed : 1;
+          set({ gold: save.gold, totalXp: save.totalXp, combatSpeed, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level, availableTalentPoints, unlockedTalents, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: save.activeExpedition !== null, lastSavedAt: save.savedAt });
+          useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
+          useCombatStore.getState().selectSpeed(combatSpeed);
+          if (save.activeExpedition || save.schemaVersion !== 4) {
+            const savedAt = await saveGame({ gold: save.gold, totalXp: save.totalXp, inventory: save.inventory, consumables: save.consumables, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, completedDungeonIds: save.completedDungeonIds, level, availableTalentPoints, unlockedTalents, activeExpedition: null, combatSpeed });
             set({ lastSavedAt: savedAt });
           }
         }
@@ -148,6 +155,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     if (!canUnlockTalent(talentId, state.unlockedTalents, availableTalentPoints, TALENTS)) return false;
     const unlockedTalents = [...state.unlockedTalents, talentId]; const remainingPoints = getAvailableTalentPoints(level, unlockedTalents, TALENTS);
     const stats = currentPlayerStats({ ...state, unlockedTalents });
+    useCombatStore.getState().setAllowedSpeeds(getUnlockedCombatSpeeds(unlockedTalents, TALENTS));
     set({ unlockedTalents, level, availableTalentPoints: remainingPoints, expedition: state.expedition?.phase === 'result' ? { ...state.expedition, currentHp: stats.maxHp } : state.expedition });
     void get().persist(); return true;
   },
@@ -166,7 +174,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
   persist: async () => {
     const requestId = ++latestPersistRequest; const state = get(); set({ saveStatus: 'saving', saveError: null });
     try {
-      const savedAt = await saveGame({ gold: state.gold, totalXp: state.totalXp, inventory: state.inventory, consumables: state.consumables, ownedEquipment: state.ownedEquipment, equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId, completedDungeonIds: state.completedDungeonIds, level: getLevelFromXp(state.totalXp), availableTalentPoints: getAvailableTalentPoints(getLevelFromXp(state.totalXp), state.unlockedTalents, TALENTS), unlockedTalents: state.unlockedTalents, activeExpedition: markerFromState(state) });
+      const savedAt = await saveGame({ gold: state.gold, totalXp: state.totalXp, inventory: state.inventory, consumables: state.consumables, ownedEquipment: state.ownedEquipment, equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId, completedDungeonIds: state.completedDungeonIds, combatSpeed: state.combatSpeed, level: getLevelFromXp(state.totalXp), availableTalentPoints: getAvailableTalentPoints(getLevelFromXp(state.totalXp), state.unlockedTalents, TALENTS), unlockedTalents: state.unlockedTalents, activeExpedition: markerFromState(state) });
       if (requestId === latestPersistRequest) { set({ saveStatus: 'success', saveError: null, lastSavedAt: savedAt }); window.setTimeout(() => { if (requestId === latestPersistRequest && get().saveStatus === 'success') set({ saveStatus: 'idle' }); }, 3000); }
       return true;
     } catch (error) { if (requestId === latestPersistRequest) set({ saveStatus: 'error', saveError: error instanceof Error ? error.message : 'Unable to save game.' }); return false; }
@@ -175,14 +183,28 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
   importSave: async (serialized) => {
     const imported = await validateSaveFile(serialized); const unlockedTalents = [...new Set(imported.unlockedTalents)]; const level = getLevelFromXp(imported.totalXp);
     const availableTalentPoints = getAvailableTalentPoints(level, unlockedTalents, TALENTS);
-    const savedAt = await saveGame({ gold: imported.gold, totalXp: imported.totalXp, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, level, availableTalentPoints, unlockedTalents, activeExpedition: null });
+    const allowedSpeeds = getUnlockedCombatSpeeds(unlockedTalents, TALENTS);
+    const combatSpeed = allowedSpeeds.includes(imported.combatSpeed) ? imported.combatSpeed : 1;
+    const savedAt = await saveGame({ gold: imported.gold, totalXp: imported.totalXp, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, level, availableTalentPoints, unlockedTalents, activeExpedition: null, combatSpeed });
     useCombatStore.getState().reset();
-    set({ gold: imported.gold, totalXp: imported.totalXp, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, level, availableTalentPoints, unlockedTalents, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: imported.activeExpedition !== null, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'success', saveError: null, lastSavedAt: savedAt });
+    useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
+    useCombatStore.getState().selectSpeed(combatSpeed);
+    set({ gold: imported.gold, totalXp: imported.totalXp, combatSpeed, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, level, availableTalentPoints, unlockedTalents, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: imported.activeExpedition !== null, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'success', saveError: null, lastSavedAt: savedAt });
     latestPersistRequest += 1; window.setTimeout(() => { if (get().saveStatus === 'success') set({ saveStatus: 'idle' }); }, 3000);
   },
   resetProgress: async () => {
-    latestPersistRequest += 1; await deleteSavedGame(); useCombatStore.getState().reset();
-    set({ gold: PLAYER.initialState.gold, totalXp: PLAYER.initialState.totalXp, inventory: [], consumables: [], ownedEquipment: PLAYER.initialState.ownedEquipment.map((item) => ({ ...item })), equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, completedDungeonIds: [], level: 1, availableTalentPoints: 0, unlockedTalents: [], expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'idle', saveError: null, lastSavedAt: null });
+    latestPersistRequest += 1; await deleteSavedGame(); useCombatStore.getState().reset(); useCombatStore.getState().setAllowedSpeeds([1]); useCombatStore.getState().selectSpeed(1);
+    set({ gold: PLAYER.initialState.gold, totalXp: PLAYER.initialState.totalXp, combatSpeed: 1, inventory: [], consumables: [], ownedEquipment: PLAYER.initialState.ownedEquipment.map((item) => ({ ...item })), equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, completedDungeonIds: [], level: 1, availableTalentPoints: 0, unlockedTalents: [], expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'idle', saveError: null, lastSavedAt: null });
+  },
+  setCombatSpeed: (speed) => {
+    const state = get(); const allowedSpeeds = getUnlockedCombatSpeeds(state.unlockedTalents, TALENTS);
+    if (!allowedSpeeds.includes(speed)) return false;
+    if (speed === state.combatSpeed) return true;
+    useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
+    if (!useCombatStore.getState().selectSpeed(speed)) return false;
+    set({ combatSpeed: speed });
+    void get().persist();
+    return true;
   },
   dismissExpeditionAbandoned: () => set({ expeditionAbandoned: false }),
 }));

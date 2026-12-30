@@ -1,3 +1,5 @@
+export type CombatSpeed = 1 | 1.5 | 2;
+
 export interface CombatStats {
   maxHp: number;
   attack: number;

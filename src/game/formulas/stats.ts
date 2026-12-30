@@ -1,4 +1,4 @@
-﻿import type { CombatStats } from '../models/combat';
+import type { CombatSpeed, CombatStats } from '../models/combat';
 import type { EquipmentDefinition } from '../models/item';
 import type { PlayerState } from '../models/player';
 
@@ -8,7 +8,7 @@ export interface TalentBonuses {
   enemyAttackIntervalIncrease: number; regularDamageReduction: number; potionHealing: number;
   victoryHealing: number; treasureHealing: number; potionPriceReduction: number; goldPerKill: number;
   xpPerKill: number; lootSaleIncrease: number; treasureItems: Array<{ itemId: string; quantity: number }>;
-  lootChanceIncrease: number; goldRewardIncrease: number; combatSpeeds: number[];
+  lootChanceIncrease: number; goldRewardIncrease: number; combatSpeeds: CombatSpeed[];
 }
 export const EMPTY_TALENT_BONUSES: TalentBonuses = { maxHp: 0, attack: 0, defense: 0, attackIntervalReduction: 0, bossAttack: 0, openingStrikeDamage: 0, firstHitReduction: 0, bossDamageReduction: 0, enemyAttackIntervalIncrease: 0, regularDamageReduction: 0, potionHealing: 0, victoryHealing: 0, treasureHealing: 0, potionPriceReduction: 0, goldPerKill: 0, xpPerKill: 0, lootSaleIncrease: 0, treasureItems: [], lootChanceIncrease: 0, goldRewardIncrease: 0, combatSpeeds: [1] };
 export function calculatePlayerStats(baseStats: CombatStats, player: PlayerState, equipment: readonly EquipmentDefinition[], talents: TalentBonuses = EMPTY_TALENT_BONUSES): CombatStats {

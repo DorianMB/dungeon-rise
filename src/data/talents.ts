@@ -57,10 +57,10 @@ export const TALENTS: readonly TalentDefinition[] = [
   ]),
   ...explorationMain,
   ...special('exploration', 'prosperity-i', [
-    { name: 'Swift Expeditions I', description: 'Unlocks the x1.5 combat speed option. Combat speed controls coming in the next update.', effect: { type: 'combat-speed-unlock', speed: 1.5 } },
+    { name: 'Swift Expeditions I', description: 'Unlocks x1.5 combat speed.', effect: { type: 'combat-speed-unlock', speed: 1.5 } },
     { name: 'Appraiser', description: 'Increase loot item sale value by 10%.', effect: { type: 'loot-sale-increase', amount: 0.1 } },
     { name: 'Treasure Hunter', description: 'Find 1 guaranteed Ancient Coin in every treasure room.', effect: { type: 'treasure-item', itemId: 'ancient-coin', quantity: 1 } },
-    { name: 'Swift Expeditions II', description: 'Unlocks the x2 combat speed option. Combat speed controls coming in the next update.', effect: { type: 'combat-speed-unlock', speed: 2 } },
+    { name: 'Swift Expeditions II', description: 'Unlocks x2 combat speed.', effect: { type: 'combat-speed-unlock', speed: 2 } },
     { name: 'Scavenger', description: 'Increase bonus loot chances by 10 percentage points.', effect: { type: 'loot-chance-increase', amount: 0.1 } },
     { name: 'Gold Hunter', description: 'Increase monster Gold rewards by 20%.', effect: { type: 'gold-reward-increase', amount: 0.2 } },
   ]),

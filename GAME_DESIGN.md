@@ -708,8 +708,15 @@ Les soins sont plafonnés aux PV maximum et n'ont lieu que si le joueur est viva
 
 Les bonus Prosperity/Wisdom ne s'appliquent pas directement aux salles au trésor. Les PO supplémentaires suivent les règles de sécurisation et de perte de l'expédition. Gold Hunter s'applique aux monstres et boss, jamais aux ventes ni à l'or direct des trésors. Appraiser concerne uniquement les ventes de loot, pas les équipements ou potions; son calcul se fait une fois sur la somme de la transaction avant arrondi inférieur. Scavenger modifie uniquement les jets bonus indépendants, jamais la quantité garantie, avec un plafond de 100 %.
 
-Les vitesses autorisées sont [1], [1, 1.5] ou [1, 1.5, 2]. L'acquisition et la détermination des vitesses sont présentes; l'accélération effective du combat et son sélecteur d'interface attendent la prochaine mise à jour. La description des deux talents Swift Expeditions l'indique.
+Les vitesses disponibles sont x1 par défaut, x1.5 après Swift Expeditions I et x2 après Swift Expeditions II. Le sélecteur de combat affiche toujours les trois choix et désactive les vitesses non débloquées.
 
+#### 14.2.1. Vitesse du combat
+
+La vitesse choisie multiplie le delta simulé par le moteur de combat : x1, x1.5 ou x2. Elle accélère les attaques et le temps logique du combat sans changer les statistiques, dégâts, récompenses ni règles de résolution. Changer de vitesse en cours de combat traite d'abord le temps écoulé avec l'ancienne vitesse, puis applique la nouvelle vitesse sans réinitialiser les compteurs d'attaque ou l'état des combattants.
+
+Le réglage est conservé dans la sauvegarde chiffrée et restauré entre les combats, en ville et au lancement d'une nouvelle expédition. Une valeur absente, invalide ou non débloquée revient à x1. Les anciennes sauvegardes sont compatibles et reçoivent x1. Le changement de vitesse ne sécurise aucune progression d'expédition.
+
+Les intervalles, compte-à-rebours et durées actives affichés sont exprimés en temps réel; la barre de progression suit le temps simulé. Les animations cosmétiques d'attaque, d'impact et de dégâts flottants sont accélérées proportionnellement. Lorsque l'onglet du jeu est masqué, le combat est suspendu et aucun temps hors écran n'est rattrapé au retour. Le réglage reste utilisable avec la préférence système de réduction des animations.
 ### 14.3. Formules et intégration des effets
 
 Les bonus déverrouillés sont agrégés par le système de progression, puis consommés par les systèmes concernés. Les formules sont :

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { AlertCircle, ArrowLeft, Backpack, Check, CheckCircle, Coins, DoorOpen, FlaskRound, Gem, Heart, HeartPlus, HelpCircle, LoaderCircle, Settings as SettingsIcon, Shield, Shirt, Skull, Sparkles, Sword, Swords, Timer, Trophy, UserRound, Mountain, Crown, Package, Store, Lock, Rat } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { CombatStats } from './game/models/combat';
@@ -24,6 +24,8 @@ import { validateSaveFile } from './services/save/saveService';
 import { getLevelProgressPercent, getXpIntoCurrentLevel, getXpRequiredForCurrentLevel, getTalentBonuses } from './game/systems/progression/progression';
 import { TALENTS } from './data/talents';
 import { Toast, type ToastVariant } from './components/Toast';
+import { CombatSpeedSelector } from './components/CombatSpeedSelector';
+import type { CombatSpeed } from './game/models/combat';
 
 type VisualEffect = { key: number; attack: boolean; damage: number | null };
 type AppToast = { id: number; variant: ToastVariant; title: string; message?: string; duration?: number };
@@ -37,21 +39,22 @@ function StatCard({ icon: Icon, label, value, tone }: { icon: LucideIcon; label:
   return <div className="stat-card"><Icon className={tone} size={22} strokeWidth={1.8} /><strong>{value}</strong><span>{label}</span></div>;
 }
 
-function CombatantCard({ title, subtitle, portraitIcon: PortraitIcon, variant, health, maxHealth, attack, defense, interval, progress, remainingMs, effect, defeated, children }: {
-  title: string; subtitle?: string; portraitIcon: LucideIcon; variant: 'player' | 'enemy'; health: number; maxHealth: number; attack: number; defense: number; interval: number; progress: number; remainingMs: number; effect: VisualEffect | null; defeated: boolean; children: ReactNode;
+function CombatantCard({ title, subtitle, portraitIcon: PortraitIcon, variant, health, maxHealth, attack, defense, interval, progress, remainingMs, effect, defeated, combatSpeed, children }: {
+  title: string; subtitle?: string; portraitIcon: LucideIcon; variant: 'player' | 'enemy'; health: number; maxHealth: number; attack: number; defense: number; interval: number; progress: number; remainingMs: number; effect: VisualEffect | null; defeated: boolean; combatSpeed: CombatSpeed; children: ReactNode;
 }) {
+  const animationStyle = { '--attack-duration': `${180 / combatSpeed}ms`, '--hit-duration': `${200 / combatSpeed}ms`, '--float-duration': `${700 / combatSpeed}ms` } as CSSProperties;
   return <article className="combat-card">
-    <div className={`portrait portrait-${variant} ${effect?.attack ? 'portrait-attack' : ''} ${effect?.damage !== null && effect ? 'portrait-hit' : ''} ${defeated ? 'portrait-defeated' : ''}`} key={`${variant}-${effect?.key ?? 0}`}><PortraitIcon size={96} strokeWidth={1.25} />{effect?.damage !== null && effect && <span className="damage-number" key={effect.key}>-{effect.damage}</span>}</div>
+    <div style={animationStyle} className={`portrait portrait-${variant} ${effect?.attack ? 'portrait-attack' : ''} ${effect?.damage !== null && effect ? 'portrait-hit' : ''} ${defeated ? 'portrait-defeated' : ''}`} key={`${variant}-${effect?.key ?? 0}`}><PortraitIcon size={96} strokeWidth={1.25} />{effect?.damage !== null && effect && <span className="damage-number" key={effect.key}>-{effect.damage}</span>}</div>
     <div className="identity"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
     <HealthBar current={health} maximum={maxHealth} variant={variant} />
-    <div className="next-attack"><div><span>Next Attack</span><strong>{(remainingMs / 1000).toFixed(1)}s</strong></div><div className="attack-track"><div className="attack-fill" style={{ width: `${progress * 100}%` }} /></div></div>
-    <div className="stats-grid"><StatCard icon={Swords} label="Attack" value={`${attack}`} tone="tone-attack" /><StatCard icon={Shield} label="Defense" value={`${defense}`} tone="tone-defense" /><StatCard icon={Timer} label="Attack Interval" value={`${(interval / 1000).toFixed(1)}s`} tone="tone-speed" /></div>
+    <div className="next-attack"><div><span>Next Attack (real time)</span><strong>{(remainingMs / combatSpeed / 1000).toFixed(1)}s</strong></div><div className="attack-track"><div className="attack-fill" style={{ width: `${progress * 100}%` }} /></div></div>
+    <div className="stats-grid"><StatCard icon={Swords} label="Attack" value={`${attack}`} tone="tone-attack" /><StatCard icon={Shield} label="Defense" value={`${defense}`} tone="tone-defense" /><StatCard icon={Timer} label="Attack Interval (real time)" value={`${(interval / combatSpeed / 1000).toFixed(1)}s`} tone="tone-speed" /></div>
     <section className="details"><h3>{variant === 'player' ? 'Equipment' : 'Rewards'}</h3>{children}</section>
   </article>;
 }
 
 function App() {
-  const { status, player, enemy, events, tick, setPaused } = useCombatStore();
+  const { status, player, enemy, events, tickAt, setPaused, combatSpeed } = useCombatStore();
   const expeditionState = useExpeditionStore();
   const { expedition } = expeditionState;
   const talentBonuses = getTalentBonuses(expeditionState.unlockedTalents, TALENTS);
@@ -88,18 +91,15 @@ function App() {
   const effectTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     let frame = 0;
-    let previous = performance.now();
     const update = (now: number) => {
-      const delta = now - previous;
-      previous = now;
-      if (!document.hidden) tick(delta);
+      tickAt(now);
       frame = requestAnimationFrame(update);
     };
-    const visibility = () => { setPaused(document.hidden); previous = performance.now(); };
+    const visibility = () => setPaused(document.hidden, performance.now());
     document.addEventListener('visibilitychange', visibility);
     frame = requestAnimationFrame(update);
     return () => { cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', visibility); };
-  }, [setPaused, tick]);
+  }, [setPaused, tickAt]);
 
   useEffect(() => {
     const newEvents = events.filter((event) => event.id > seenEventId.current);
@@ -116,9 +116,14 @@ function App() {
     }
     setPlayerEffect(playerFx);
     setEnemyEffect(enemyFx);
-    window.clearTimeout(effectTimer.current);
-    effectTimer.current = window.setTimeout(() => { setPlayerEffect(null); setEnemyEffect(null); }, 720);
   }, [events]);
+
+  useEffect(() => {
+    if (!playerEffect && !enemyEffect) return;
+    window.clearTimeout(effectTimer.current);
+    effectTimer.current = window.setTimeout(() => { setPlayerEffect(null); setEnemyEffect(null); }, 720 / combatSpeed);
+    return () => window.clearTimeout(effectTimer.current);
+  }, [playerEffect, enemyEffect, combatSpeed]);
 
   const resolvedCombatId = useRef<string | null>(null);
   useEffect(() => {
@@ -126,7 +131,7 @@ function App() {
     const key = `${expedition.dungeonId}-${expedition.currentRoomIndex}-${status}`;
     if (resolvedCombatId.current === key) return;
     resolvedCombatId.current = key;
-    expeditionState.resolveCombat(status, player.currentHp, useCombatStore.getState().elapsedMs);
+    expeditionState.resolveCombat(status, player.currentHp, useCombatStore.getState().realElapsedMs);
   }, [status, expedition, expeditionState, player.currentHp]);
 
   useEffect(() => {
@@ -149,13 +154,14 @@ function App() {
     {toast && <Toast key={toast.id} variant={toast.variant} title={toast.title} message={toast.message} duration={toast.duration} onClose={dismissToast} />}
     {!expedition || expedition.phase === 'result' ? <main className="town-view">{merchantOpen ? <MerchantView gold={expeditionState.gold} owned={expeditionState.ownedEquipment} weaponId={expeditionState.equippedWeaponId} armorId={expeditionState.equippedArmorId} inventory={expeditionState.inventory} consumables={expeditionState.consumables} buy={expeditionState.buyEquipment} buyConsumable={expeditionState.buyConsumable} sell={expeditionState.sellLoot} sellAll={expeditionState.sellAllLoot} unlockedTalents={expeditionState.unlockedTalents} onBack={() => setMerchantOpen(false)} /> : inventoryOpen ? <InventoryScreen inventory={expeditionState.inventory} consumables={expeditionState.consumables} stats={playerStats} unlockedTalents={expeditionState.unlockedTalents} owned={expeditionState.ownedEquipment} weaponId={expeditionState.equippedWeaponId} armorId={expeditionState.equippedArmorId} equip={expeditionState.equipEquipment} sell={expeditionState.sellEquipment} onBack={() => setInventoryOpen(false)} /> : talentsOpen ? <TalentTreeView level={expeditionState.level} availablePoints={expeditionState.availableTalentPoints} unlocked={expeditionState.unlockedTalents} onUnlock={expeditionState.unlockTalent} onBack={() => setTalentsOpen(false)} /> : settingsOpen ? <SettingsView lastSavedAt={expeditionState.lastSavedAt} onExportSave={expeditionState.exportSave} validateImport={async (serialized) => { await validateSaveFile(serialized); }} onImportSave={expeditionState.importSave} onResetProgress={expeditionState.resetProgress} onImported={() => { setSettingsOpen(false); const state = useExpeditionStore.getState(); previousLevel.current = state.level; const abandoned = state.expeditionAbandoned; showToast(abandoned ? 'warning' : 'success', 'Save imported successfully', abandoned ? 'The interrupted expedition was discarded; secured progress was kept.' : undefined); state.dismissExpeditionAbandoned(); }} onReset={() => { setSettingsOpen(false); previousLevel.current = 1; showToast('success', 'Progress reset', 'Your new adventure is ready.'); }} onBack={() => setSettingsOpen(false)} /> : <>{expedition?.phase === 'result' && <section className="expedition-summary"><h2>{expedition.result === 'completed' ? 'Expedition Completed' : expedition.result === 'failed' ? 'Expedition Failed' : 'Expedition Ended'}</h2><p>Rooms cleared: {expedition.completedRooms} · Monsters defeated: {expedition.defeatedMonsters}</p><p>Gold secured: {expedition.securedGold} · Gold lost: {expedition.lostGold} · XP earned: {expedition.earnedXp}</p><p>Active duration: {(expedition.activeElapsedMs / 1000).toFixed(1)}s</p><LootList title={expedition.result === 'failed' ? 'Loot Lost' : 'Loot Secured'} items={expedition.result === 'failed' ? expeditionState.lastLostLoot : expeditionState.lastLoot} /><p>Total loot value: {adjustedLootSale(inventoryValue(expedition.result === 'failed' ? expeditionState.lastLostLoot : expeditionState.lastLoot, LOOT_ITEMS), talentBonuses.lootSaleIncrease)} Gold</p><button className="combat-button" onClick={() => useExpeditionStore.setState({ expedition: null })}>Return to Town</button></section>}<div className="town-actions"><button className="secondary-button" onClick={() => setInventoryOpen(true)}><Package size={18} />Inventory</button><button className="secondary-button" onClick={() => setMerchantOpen(true)}><Store size={18} />Merchant</button><button className="secondary-button talent-town-button" onClick={() => setTalentsOpen(true)}><Sparkles size={18} />Talents<b className={expeditionState.availableTalentPoints > 0 ? '' : 'empty'}>{expeditionState.availableTalentPoints}</b></button></div><section className="dungeon-selection">{DUNGEONS.map((dungeon) => { const unlocked = isDungeonUnlocked(dungeon, expeditionState.completedDungeonIds); const completed = expeditionState.completedDungeonIds.includes(dungeon.id); const DungeonIcon = dungeon.id === 'rat-nest' ? Rat : Mountain; const missing = dungeon.unlockRequirements.filter((id) => !expeditionState.completedDungeonIds.includes(id)).map((id) => DUNGEONS.find((entry) => entry.id === id)?.name ?? id); return <article className={`dungeon-tile ${unlocked ? 'dungeon-unlocked' : 'dungeon-locked'}`} key={dungeon.id}><div className="dungeon-tile-icon">{unlocked ? <DungeonIcon size={34} /> : <Lock size={30} />}</div><div className="dungeon-tile-copy"><h2>{dungeon.name}</h2><p>{dungeon.description}</p><div className="dungeon-tile-meta"><span>{dungeon.difficulty}</span><span>{dungeon.roomCount} rooms</span><b className={completed ? 'dungeon-status completed' : unlocked ? 'dungeon-status unlocked' : 'dungeon-status locked'}>{completed ? 'Completed' : unlocked ? 'Unlocked' : 'Locked'}</b></div>{!unlocked && <small>Complete {missing.join(', ')} to unlock.</small>}</div><button className="combat-button" disabled={!unlocked} onClick={() => { resolvedCombatId.current = null; void expeditionState.startExpedition(dungeon.id); }}>Start Expedition</button></article>; })}</section></>}</main> : <>
     <DungeonProgress expedition={expedition} />
+    {expedition.phase === 'room' && expedition.rooms[expedition.currentRoomIndex]?.type !== 'treasure' && <CombatSpeedSelector speed={expeditionState.combatSpeed} availableSpeeds={talentBonuses.combatSpeeds} onSelect={expeditionState.setCombatSpeed} />}
     {expedition.phase === 'decision' && <RoomIntermission expedition={expedition} onContinue={() => { resolvedCombatId.current = null; expeditionState.continueExpedition(); }} onReturn={() => expeditionState.returnToTown()} />}
     {expedition.phase === 'room' && expedition.rooms[expedition.currentRoomIndex]?.type === 'treasure' && <section className="room-decision"><Gem size={32} /><h2>Treasure Found</h2><p>{TREASURE_LOOT.goldReward} Gold added to expedition rewards.</p><button className="combat-button" onClick={() => expeditionState.collectTreasure()}>Continue</button><button className="secondary-button" onClick={() => { expeditionState.collectTreasure(); expeditionState.returnToTown(); }}>Return to Town</button></section>}
     {expedition.phase === 'room' && expedition.rooms[expedition.currentRoomIndex]?.type !== 'treasure' && <>
-    <main className="arena"><CombatantCard title="Explorer" subtitle={`Level ${expeditionState.level}`} portraitIcon={UserRound} variant="player" health={playerState.currentHp} maxHealth={playerState.stats.maxHp} attack={playerState.stats.attack + (currentRoom?.type === 'boss' ? talentBonuses.bossAttack : 0)} defense={playerState.stats.defense} interval={playerState.stats.attackIntervalMs} progress={getAttackProgress(playerState)} remainingMs={getAttackRemainingMs(playerState)} effect={playerEffect} defeated={status === 'defeat'}>
+    <main className="arena"><CombatantCard title="Explorer" subtitle={`Level ${expeditionState.level}`} portraitIcon={UserRound} variant="player" health={playerState.currentHp} maxHealth={playerState.stats.maxHp} attack={playerState.stats.attack + (currentRoom?.type === 'boss' ? talentBonuses.bossAttack : 0)} defense={playerState.stats.defense} interval={playerState.stats.attackIntervalMs} progress={getAttackProgress(playerState)} remainingMs={getAttackRemainingMs(playerState)} effect={playerEffect} defeated={status === 'defeat'} combatSpeed={combatSpeed}>
       <p><Sword size={17} />{weapon?.name}</p><p><Shirt size={17} />{armor?.name}</p>
     </CombatantCard><div className="clash" aria-hidden="true"><Swords size={30} /></div>
-    {currentMonster && <CombatantCard title={currentMonster.name} portraitIcon={getMonsterIcon(currentMonster.id)} variant="enemy" health={enemyState.currentHp} maxHealth={enemyState.stats.maxHp} attack={enemyState.stats.attack} defense={enemyState.stats.defense} interval={enemyState.stats.attackIntervalMs} progress={getAttackProgress(enemyState)} remainingMs={getAttackRemainingMs(enemyState)} effect={enemyEffect} defeated={status === 'victory'}>
+    {currentMonster && <CombatantCard title={currentMonster.name} portraitIcon={getMonsterIcon(currentMonster.id)} variant="enemy" health={enemyState.currentHp} maxHealth={enemyState.stats.maxHp} attack={enemyState.stats.attack} defense={enemyState.stats.defense} interval={enemyState.stats.attackIntervalMs} progress={getAttackProgress(enemyState)} remainingMs={getAttackRemainingMs(enemyState)} effect={enemyEffect} defeated={status === 'victory'} combatSpeed={combatSpeed}>
       <p><Coins className="tone-gold" size={17} />{adjustedMonsterGold(currentMonster.goldReward, talentBonuses.goldPerKill, talentBonuses.goldRewardIncrease)} Gold</p><p><Sparkles className="tone-xp" size={17} />{adjustedMonsterXp(currentMonster.xpReward, talentBonuses.xpPerKill)} XP</p>
     </CombatantCard>}</main>
     <section className="combat-controls">{status === 'victory' ? <p className="combat-result victory"><Trophy size={20} /> Room Victory</p> : status === 'defeat' ? <p className="combat-result defeat"><Skull size={20} /> Expedition Failed</p> : <p className="combat-result">Combat in progress</p>}</section>

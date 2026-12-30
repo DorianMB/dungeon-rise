@@ -1,4 +1,5 @@
 import type { TalentDefinition } from '../../models/player';
+import type { CombatSpeed } from '../../models/combat';
 import type { TalentBonuses } from '../../formulas/stats';
 
 export function xpRequiredForNextLevel(level: number): number { return 50 + 30 * (Math.max(1, Math.floor(level)) - 1); }
@@ -51,4 +52,4 @@ export function getTalentBonuses(unlockedTalentIds: readonly string[], definitio
   }
   return bonuses;
 }
-export function getUnlockedCombatSpeeds(unlockedTalentIds: readonly string[], definitions: readonly TalentDefinition[]): number[] { return getTalentBonuses(unlockedTalentIds, definitions).combatSpeeds; }
+export function getUnlockedCombatSpeeds(unlockedTalentIds: readonly string[], definitions: readonly TalentDefinition[]): CombatSpeed[] { return getTalentBonuses(unlockedTalentIds, definitions).combatSpeeds; }
