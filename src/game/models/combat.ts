@@ -1,10 +1,18 @@
 export type CombatSpeed = 1 | 1.5 | 2;
 
+import type { MonsterPassiveId } from './monster';
+
 export type MonsterPassiveState =
   | { passiveId: 'frenzy'; active: boolean }
   | { passiveId: 'bone-armor'; consumed: boolean; lastDamageReduction: number }
   | { passiveId: 'heavy-strike'; attacksInCycle: number }
-  | { passiveId: 'enrage'; active: boolean };
+  | { passiveId: 'enrage'; active: boolean }
+  | { passiveId: 'regeneration'; activations: number; lastHeal: number }
+  | { passiveId: 'poison-strike'; attacksInCycle: number }
+  | { passiveId: 'fortification'; active: boolean; defenseBonus: number }
+  | { passiveId: 'last-stand'; active: boolean; defenseBonus: number }
+  | { passiveId: 'crushing-blow'; attacksInCycle: number }
+  | { passiveId: 'life-drain'; activations: number; lastHeal: number };
 
 export interface CombatStats {
   maxHp: number;
@@ -31,7 +39,7 @@ export interface CombatEvent {
   attackerId?: string;
   targetId?: string;
   damage?: number;
-  passiveId?: 'frenzy' | 'bone-armor' | 'heavy-strike' | 'enrage';
-  passiveAction?: 'activated' | 'consumed' | 'attack';
+  passiveId?: MonsterPassiveId;
+  passiveAction?: 'activated' | 'consumed' | 'attack' | 'triggered' | 'healed';
   heavyStrike?: boolean;
 }

@@ -16,5 +16,10 @@ export function generateRooms(dungeon: DungeonDefinition, random: () => number =
   if (rooms.some((room, index) => index < rooms.length - 1 && room.type === 'boss') || rooms[rooms.length - 1].type !== 'boss') {
     throw new Error('The final room must be the dungeon boss, with no boss rooms before it.');
   }
+  const minibossRooms = rooms.filter((room) => room.type === 'miniboss');
+  if (dungeon.minibossRoomIndex !== undefined && (minibossRooms.length !== 1 || minibossRooms[0].index !== dungeon.minibossRoomIndex)) {
+    throw new Error('The dungeon must generate its guaranteed miniboss in the configured room.');
+  }
+  if (dungeon.minibossRoomIndex === undefined && minibossRooms.length > 0) throw new Error('A miniboss room requires a configured dungeon position.');
   return rooms;
 }

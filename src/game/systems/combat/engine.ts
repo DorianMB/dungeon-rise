@@ -87,6 +87,13 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
         enemy.stats.attack += ability.effect.amount;
         setPassiveState({ passiveId: 'enrage', active: true });
         addEvent({ type: 'passive', passiveId: ability.id, passiveAction: 'activated', targetId: enemy.id, message: passiveMessage(ability.messages.activated, `${ability.name} activated!`) });
+      } else if (ability.effect.type === 'defense-base-percent') {
+        const state = passiveStates.find((entry) => entry.passiveId === ability.id);
+        if (state?.passiveId !== 'last-stand' || state.active) continue;
+        const defenseBonus = Math.max(1, Math.floor(enemy.stats.defense * ability.effect.percent / 100));
+        enemy.stats.defense += defenseBonus;
+        setPassiveState({ passiveId: 'last-stand', active: true, defenseBonus });
+        addEvent({ type: 'passive', passiveId: ability.id, passiveAction: 'activated', targetId: enemy.id, damage: defenseBonus, message: passiveMessage(ability.messages.activated, `${ability.name} activates: +{defense} Defense.`).replace('{defense}', String(defenseBonus)) });
       }
     }
   };
@@ -129,7 +136,17 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
       if (enemy.currentHp === 0) {
         status = 'victory';
         addEvent({ type: 'victory', message: `${names.player} wins!` });
-      } else activateHealthPassives();
+      } else {
+        const fortificationAbility = snapshot.rules.enemyPassives.find((ability) => ability.id === 'fortification');
+        const fortificationState = passiveStates.find((state) => state.passiveId === 'fortification');
+        if (playerAttackCount === 3 && fortificationAbility?.effect.type === 'defense-base-percent' && fortificationState?.passiveId === 'fortification' && !fortificationState.active) {
+          const defenseBonus = Math.max(1, Math.floor(enemy.stats.defense * fortificationAbility.effect.percent / 100));
+          enemy.stats.defense += defenseBonus;
+          setPassiveState({ passiveId: 'fortification', active: true, defenseBonus });
+          addEvent({ type: 'passive', passiveId: 'fortification', passiveAction: 'activated', targetId: enemy.id, damage: defenseBonus, message: `Fortification activates: +${defenseBonus} Defense.` });
+        }
+        activateHealthPassives();
+      }
     }
 
     const enemyDue = enemy.attackProgressMs >= enemy.stats.attackIntervalMs;
@@ -138,10 +155,18 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
       const heavyAbility = snapshot.rules.enemyPassives.find((ability) => ability.effect.type === 'attack-multiplier');
       const heavyStrike = heavyAbility?.effect.type === 'attack-multiplier' && heavyAbility.trigger.type === 'every-nth-attack' && nextAttackCount % heavyAbility.trigger.count === 0;
       if (heavyStrike && heavyAbility) addEvent({ type: 'passive', passiveId: heavyAbility.id, passiveAction: 'attack', attackerId: enemy.id, targetId: player.id, message: passiveMessage(heavyAbility.messages.attack, `${heavyAbility.name}!`) });
+      const poisonAbility = snapshot.rules.enemyPassives.find((ability) => ability.id === 'poison-strike');
+      const poisonStrike = poisonAbility?.trigger.type === 'every-nth-attack' && poisonAbility.effect.type === 'bonus-base-attack-percent' && nextAttackCount % poisonAbility.trigger.count === 0;
+      const crushingAbility = snapshot.rules.enemyPassives.find((ability) => ability.id === 'crushing-blow');
+      const crushingBlow = crushingAbility?.trigger.type === 'every-nth-attack' && crushingAbility.effect.type === 'ignore-player-defense-percent' && nextAttackCount % crushingAbility.trigger.count === 0;
       const effectiveAttack = heavyStrike && heavyAbility?.effect.type === 'attack-multiplier' ? Math.floor(enemy.stats.attack * heavyAbility.effect.multiplier) : enemy.stats.attack;
-      const baseDamage = calculateDamage(effectiveAttack, player.stats.defense);
+      const ignoredDefense = crushingBlow && crushingAbility?.effect.type === 'ignore-player-defense-percent' ? Math.floor(player.stats.defense * crushingAbility.effect.percent / 100) : 0;
+      const baseDamage = calculateDamage(effectiveAttack, Math.max(0, player.stats.defense - ignoredDefense));
+      const poisonDamage = poisonStrike && poisonAbility?.effect.type === 'bonus-base-attack-percent' ? Math.max(1, Math.floor(enemy.stats.attack * poisonAbility.effect.percent / 100)) : 0;
       const damage = applyDamageReductions(baseDamage, playerHitCount === 0 ? snapshot.rules.firstHitReduction : 0, snapshot.rules.isBoss ? snapshot.rules.bossDamageReduction : 0, snapshot.rules.isBoss ? 0 : snapshot.rules.regularDamageReduction);
-      player.currentHp = Math.max(0, player.currentHp - damage);
+      const totalDamage = damage + poisonDamage;
+      const actualDamage = Math.min(player.currentHp, totalDamage);
+      player.currentHp = Math.max(0, player.currentHp - totalDamage);
       enemy.attackProgressMs = 0;
       playerHitCount += 1;
       enemyAttackCount = nextAttackCount;
@@ -149,10 +174,37 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
         const heavyState = passiveStates.find((state) => state.passiveId === heavyAbility.id);
         if (heavyState?.passiveId === 'heavy-strike') setPassiveState({ passiveId: 'heavy-strike', attacksInCycle: enemyAttackCount % heavyAbility.trigger.count });
       }
-      addEvent({ type: 'attack', attackerId: enemy.id, targetId: player.id, damage, heavyStrike, message: `${names.enemy} deals ${damage} damage to ${names.player}.` });
+      const poisonState = passiveStates.find((state) => state.passiveId === 'poison-strike');
+      if (poisonState?.passiveId === 'poison-strike') setPassiveState({ passiveId: 'poison-strike', attacksInCycle: enemyAttackCount % (poisonAbility?.trigger.type === 'every-nth-attack' ? poisonAbility.trigger.count : 3) });
+      const crushingState = passiveStates.find((state) => state.passiveId === 'crushing-blow');
+      if (crushingState?.passiveId === 'crushing-blow') setPassiveState({ passiveId: 'crushing-blow', attacksInCycle: enemyAttackCount % (crushingAbility?.trigger.type === 'every-nth-attack' ? crushingAbility.trigger.count : 3) });
+      if (poisonStrike && poisonAbility) addEvent({ type: 'passive', passiveId: poisonAbility.id, passiveAction: 'attack', attackerId: enemy.id, targetId: player.id, damage: poisonDamage, message: passiveMessage(poisonAbility.messages.attack, `${poisonAbility.name} deals {damage} extra damage.`).replace('{damage}', String(poisonDamage)) });
+      if (crushingBlow && crushingAbility) addEvent({ type: 'passive', passiveId: crushingAbility.id, passiveAction: 'attack', attackerId: enemy.id, targetId: player.id, damage: ignoredDefense, message: passiveMessage(crushingAbility.messages.attack, `${crushingAbility.name} ignores {defense} Defense.`).replace('{defense}', String(ignoredDefense)) });
+      addEvent({ type: 'attack', attackerId: enemy.id, targetId: player.id, damage: actualDamage, heavyStrike, message: `${names.enemy} deals ${actualDamage} damage to ${names.player}.` });
       if (player.currentHp === 0) {
         status = 'defeat';
         addEvent({ type: 'defeat', message: `${names.player} is defeated.` });
+      } else {
+        const regenerationAbility = snapshot.rules.enemyPassives.find((ability) => ability.id === 'regeneration');
+        const regenerationState = passiveStates.find((state) => state.passiveId === 'regeneration');
+        if (regenerationAbility?.effect.type === 'heal-max-hp-percent' && regenerationState?.passiveId === 'regeneration' && regenerationState.activations < regenerationAbility.trigger.count) {
+          const healed = Math.min(enemy.stats.maxHp - enemy.currentHp, Math.max(1, Math.floor(enemy.stats.maxHp * regenerationAbility.effect.percent / 100)));
+          enemy.currentHp += healed;
+          setPassiveState({ passiveId: 'regeneration', activations: regenerationState.activations + 1, lastHeal: healed });
+          if (healed > 0) {
+            addEvent({ type: 'passive', passiveId: regenerationAbility.id, passiveAction: 'healed', targetId: enemy.id, damage: healed, message: passiveMessage(regenerationAbility.messages.healed, `${regenerationAbility.name} restores {heal} HP.`).replace('{heal}', String(healed)) });
+          }
+        }
+        const lifeDrainAbility = snapshot.rules.enemyPassives.find((ability) => ability.id === 'life-drain');
+        const lifeDrainState = passiveStates.find((state) => state.passiveId === 'life-drain');
+        if (lifeDrainAbility?.effect.type === 'heal-damage-percent' && lifeDrainState?.passiveId === 'life-drain' && lifeDrainState.activations < lifeDrainAbility.trigger.maxActivations) {
+          const healed = Math.min(enemy.stats.maxHp - enemy.currentHp, Math.floor(actualDamage * lifeDrainAbility.effect.percent / 100));
+          enemy.currentHp += healed;
+          setPassiveState({ passiveId: 'life-drain', activations: lifeDrainState.activations + 1, lastHeal: healed });
+          if (healed > 0) {
+            addEvent({ type: 'passive', passiveId: lifeDrainAbility.id, passiveAction: 'healed', targetId: enemy.id, damage: healed, message: passiveMessage(lifeDrainAbility.messages.healed, `${lifeDrainAbility.name} restores {heal} HP.`).replace('{heal}', String(healed)) });
+          }
+        }
       }
     }
     if (untilAttack === 0 && !playerDue && !enemyDue) break;

@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, Coins, FlaskConical, Heart, Lock, Mountain, Rat, Repeat2, Shield, ShieldAlert, Sparkles, Swords, Users } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Clock, Coins, Compass, FlaskConical, Heart, Lock, Repeat2, Shield, ShieldAlert, Sparkles, Swords, Users } from 'lucide-react';
 import { DUNGEONS } from '../data/dungeons';
 import { CONSUMABLES } from '../data/equipment';
 import { TALENTS } from '../data/talents';
@@ -8,6 +8,7 @@ import type { CombatPrediction } from '../game/models/automation';
 import { getTalentBonuses } from '../game/systems/progression/progression';
 import type { Inventory } from '../game/models/item';
 import { adjustedPotionPrice } from '../game/formulas/stats';
+import { getDungeonVisual } from './dungeonVisuals';
 
 function AutomationToggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled: boolean; onChange: (checked: boolean) => void }) {
   return <span className="automation-toggle"><input type="checkbox" aria-label={label} checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} /><span className="automation-switch" aria-hidden="true"><i /></span></span>;
@@ -36,7 +37,7 @@ export function ExplorationView({ completedDungeonIds, consumables, automationSe
   const potionPriceReduction = getTalentBonuses(unlockedTalents, TALENTS).potionPriceReduction;
   const potionHealing = getTalentBonuses(unlockedTalents, TALENTS).potionHealing;
   return <main className="exploration-view">
-    <header className="exploration-page-header"><div><span>THE WILDS BEYOND</span><h2><Mountain size={26} />Exploration</h2><p>Choose a dungeon and prepare for the journey ahead.</p></div><button className="exploration-back-button" onClick={onBack}><ArrowLeft size={17} />Back to Town</button></header>
+    <header className="exploration-page-header"><div><span>THE WILDS BEYOND</span><h2><Compass size={28} />Exploration</h2><p>Choose a dungeon and prepare for the journey ahead.</p><small className="exploration-completion-count">{completedDungeonIds.length} / {DUNGEONS.length} dungeons completed</small></div><button className="exploration-back-button" onClick={onBack}><ArrowLeft size={17} />Back to Town</button></header>
     <section className="automation-settings" aria-labelledby="automation-settings-title">
       <header><div><h2 id="automation-settings-title"><Sparkles size={20} />Automation Settings</h2><p>Preferences never start an expedition by themselves.</p></div><span className="automation-mode">MANUAL</span></header>
       {automationNotice && <p className="automation-notice" role="status">{automationNotice}</p>}
@@ -100,12 +101,13 @@ export function ExplorationView({ completedDungeonIds, consumables, automationSe
     <section className="dungeon-selection" aria-label="Available dungeons">{DUNGEONS.map((dungeon) => {
       const unlocked = isDungeonUnlocked(dungeon, completedDungeonIds);
       const completed = completedDungeonIds.includes(dungeon.id);
-      const DungeonIcon = dungeon.id === 'rat-nest' ? Rat : Mountain;
+      const visual = getDungeonVisual(dungeon.id);
+      const DungeonIcon = visual.icon;
       const missing = dungeon.unlockRequirements.filter((id) => !completedDungeonIds.includes(id)).map((id) => DUNGEONS.find((entry) => entry.id === id)?.name ?? id);
-      return <article className={`dungeon-tile ${unlocked ? 'dungeon-unlocked' : 'dungeon-locked'}`} key={dungeon.id}>
-        <div className="dungeon-tile-icon">{unlocked ? <DungeonIcon size={34} /> : <Lock size={30} />}</div>
-        <div className="dungeon-tile-copy"><h2>{dungeon.name}</h2><p>{dungeon.description}</p><div className="dungeon-tile-meta"><span>{dungeon.difficulty}</span><span>{dungeon.roomCount} rooms</span><b className={completed ? 'dungeon-status completed' : unlocked ? 'dungeon-status unlocked' : 'dungeon-status locked'}>{completed ? 'Completed' : unlocked ? 'Unlocked' : 'Locked'}</b></div>{!unlocked && <small>Complete {missing.join(', ')} to unlock.</small>}</div>
-        <div className="dungeon-start-actions"><button className="combat-button" disabled={!unlocked} onClick={() => onStartExpedition(dungeon.id, false)}>Start Expedition</button>{completed && <button className="automated-start-button" disabled={!hasAutoAdvance || !automationSettings.autoAdvance} title={!hasAutoAdvance ? 'Requires Auto Advance talent.' : !automationSettings.autoAdvance ? 'Enable Auto Advance in Automation Settings first.' : 'Start one explicitly automated expedition.'} onClick={() => onStartExpedition(dungeon.id, true)}><Clock size={16} />Start Automated Expedition</button>}{completed && <button className="repeat-expedition-start" disabled={!hasEndlessExpeditions || !hasAutoAdvance || !automationSettings.autoAdvance || !automationSettings.repeatExpedition} title={!hasEndlessExpeditions ? 'Requires Endless Expeditions.' : !hasAutoAdvance ? 'Requires Auto Advance.' : !automationSettings.autoAdvance ? 'Enable Auto Advance in Automation Settings first.' : !automationSettings.repeatExpedition ? 'Enable Repeat Expedition in Automation Settings first.' : 'Start a repeat session for this dungeon.'} onClick={() => onStartRepeatSession(dungeon.id)}><Repeat2 size={16} />Start Repeat Session</button>}{completed && (!hasAutoAdvance || !automationSettings.autoAdvance) && <small className="automation-requirement"><Lock size={13} />{!hasAutoAdvance ? 'Requires Auto Advance' : 'Enable Auto Advance above'}</small>}</div>
+      return <article className={`dungeon-tile dungeon-rank-${dungeon.rank} ${unlocked ? 'dungeon-unlocked' : 'dungeon-locked'} ${completed ? 'dungeon-completed' : ''}`} key={dungeon.id}>
+        <div className="dungeon-tile-icon" style={{ color: visual.accent, background: visual.background }}><DungeonIcon size={32} /></div>
+        <div className="dungeon-tile-copy"><h2>{dungeon.name}</h2><p>{dungeon.description}</p><div className="dungeon-tile-meta"><span>{dungeon.difficulty}</span><span>{dungeon.roomCount} rooms</span>{dungeon.minibossRoomIndex !== undefined && <span className="dungeon-miniboss-badge"><Swords size={13} />Miniboss</span>}<b className={completed ? 'dungeon-status completed' : unlocked ? 'dungeon-status unlocked' : 'dungeon-status locked'}>{completed ? <><CheckCircle size={14} />Completed</> : unlocked ? 'Unlocked' : <><Lock size={13} />Locked</>}</b></div>{!unlocked && <small className="dungeon-prerequisite">Complete {missing.join(', ')} to unlock</small>}</div>
+        <div className="dungeon-start-actions"><button className="combat-button" disabled={!unlocked} onClick={() => onStartExpedition(dungeon.id, false)}><Swords size={16} />Start Expedition</button>{completed && <button className="automated-start-button" disabled={!hasAutoAdvance || !automationSettings.autoAdvance} title={!hasAutoAdvance ? 'Requires Auto Advance talent.' : !automationSettings.autoAdvance ? 'Enable Auto Advance in Automation Settings first.' : 'Start one explicitly automated expedition.'} onClick={() => onStartExpedition(dungeon.id, true)}><Clock size={16} />Start Automated Expedition</button>}{completed && <button className="repeat-expedition-start" disabled={!hasEndlessExpeditions || !hasAutoAdvance || !automationSettings.autoAdvance || !automationSettings.repeatExpedition} title={!hasEndlessExpeditions ? 'Requires Endless Expeditions.' : !hasAutoAdvance ? 'Requires Auto Advance.' : !automationSettings.autoAdvance ? 'Enable Auto Advance in Automation Settings first.' : !automationSettings.repeatExpedition ? 'Enable Repeat Expedition in Automation Settings first.' : 'Start a repeat session for this dungeon.'} onClick={() => onStartRepeatSession(dungeon.id)}><Repeat2 size={16} />Start Repeat Session</button>}{completed && (!hasAutoAdvance || !automationSettings.autoAdvance) && <small className="automation-requirement"><Lock size={13} />{!hasAutoAdvance ? 'Requires Auto Advance' : 'Enable Auto Advance above'}</small>}</div>
       </article>;
     })}</section>
   </main>;

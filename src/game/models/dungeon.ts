@@ -1,12 +1,12 @@
 import type { MonsterDefinition } from './monster';
 import type { Inventory, TreasureReward } from './item';
 
-export type RoomType = 'combat' | 'treasure' | 'boss';
+export type RoomType = 'combat' | 'miniboss' | 'treasure' | 'boss';
 export interface RoomDefinition { index: number; type: RoomType; monsterId?: string; }
 export interface EncounterOption { type: RoomType; monsterId?: string; chance: number; }
 export interface DungeonDefinition {
   id: string; rank: number; name: string; description: string; difficulty: string; roomCount: number;
-  unlockRequirements: string[]; roomEncounters: EncounterOption[][]; treasureReward?: TreasureReward;
+  unlockRequirements: string[]; roomEncounters: EncounterOption[][]; treasureReward?: TreasureReward; minibossRoomIndex?: number;
 }
 export type ExpeditionResult = 'completed' | 'ended' | 'failed';
 export interface ActiveExpeditionSave { id: string; dungeonId: string; completedRooms: number; temporaryGold: number; loot: Inventory; earnedXp: number; activeElapsedMs: number; }

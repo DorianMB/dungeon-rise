@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeft, BookOpen, Castle, ChartColumn, Check, CheckCircle, Clock, Coins, Compass, Crown, Lock, Package, PackageCheck, PackageOpen, Pencil, Plus, Shield, Sparkles, Swords, Timer, UserMinus, UserRound, UserPlus, Users, X, Zap } from 'lucide-react';
+import { ArrowDown, ArrowLeft, BookOpen, Castle, ChartColumn, Check, CheckCircle, Clock, Coins, Compass, Crown, Lock, Package, PackageCheck, PackageOpen, Pencil, Plus, Shield, Sparkles, Swords, Timer, UserMinus, UserRound, UserPlus, Users, X, Zap } from 'lucide-react';
 import { GUILD_CREATION_COST, GUILD_DUNGEONS, GUILD_PLAYER_GOLD_SHARE, GUILD_PLAYER_LOOT_SHARE, GUILD_PLAYER_XP_SHARE, GUILD_UPGRADES, RECRUITMENT_REFRESH_COST_PER_RANK, getRecruitmentSlotPrice } from '../data/guild';
 import { DUNGEONS } from '../data/dungeons';
 import { LOOT_ITEMS } from '../data/loot';
 import type { ExplorerState, GuildState, GuildUpgradeId, GuildUpgradeRanks, RecruitmentCandidate } from '../game/models/guild';
 import { canAssignExplorer, getExplorerProgression, getExplorerRank, getGuildCapacity, getOpenGuildCapacity, getMissionDurationMs, getDungeonProgression } from '../game/systems/guild/guild';
+import { getDungeonVisual } from './dungeonVisuals';
 
 const RANK_COLORS = { Recruit: '#72BD96', Trained: '#83ADDB', Veteran: '#D4B46A' } as const;
 const RANK_ICONS = { Recruit: Compass, Trained: Shield, Veteran: Crown } as const;
@@ -153,12 +154,19 @@ function ExplorerCard({ explorer, upgrades, completedDungeonIds, guildWriterActi
   onRename: (explorerId: string, name: string) => boolean; onDismiss: (explorerId: string) => boolean; onClaim: (explorerId?: string) => boolean;
 }) {
   const [selectedDungeonId, setSelectedDungeonId] = useState(explorer.dungeonId ?? '');
+  const [missionPickerOpen, setMissionPickerOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameValue, setRenameValue] = useState(explorer.name);
   const [renameError, setRenameError] = useState('');
   const rank = explorer.rank;
   const explorerProgression = getExplorerProgression(explorer, upgrades);
   const assignedDungeon = GUILD_DUNGEONS.find((dungeon) => dungeon.id === explorer.dungeonId);
+  const assignedDungeonVisual = assignedDungeon ? getDungeonVisual(assignedDungeon.id) : undefined;
+  const AssignedDungeonIcon = assignedDungeonVisual?.icon;
+  const selectedDungeon = GUILD_DUNGEONS.find((dungeon) => dungeon.id === selectedDungeonId);
+  const selectedDungeonName = selectedDungeon ? DUNGEONS.find((dungeon) => dungeon.id === selectedDungeon.id)?.name ?? selectedDungeon.id : undefined;
+  const selectedDungeonVisual = selectedDungeon ? getDungeonVisual(selectedDungeon.id) : undefined;
+  const SelectedDungeonIcon = selectedDungeonVisual?.icon;
   const duration = assignedDungeon ? getMissionDurationMs({ speed: explorerProgression.effectiveSpeed }, assignedDungeon) : 0;
   const remaining = Math.max(0, duration - explorer.missionElapsedMs);
   const progress = duration > 0 ? Math.min(1, explorer.missionElapsedMs / duration) : 0;
@@ -178,16 +186,19 @@ function ExplorerCard({ explorer, upgrades, completedDungeonIds, guildWriterActi
       <div className="guild-explorer-xp-track" role="progressbar" aria-label="Explorer XP progress" aria-valuemin={0} aria-valuemax={explorerProgression.xpToNextLevel || 1} aria-valuenow={explorerProgression.maxLevel ? 1 : explorerProgression.xpIntoLevel}><i style={{ width: `${explorerProgression.maxLevel ? 100 : explorerProgression.xpIntoLevel / explorerProgression.xpToNextLevel * 100}%` }} /></div>
       <div className="guild-explorer-xp-footer"><span>Total {explorerProgression.explorerXp} XP</span>{explorerProgression.maxLevel ? <strong>Max Level</strong> : <span>{explorerProgression.xpToNextLevel - explorerProgression.xpIntoLevel} XP to Level {explorerProgression.level + 1}</span>}{explorer.lastLevelUpMissionCycle === explorer.missionCycle && <strong className="guild-level-gained">LEVEL UP!</strong>}</div>
     </section>
-    {explorer.status === 'exploring' && assignedDungeon ? <div className="guild-mission-progress"><div><strong>{DUNGEONS.find((dungeon) => dungeon.id === assignedDungeon.id)?.name}</strong><span>{formatDuration(remaining)} remaining</span></div><div className="guild-progress-track"><i style={{ width: `${progress * 100}%` }} /></div><small>Mission {explorer.missionCycle + 1} · {Math.round(progress * 100)}% complete</small></div> : <p className="guild-idle-label">No active mission. Assign a completed dungeon to begin exploring.</p>}
+    {explorer.status === 'exploring' && assignedDungeon && assignedDungeonVisual && AssignedDungeonIcon ? <div className="guild-mission-progress"><div><span className="guild-mission-icon" style={{ color: assignedDungeonVisual.accent, background: assignedDungeonVisual.background }}><AssignedDungeonIcon size={18} /></span><strong>{DUNGEONS.find((dungeon) => dungeon.id === assignedDungeon.id)?.name}</strong><span>{formatDuration(remaining)} remaining</span></div><div className="guild-progress-track"><i style={{ width: `${progress * 100}%` }} /></div><small>Mission {explorer.missionCycle + 1} · {Math.round(progress * 100)}% complete</small></div> : <p className="guild-idle-label">No active mission. Assign a completed dungeon to begin exploring.</p>}
     <div className="guild-pending"><div><span>Player Gold Share</span><strong>{explorer.pending.netGold}</strong></div><div><span>Player XP</span><strong>{explorer.pending.xp}</strong></div><div><span>Completed Missions</span><strong>{explorer.pending.completedMissions}</strong></div><div><span>Loot Value</span><strong>{poolLootValue(explorer.pending.loot)}</strong></div></div>
     {explorer.pending.loot.length > 0 && <div className="guild-pending-loot">{explorer.pending.loot.map((entry) => <span key={entry.itemId}>{LOOT_ITEMS.find((item) => item.id === entry.itemId)?.name ?? entry.itemId} ×{entry.quantity}</span>)}</div>}
     <footer className="guild-explorer-footer">
-    <div className="guild-assignment"><label htmlFor={`guild-dungeon-${explorer.id}`}>Assign Dungeon</label><select id={`guild-dungeon-${explorer.id}`} value={selectedDungeonId} onChange={(event) => setSelectedDungeonId(event.target.value)}><option value="">Choose a dungeon</option>{GUILD_DUNGEONS.map((dungeon) => {
+    <div className="guild-assignment"><label>Assign Dungeon</label><div className="guild-mission-picker"><button type="button" className="guild-mission-picker-trigger" aria-expanded={missionPickerOpen} onClick={() => setMissionPickerOpen(!missionPickerOpen)}>{SelectedDungeonIcon && selectedDungeonVisual ? <span style={{ color: selectedDungeonVisual.accent, background: selectedDungeonVisual.background }}><SelectedDungeonIcon size={18} /></span> : <Compass size={18} />}<strong>{selectedDungeonName ?? 'Choose a dungeon'}</strong><ArrowDown size={16} /></button>{missionPickerOpen && <div className="guild-mission-picker-menu" role="listbox" aria-label="Available guild missions">{GUILD_DUNGEONS.map((dungeon) => {
       const name = DUNGEONS.find((entry) => entry.id === dungeon.id)?.name ?? dungeon.id;
-      const eligibility = canAssignExplorer({ explorationPower: getExplorerProgression(explorer, upgrades).effectivePower }, dungeon.id, completedDungeonIds);
-      const reason = eligibility.ok ? '' : eligibility.reason === 'complete-dungeon-first' ? ' — Complete Dungeon First' : ' — Insufficient Exploration Power';
-      return <option key={dungeon.id} value={dungeon.id} disabled={!eligibility.ok}>{name}{reason}</option>;
-    })}</select><button disabled={!guildWriterActive || !canChange || !canAssignExplorer({ explorationPower: getExplorerProgression(explorer, upgrades).effectivePower }, selectedDungeonId, completedDungeonIds).ok} onClick={() => {
+      const visual = getDungeonVisual(dungeon.id);
+      const DungeonIcon = visual.icon;
+      const eligibility = canAssignExplorer({ explorationPower: explorerProgression.effectivePower }, dungeon.id, completedDungeonIds);
+      const reason = eligibility.ok ? 'Available' : eligibility.reason === 'complete-dungeon-first' ? 'Dungeon not completed' : 'Insufficient Exploration Power';
+      const durationLabel = formatDuration(getMissionDurationMs({ speed: explorerProgression.effectiveSpeed }, dungeon));
+      return <button type="button" role="option" aria-selected={selectedDungeonId === dungeon.id} disabled={!eligibility.ok} key={dungeon.id} onClick={() => { setSelectedDungeonId(dungeon.id); setMissionPickerOpen(false); }}><span style={{ color: visual.accent, background: visual.background }}><DungeonIcon size={18} /></span><span><strong>{name}</strong><small>Rank {dungeon.rank} · {durationLabel} · {reason}</small></span></button>;
+    })}</div>}</div><button disabled={!guildWriterActive || !canChange || !canAssignExplorer({ explorationPower: explorerProgression.effectivePower }, selectedDungeonId, completedDungeonIds).ok} onClick={() => {
       const changing = explorer.status === 'exploring';
       if (changing && !window.confirm('Change Dungeon? The unfinished mission will be stopped with no partial reward. Accumulated rewards will be kept.')) return;
       if (onAssign(explorer.id, selectedDungeonId)) setSelectedDungeonId(selectedDungeonId);
