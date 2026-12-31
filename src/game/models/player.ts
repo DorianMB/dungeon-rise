@@ -23,8 +23,7 @@ export type TalentEffect =
   | { type: 'victory-healing'; amount: number }
   | { type: 'treasure-healing'; amount: number }
   | { type: 'potion-price-reduction'; amount: number }
-  | { type: 'gold-per-kill'; amount: number }
-  | { type: 'xp-per-kill'; amount: number }
+  | { type: 'xp-reward-increase'; amount: number }
   | { type: 'loot-sale-increase'; amount: number }
   | { type: 'treasure-item'; itemId: string; quantity: number }
   | { type: 'loot-chance-increase'; amount: number }

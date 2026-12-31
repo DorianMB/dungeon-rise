@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
-import { AlertCircle, Download, Info, Settings as SettingsIcon, Trash2, Upload } from 'lucide-react';
+import { AlertCircle, ChartColumn, Download, Info, Settings as SettingsIcon, Trash2, Upload } from 'lucide-react';
 import project from '../../package.json';
 
 type SettingsDialog = 'import' | 'reset' | null;
 
-export function SettingsView({ lastSavedAt, onExportSave, validateImport, onImportSave, onResetProgress, onImported, onReset, onBack }: {
+export function SettingsView({ lastSavedAt, onExportSave, validateImport, onImportSave, onResetProgress, onImported, onReset, onIncomeStatistics, onBack }: {
   lastSavedAt: string | null;
   onExportSave: () => Promise<string>;
   validateImport: (serialized: string) => Promise<void>;
@@ -12,6 +12,7 @@ export function SettingsView({ lastSavedAt, onExportSave, validateImport, onImpo
   onResetProgress: () => Promise<void>;
   onImported: () => void;
   onReset: () => void;
+  onIncomeStatistics: () => void;
   onBack: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -95,6 +96,7 @@ export function SettingsView({ lastSavedAt, onExportSave, validateImport, onImpo
 
   return <main className="settings-view">
     <header className="settings-header"><h2><SettingsIcon size={24} />Settings</h2><button className="secondary-button" onClick={onBack}>Back to Town</button></header>
+    <section className="settings-section income-statistics-link"><div><h3><ChartColumn size={19} />Income Statistics</h3><p>Review secured personal and guild income by source.</p></div><button onClick={onIncomeStatistics}><ChartColumn size={17} />Open Income Statistics</button></section>
     <section className="settings-section save-management"><h3>Save Management</h3>
       <article className="settings-action-row"><div><h4>Export Save</h4><p>Download an encrypted copy of your current progress.</p></div><button disabled={busy !== null} onClick={() => void handleExport()}><Download size={18} />{busy === 'export' ? 'Exporting...' : 'Export Save'}</button></article>
       <article className="settings-action-row"><div><h4>Import Save</h4><p>Replace your progress with a valid encrypted save file.</p></div><button disabled={busy !== null} onClick={() => fileInput.current?.click()}><Upload size={18} />{busy === 'import' ? 'Checking...' : 'Import Save'}</button><input ref={fileInput} type="file" accept=".json,application/json" onChange={(event) => void handleFile(event)} /></article>

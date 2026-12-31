@@ -16,6 +16,8 @@ export interface ExpeditionState {
   phase: 'preparation' | 'room' | 'decision' | 'result'; result?: ExpeditionResult; securedGold: number; lostGold: number;
   loot: Inventory; currentRoomLoot: Inventory; roomHealingMessages: string[]; currentRoomGoldReward: number; currentRoomXpReward: number;
   temporaryAttackBonus: number; temporaryDefenseBonus: number;
+  goldRemainder: number;
+  incomeAttribution: { personalManual: { directGold: number; loot: Inventory }; personalAuto: { directGold: number; loot: Inventory } };
 }
 export function isDungeonUnlocked(dungeon: DungeonDefinition, unlockedAndCompletedIds: readonly string[]): boolean {
   return unlockedAndCompletedIds.includes(dungeon.id) || dungeon.unlockRequirements.every((id) => unlockedAndCompletedIds.includes(id));

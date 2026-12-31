@@ -3717,6 +3717,237 @@ body {
 @media (max-width: 1000px) { .guild-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); } .guild-recruitment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 680px) { .guild-view { width: min(1180px, calc(100% - 24px)); } .guild-page-header { align-items: flex-start; flex-direction: column; } .guild-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .guild-summary > button { min-height: 40px; } .guild-explorer-grid, .guild-recruitment-grid { grid-template-columns: 1fr; } .guild-pending { grid-template-columns: repeat(3, minmax(0, 1fr)); } .guild-assignment { grid-template-columns: 1fr 1fr; } .guild-assignment select { grid-column: 1 / -1; } .guild-assignment > button { min-height: 42px; } }
 
+/* V1.5.0 economy and guild management presentation */
+.guild-view { max-width: 1240px; gap: 22px; color: #E8E6DF; }
+.guild-page-header { min-height: 76px; padding: 14px 18px; }
+.guild-page-header > div { min-width: 0; }
+.guild-page-header h2 { font: 700 28px/1.2 Georgia, 'Times New Roman', serif; }
+.guild-page-header h2 svg { color: #D4AF65; }
+.guild-income-button { min-height: 40px; padding: 0 13px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: #D4AF65; background: #473A24; border: 1px solid #80683D; border-radius: 8px; font-weight: 700; }
+.guild-income-button:hover { border-color: #D4AF65; }
+.guild-overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.guild-overview-card { min-width: 0; min-height: 128px; padding: 15px; display: flex; flex-direction: column; align-items: flex-start; background: #171E2A; border: 1px solid #303A49; border-radius: 11px; }
+.guild-overview-card > div:first-child { display: flex; align-items: center; gap: 8px; color: #9CA3AF; font-size: 12px; font-weight: 700; }
+.guild-overview-card > div:first-child svg { color: #D4AF65; }
+.guild-overview-card.capacity > div:first-child svg { color: #83ADDB; }
+.guild-overview-card.active > div:first-child svg { color: #4DAE7B; }
+.guild-overview-card > strong { margin-top: 10px; color: #E8E6DF; font-size: 25px; line-height: 1.15; }
+.guild-overview-card > small { margin-top: auto; padding-top: 8px; display: inline-flex; align-items: center; gap: 5px; color: #9CA3AF; font-size: 11px; }
+.guild-overview-card .pending-gold-value { color: #D4AF65; font-size: 22px; }
+.guild-capacity-track { width: 100%; height: 6px; margin: 9px 0 0; overflow: hidden; background: #303A49; border-radius: 9px; }
+.guild-capacity-track i { display: block; height: 100%; background: #83ADDB; border-radius: inherit; }
+.guild-overview-card.pending > small svg { color: #B399ED; }
+.guild-recruitment-panel, .guild-pending-rewards, .guild-upgrades-section, .guild-player-share { padding: 17px; background: #111722; border: 1px solid #303A49; border-radius: 12px; }
+.guild-recruitment-panel > h3, .guild-roster-heading h3, .guild-pending-rewards > header h3, .guild-upgrades-section > header h3, .guild-player-share > header h3 { margin: 0; color: #E8E6DF; font: 700 19px/1.25 Georgia, 'Times New Roman', serif; }
+.guild-recruitment-actions { margin-top: 13px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.guild-slot-unlock, .guild-recruit-action { min-width: 0; min-height: 104px; padding: 13px; display: flex; align-items: center; gap: 11px; background: #171E2A; border: 1px solid #303A49; border-radius: 10px; }
+.recruitment-action-icon { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; color: #D4AF65; background: #473A24; border-radius: 9px; }
+.guild-recruit-action .recruitment-action-icon { color: #8DB8DC; background: #1C3044; }
+.recruitment-action-copy { min-width: 0; flex: 1; }
+.recruitment-action-copy h4 { margin: 0 0 5px; color: #E8E6DF; font-size: 13px; }
+.recruitment-action-copy strong, .recruitment-action-copy small { display: block; color: #D4AF65; font-size: 12px; }
+.recruitment-action-copy small { margin-top: 4px; color: #9CA3AF; font-size: 10px; line-height: 1.4; }
+.guild-unlock-slot-button, .guild-open-recruitment-button { min-height: 40px; flex: 0 0 auto; padding: 0 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #101620; background: #D4AF65; border: 1px solid #D4AF65; border-radius: 8px; font-size: 11px; font-weight: 800; }
+.guild-open-recruitment-button { color: #8DB8DC; background: #1C3044; border-color: #5A9CE8; }
+.guild-unlock-slot-button:disabled, .guild-open-recruitment-button:disabled { color: #9CA3AF; background: #303A49; border-color: #303A49; cursor: not-allowed; }
+.guild-roster-section { display: flex; flex-direction: column; gap: 12px; }
+.guild-roster-heading { padding: 0 1px; }
+.guild-roster-heading p { margin: 5px 0 0; color: #9CA3AF; font-size: 12px; }
+.guild-explorer-grid { gap: 14px; }
+.guild-explorer-card { display: flex; flex-direction: column; gap: 10px; padding: 15px; border-top-width: 1px; }
+.guild-explorer-heading { min-height: 66px; align-items: center; }
+.guild-rank-icon { width: 58px; height: 58px; border-radius: 50%; }
+.guild-explorer-heading h3 { font: 700 18px/1.2 Georgia, 'Times New Roman', serif; }
+.guild-explorer-heading .guild-explorer-status { margin-left: auto; }
+.guild-explorer-progression { padding: 10px; background: #101620; border: 1px solid #27313F; border-radius: 9px; }
+.guild-progression-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.guild-progression-stats > span, .guild-effective-rewards > span { min-width: 0; padding: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: #9CA3AF; background: #171E2A; border: 1px solid #27313F; border-radius: 7px; font-size: 10px; }
+.guild-progression-stats svg, .guild-effective-rewards svg { color: #D4AF65; }
+.guild-progression-stats strong, .guild-effective-rewards strong { color: #E8E6DF; font-size: 13px; }
+.guild-progression-stats small, .guild-effective-rewards small { flex-basis: 100%; color: #9CA3AF; font-size: 9px; line-height: 1.35; }
+.guild-effective-rewards { margin-top: 7px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.guild-explorer-xp-heading, .guild-explorer-xp-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #9CA3AF; font-size: 10px; }
+.guild-explorer-xp-heading { margin-top: 10px; }
+.guild-explorer-xp-heading > span { display: inline-flex; align-items: center; gap: 5px; }
+.guild-explorer-xp-heading svg { color: #B399ED; }
+.guild-explorer-xp-heading strong { color: #E8E6DF; }
+.guild-explorer-xp-track { height: 5px; margin-top: 5px; overflow: hidden; background: #303A49; border-radius: 9px; }
+.guild-explorer-xp-track i { display: block; height: 100%; background: #B399ED; border-radius: inherit; }
+.guild-explorer-xp-footer { margin-top: 5px; }
+.guild-explorer-xp-footer > strong { color: #D4AF65; font-size: 9px; }
+.guild-level-gained { color: #36A269 !important; }
+.guild-mission-progress { margin: 0; padding: 10px; background: #101620; border: 1px solid #27313F; border-radius: 8px; }
+.guild-mission-progress > div:first-child { align-items: center; }
+.guild-idle-label { margin: 0; padding: 10px; background: #101620; border: 1px solid #27313F; border-radius: 8px; }
+.guild-pending { margin: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.guild-pending > div { min-height: 52px; }
+.guild-pending strong { overflow-wrap: anywhere; }
+.guild-pending-loot { margin-top: 0; }
+.guild-claim-button { margin-top: 0; }
+.guild-assignment { margin-top: 0; }
+.guild-assignment-note { margin: -5px 0 0; }
+.guild-pending-rewards > header, .guild-upgrades-section > header, .guild-player-share > header { margin-bottom: 13px; }
+.guild-pending-rewards > header > div > h3, .guild-upgrades-section > header h3 { display: flex; align-items: center; gap: 8px; }
+.guild-pending-rewards > header svg, .guild-upgrades-section > header svg { color: #D4AF65; }
+.guild-pending-rewards > header p, .guild-upgrades-section > header p, .guild-player-share > header p { margin: 4px 0 0; color: #9CA3AF; font-size: 11px; }
+.guild-pending-total-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.guild-pending-total-grid > article { min-width: 0; padding: 11px; display: grid; grid-template-columns: 22px 1fr; align-items: center; column-gap: 8px; background: #171E2A; border: 1px solid #303A49; border-radius: 8px; }
+.guild-pending-total-grid svg { grid-row: span 2; color: #D4AF65; }
+.guild-pending-total-grid strong { color: #E8E6DF; font-size: 18px; }
+.guild-pending-total-grid span { color: #9CA3AF; font-size: 10px; }
+.guild-pending-reward-list { margin-top: 10px; display: grid; gap: 7px; }
+.guild-pending-reward-row { min-width: 0; padding: 9px; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; background: #101620; border: 1px solid #27313F; border-radius: 8px; }
+.guild-pending-reward-icon { width: 32px; height: 32px; display: grid; place-items: center; color: #D4AF65; background: #473A24; border-radius: 7px; }
+.guild-pending-reward-row > strong { color: #E8E6DF; font-size: 12px; }
+.guild-quantity-badge { padding: 3px 6px; color: #D4AF65; background: #473A24; border: 1px solid #80683D; border-radius: 6px; font-size: 10px; font-weight: 800; }
+.guild-pending-reward-row small { color: #9CA3AF; font-size: 10px; }
+.guild-pending-reward-row > b { color: #D4AF65; font-size: 11px; white-space: nowrap; }
+.guild-no-pending { min-height: 54px; margin-top: 9px; display: flex; align-items: center; justify-content: center; gap: 8px; color: #9CA3AF; background: #101620; border: 1px dashed #303A49; border-radius: 8px; font-size: 12px; }
+.guild-no-pending svg { color: #9CA3AF; }
+.guild-claim-all-button { width: 100%; min-height: 42px; margin-top: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: #81D3A6; background: #183423; border: 1px solid #315540; border-radius: 8px; font-weight: 800; }
+.guild-claim-all-button:disabled { color: #9CA3AF; background: #303A49; border-color: #303A49; cursor: not-allowed; }
+.guild-upgrade-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.guild-upgrade-card { min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 9px; background: #171E2A; border: 1px solid #303A49; border-radius: 9px; }
+.guild-upgrade-icon { width: 46px; height: 46px; display: grid; place-items: center; color: var(--upgrade-color); background: var(--upgrade-background); border-radius: 9px; }
+.guild-upgrade-copy h3 { margin: 0; color: #E8E6DF; font-size: 13px; }
+.guild-upgrade-copy p { margin: 4px 0 0; color: #9CA3AF; font-size: 10px; line-height: 1.45; }
+.guild-upgrade-rank > strong { color: #E8E6DF; font-size: 10px; }
+.guild-upgrade-segments { margin-top: 5px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.guild-upgrade-segments i { height: 5px; background: #303A49; border-radius: 9px; }
+.guild-upgrade-segments i.filled { background: var(--upgrade-color); }
+.guild-upgrade-bonuses { display: flex; justify-content: space-between; gap: 8px; }
+.guild-upgrade-bonuses > span { display: grid; gap: 3px; color: #9CA3AF; font-size: 9px; }
+.guild-upgrade-bonuses strong { color: #E8E6DF; font-size: 12px; }
+.guild-upgrade-button { min-height: 38px; margin-top: auto; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: #101620; background: #D4AF65; border: 1px solid #D4AF65; border-radius: 7px; font-size: 10px; font-weight: 800; }
+.guild-upgrade-button:disabled { color: #9CA3AF; background: #303A49; border-color: #303A49; cursor: not-allowed; }
+.guild-upgrade-button.maxed { color: #D4AF65; background: #473A24; border-color: #80683D; }
+.guild-upgrade-button small { font-size: 9px; }
+.guild-share-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.guild-share-card { min-height: 78px; padding: 11px; display: grid; grid-template-columns: 25px 1fr; align-items: center; column-gap: 8px; background: #171E2A; border: 1px solid #303A49; border-radius: 9px; }
+.guild-share-card > svg { grid-row: span 2; color: #D4AF65; }
+.guild-share-card > strong { color: #E8E6DF; font-size: 21px; }
+.guild-share-card > span { color: #9CA3AF; font-size: 11px; }
+.guild-share-card.loot > svg { color: #81D3A6; }
+.guild-share-card.xp > svg { color: #B399ED; }
+.guild-player-share > small { margin-top: 10px; display: flex; align-items: center; gap: 6px; color: #9CA3AF; font-size: 10px; }
+.guild-player-share > small svg { color: #D4AF65; }
+.income-statistics-view { width: min(1080px, calc(100% - 40px)); margin: 20px auto 36px; display: flex; flex-direction: column; gap: 16px; }
+.income-statistics-header { min-height: 70px; padding: 14px 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #111722; border: 1px solid #303A49; border-radius: 11px; }
+.income-statistics-header > div { display: flex; align-items: center; gap: 9px; color: #D4AF65; }
+.income-statistics-header h2 { margin: 0; color: #D4AF65; font: 700 24px Georgia, 'Times New Roman', serif; }
+.income-total-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.income-total-card { min-width: 0; padding: 15px; background: #171E2A; border: 1px solid #303A49; border-radius: 10px; }
+.income-total-card > div { display: flex; align-items: center; gap: 8px; color: #9CA3AF; font-size: 11px; }
+.income-total-card > div svg { color: #D4AF65; }
+.income-total-card > strong { display: block; margin-top: 9px; color: #E8E6DF; font-size: 23px; }
+.income-total-card.income-gold > div svg, .income-total-card.income-gold > strong, .income-gold { color: #D4AF65; }
+.income-total-card.income-loot > div svg, .income-loot { color: #81D3A6; }
+.income-total-card.income-xp > div svg, .income-xp { color: #B399ED; }
+.income-table-card { padding: 14px; background: #111722; border: 1px solid #303A49; border-radius: 11px; }
+.income-table-scroll { overflow-x: auto; }
+.income-table-scroll table { width: 100%; border-collapse: collapse; }
+.income-table-scroll th, .income-table-scroll td { padding: 12px; border-bottom: 1px solid #27313F; text-align: right; }
+.income-table-scroll thead th { color: #9CA3AF; font-size: 11px; font-weight: 700; }
+.income-table-scroll thead th:first-child, .income-table-scroll tbody th { text-align: left; }
+.income-table-scroll tbody th { color: #E8E6DF; font-size: 12px; }
+.income-table-scroll tbody th svg { margin-right: 7px; vertical-align: middle; color: #D4AF65; }
+.income-table-scroll tbody td { color: #E8E6DF; font-size: 13px; font-variant-numeric: tabular-nums; }
+.income-source-cards { display: none; }
+.income-statistics-note { margin: 10px 0 0; color: #9CA3AF; font-size: 10px; }
+.settings-income-section { margin-top: 14px; }
+.guild-view button:focus-visible, .income-statistics-view button:focus-visible { outline: 2px solid #D4AF65; outline-offset: 3px; }
+@media (max-width: 1000px) { .guild-upgrade-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .guild-recruitment-actions { grid-template-columns: 1fr; } }
+@media (max-width: 680px) {
+  .guild-view, .income-statistics-view { width: calc(100% - 24px); margin-top: 12px; gap: 13px; }
+  .guild-page-header { align-items: center; flex-direction: row; padding: 12px; }
+  .guild-page-header h2 { font-size: 20px; }
+  .guild-income-button { min-height: 36px; padding: 0 9px; font-size: 10px; }
+  .guild-overview-grid { grid-template-columns: 1fr; }
+  .guild-overview-card { min-height: 105px; }
+  .guild-slot-unlock, .guild-recruit-action { align-items: flex-start; flex-wrap: wrap; }
+  .recruitment-action-copy { flex-basis: calc(100% - 54px); }
+  .guild-unlock-slot-button, .guild-open-recruitment-button { width: 100%; }
+  .guild-progression-stats, .guild-effective-rewards { grid-template-columns: 1fr; }
+  .guild-pending { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guild-pending-total-grid { grid-template-columns: 1fr; }
+  .guild-pending-reward-row { grid-template-columns: 32px minmax(0, 1fr) auto; }
+  .guild-pending-reward-row small { grid-column: 2; }
+  .guild-pending-reward-row > b { grid-column: 3; grid-row: 2; }
+  .guild-upgrade-grid { grid-template-columns: 1fr; }
+  .guild-share-grid, .income-total-grid { grid-template-columns: 1fr; }
+  .income-statistics-header h2 { font-size: 19px; }
+  .income-table-scroll { display: none; }
+  .income-source-cards { display: grid; gap: 8px; }
+  .income-source-card { padding: 11px; background: #171E2A; border: 1px solid #303A49; border-radius: 8px; }
+  .income-source-card h3 { margin: 0 0 7px; display: flex; align-items: center; gap: 7px; color: #E8E6DF; font-size: 12px; }
+  .income-source-card h3 svg { color: #D4AF65; }
+  .income-source-card > div { padding: 4px 0; display: flex; justify-content: space-between; color: #9CA3AF; font-size: 10px; }
+  .guild-candidate-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .guild-view *, .income-statistics-view * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+
+/* Final V1.5 candidate card overrides (placed after legacy guild rules). */
+.guild-recruit-action { border-left: 1px solid #3B4657; }
+.guild-recruitment-modal { width: min(960px, 100%); padding: 24px; background: #171C28; border-color: #303644; border-radius: 16px; }
+.guild-recruitment-modal > header h2 { display: flex; align-items: center; gap: 8px; color: #D4B46A; }
+.guild-candidate-card { min-height: 100%; padding: 14px; background: #171C28; border-color: #303644; }
+.guild-candidate-portrait { width: 100%; height: 120px; margin: 0 0 11px; color: #83ADDB; background: #203344; border: 0; border-radius: 8px; }
+.guild-candidate-portrait > svg:first-child { width: 48px; height: 48px; }
+.guild-candidate-rank-icon, .guild-candidate-rank { display: none; }
+.guild-candidate-card h3 { margin: 0 0 12px; color: #EAE6DB; font-family: inherit; font-size: 18px; font-weight: 600; line-height: 1.2; }
+.guild-candidate-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.guild-candidate-stats span { min-height: 72px; padding: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: #9CA8B8; background: #121620; border-color: #303644; }
+.guild-candidate-stats span:first-child svg { color: #DC7474; }
+.guild-candidate-stats span:last-child svg { color: #83ADDB; }
+.guild-candidate-stats strong { margin-left: 0; font-size: 16px; }
+.guild-candidate-stats small { color: #9CA8B8; font-size: 10px; }
+.guild-candidate-cost { margin: 12px 0; color: #D4B46A; }
+.guild-candidate-card > button { width: 100%; min-height: 42px; margin-top: auto; }
+.guild-refresh-button { min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; color: #D4B46A; background: #121620; border: 1px solid #80683D; border-radius: 8px; font-weight: 700; }
+.guild-cancel-button { min-height: 40px; padding: 0 12px; color: #EAE6DB; background: #212736; border: 1px solid #303644; border-radius: 8px; }
+.guild-modal-backdrop { background: #000000a6; }
+.guild-explorer-heading .guild-rank-icon { width: 64px; height: 64px; color: #83ADDB; background: #203344; border: 0; border-radius: 8px; }
+.guild-explorer-status.idle { color: #9CA8B8; background: #252B36; border-color: #3A4351; }
+.guild-explorer-status.exploring { color: #4DAE7B; background: #18362A; border-color: #315540; }
+.guild-explorer-progression, .guild-mission-progress, .guild-pending > div { background: #121620; border-color: #303644; }
+.guild-mission-progress .guild-progress-track { height: 8px; background: #303644; }
+.guild-mission-progress .guild-progress-track i { background: #83ADDB; }
+.guild-explorer-footer { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.guild-explorer-actions { display: flex; align-items: stretch; gap: 7px; }
+.guild-explorer-actions > button { min-height: 40px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #9CA8B8; background: #121620; border: 1px solid #303644; border-radius: 7px; font-size: 10px; font-weight: 700; }
+.guild-explorer-actions > .guild-claim-button { min-width: 0; flex: 1; margin: 0; color: #121620; background: #D4B46A; border-color: #D4B46A; }
+.guild-explorer-actions > .guild-dismiss-button { color: #DC7474; background: #2A1D23; border-color: #673B42; }
+.guild-explorer-actions > button:disabled { color: #646D7C; background: #252B36; border-color: #303644; cursor: not-allowed; }
+.guild-assignment > button:not(.guild-recall-button) { color: #83ADDB; background: #182638; border-color: #395C7A; }
+.guild-assignment > .guild-recall-button { color: #DC7474; background: #2A1D23; border-color: #673B42; }
+.guild-pending-reward-icon { width: 44px; height: 44px; color: #4DAE7B; background: #1B352C; }
+.guild-pending-total-grid > article { background: #121620; border-color: #303644; }
+.guild-pending-total-grid > article:nth-child(2) svg { color: #B399ED; }
+.guild-pending-total-grid > article:nth-child(3) svg { color: #4DAE7B; }
+.guild-claim-all-button { color: #121620; background: #D4B46A; border-color: #D4B46A; }
+.guild-claim-all-button:disabled { color: #646D7C; background: #252B36; border-color: #303644; }
+.guild-share-card { grid-template-columns: 1fr; justify-items: center; gap: 3px; background: #121620; border-color: #303644; text-align: center; }
+.guild-share-card > svg { grid-row: auto; width: 24px; height: 24px; }
+.guild-share-card > strong { color: #D4B46A; font-size: 28px; }
+.guild-share-card.loot > strong { color: #4DAE7B; }
+.guild-share-card.xp > strong { color: #B399ED; }
+.guild-overview-card, .guild-recruitment-panel, .guild-pending-rewards, .guild-upgrades-section, .guild-player-share, .guild-explorer-card { border-color: #303644; }
+@media (max-width: 680px) {
+  .guild-explorer-actions { flex-wrap: wrap; }
+  .guild-explorer-actions > button { flex: 1 1 calc(50% - 7px); }
+  .guild-explorer-actions > .guild-claim-button { flex: 1 1 100%; order: 3; }
+  .guild-assignment > button { min-width: 0; }
+}
+.guild-unlock-slot-button, .guild-open-recruitment-button, .guild-candidate-card > button { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+.guild-unlock-slot-button:hover:not(:disabled), .guild-candidate-card > button:hover:not(:disabled) { background: #E5C47E; border-color: #E5C47E; }
+.guild-recruitment-modal { max-height: min(90vh, 880px); overflow: auto; }
+@media (max-width: 680px) {
+  .guild-recruit-action { border-left: 1px solid #303644; }
+  .guild-candidate-portrait { height: 120px; }
+  .guild-recruitment-modal { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .guild-unlock-slot-button, .guild-open-recruitment-button, .guild-candidate-card > button { transition: none; } }
+
 /* V1.3.0 dynamic explorer recruitment */
 .guild-roster-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .guild-roster-heading h3 { margin: 0; color: #E8E6DF; font-size: 19px; }
@@ -3735,6 +3966,24 @@ body {
 .guild-modal-meta span { display: inline-flex; align-items: center; gap: 6px; }
 .guild-modal-meta svg { color: #D4B46A; }
 .guild-candidate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.guild-recruit-action { border-left-color: #3B4657; }
+.guild-recruitment-modal { width: min(960px, 100%); padding: 24px; background: #171C28; border-color: #303644; border-radius: 16px; }
+.guild-recruitment-modal > header h2 { display: flex; align-items: center; gap: 8px; color: #D4B46A; }
+.guild-candidate-card { min-height: 100%; padding: 14px; background: #171C28; border-color: #303644; }
+.guild-candidate-portrait { width: 100%; height: 120px; margin: 0 0 11px; color: #83ADDB; background: #203344; border: 0; border-radius: 8px; }
+.guild-candidate-portrait > svg:first-child { width: 48px; height: 48px; }
+.guild-candidate-rank-icon, .guild-candidate-rank { display: none; }
+.guild-candidate-card h3 { margin: 0 0 12px; color: #EAE6DB; font-family: inherit; font-size: 18px; font-weight: 600; line-height: 1.2; }
+.guild-candidate-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.guild-candidate-stats span { min-height: 72px; padding: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: #9CA8B8; background: #121620; border-color: #303644; }
+.guild-candidate-stats span:first-child svg { color: #DC7474; }
+.guild-candidate-stats span:last-child svg { color: #83ADDB; }
+.guild-candidate-stats strong { margin-left: 0; font-size: 16px; }
+.guild-candidate-stats small { color: #9CA8B8; font-size: 10px; }
+.guild-candidate-cost { margin: 12px 0; color: #D4B46A; }
+.guild-candidate-card > button { width: 100%; min-height: 42px; margin-top: auto; }
+.guild-refresh-button { min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; color: #D4B46A; background: #121620; border: 1px solid #80683D; border-radius: 8px; font-weight: 700; }
+.guild-cancel-button { min-height: 40px; padding: 0 12px; color: #EAE6DB; background: #212736; border: 1px solid #303644; border-radius: 8px; }
 .guild-candidate-card { min-width: 0; padding: 15px; display: flex; flex-direction: column; align-items: center; background: #171C28; border: 1px solid #303644; border-top: 3px solid var(--rank-color); border-radius: 11px; text-align: center; }
 .guild-candidate-portrait { position: relative; width: 88px; height: 88px; margin: 2px 0 10px; display: grid; place-items: center; color: var(--rank-color); background: color-mix(in srgb, var(--rank-color) 13%, #101620); border: 1px solid color-mix(in srgb, var(--rank-color) 35%, #303644); border-radius: 50%; }
 .guild-candidate-rank-icon { position: absolute; right: -2px; bottom: -1px; padding: 3px; color: #101620; background: var(--rank-color); border: 2px solid #171C28; border-radius: 50%; box-sizing: content-box; }
@@ -3823,7 +4072,6 @@ body {
 .offline-missions-card svg { color: #83ADDB; }
 .offline-xp-card svg { color: #B399ED; }
 .offline-loot-card svg { color: #72BD96; }
-.offline-commission-card svg { color: #9CA8B8; }
 .offline-level-ups { margin-top: 13px; padding: 11px; color: #72BD96; background: #1B352C; border: 1px solid #315540; border-radius: 8px; }
 .offline-level-ups h3 { margin: 0 0 7px; color: #81D3A6; font-size: 13px; }
 .offline-level-ups p { margin: 5px 0 0; display: flex; justify-content: space-between; gap: 8px; color: #B9DCC9; font-size: 12px; }

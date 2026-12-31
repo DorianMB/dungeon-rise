@@ -24,11 +24,11 @@ const explorationMain: TalentDefinition[] = [];
 let explorationPrevious: string | undefined;
 for (let index = 0; index < 5; index += 1) {
   for (const [name, effect] of [
-    [`Prosperity ${['I','II','III','IV','V'][index]}`, { type: 'gold-per-kill', amount: 1 }],
-    [`Wisdom ${['I','II','III','IV','V'][index]}`, { type: 'xp-per-kill', amount: 1 }],
+    [`Prosperity ${['I','II','III','IV','V'][index]}`, { type: 'gold-reward-increase', amount: 0.01 }],
+    [`Wisdom ${['I','II','III','IV','V'][index]}`, { type: 'xp-reward-increase', amount: 0.01 }],
   ] as Array<[string, TalentEffect]>) {
     const id = name.toLowerCase().replace(/ /g, '-');
-    explorationMain.push({ id, name, branch: 'exploration', path: 'stats', rank: explorationMain.length + 1, cost: 1, prerequisites: explorationPrevious ? [explorationPrevious] : [], description: effect.type === 'gold-per-kill' ? 'Gain 1 additional Gold for each monster defeated.' : 'Gain 1 additional XP for each monster defeated.', effect });
+    explorationMain.push({ id, name, branch: 'exploration', path: 'stats', rank: explorationMain.length + 1, cost: 1, prerequisites: explorationPrevious ? [explorationPrevious] : [], description: effect.type === 'gold-reward-increase' ? '+1% Monster Gold per rank.' : '+1% Monster XP per rank.', effect });
     explorationPrevious = id;
   }
 }

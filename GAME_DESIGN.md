@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.4
-- **Dernière mise à jour :** 30 décembre 2026
-- **Version du jeu validée :** V1.3.3 (Guild Expansion complète, validée manuellement par le joueur)
-- **Version du jeu ciblée :** V1.4 — Advanced Automation, en quatre lots successifs (§24 à §27)
-- **Statut :** V1.3.3 fonctionnelle selon les retours du joueur ; V1.4 spécifiée, pas encore développée
+- **Version du document :** 1.5
+- **Dernière mise à jour :** 31 décembre 2026
+- **Version du jeu validée :** V1.4.3 (Advanced Automation complète, validée manuellement par le joueur)
+- **Version du jeu ciblée :** V1.5 — World Expansion (§29 à §35)
+- **Statut :** V1.4.3 fonctionnelle selon les retours du joueur ; V1.5 spécifiée, pas encore développée
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1 à §11 définissent les règles générales ; les §12 à §17 conservent les spécifications historiques V1.0 à V1.2.1 ; le §18 documente Town ; les §19 à §22 définissent la guilde V1.3 validée. Les §24 (Auto Exploration), §25 (Auto Consumables), §26 (Auto Expedition) et §27 (Economy Automation) spécifient V1.4, dans l'ordre impératif du §28. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables de données et fonctionnalités. Ne pas implémenter simultanément les quatre lots. World Expansion est reportée à V1.5.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre du §35. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -35,7 +35,7 @@ Pour la V1, ce contexte suffit. L'histoire détaillée du monde, les factions et
 - Accumuler de l'or et de l'expérience.
 - Acquérir de meilleurs équipements et développer des talents permanents.
 - Vaincre les boss et débloquer de nouveaux donjons dans l'ordre de progression.
-- V1.2 : terminer Abandoned Mines, financer la création de la guilde et progresser vers Sunken Crypt.
+- V1.2–V1.4 (historique) : terminer Abandoned Mines pour créer la guilde. En V1.5, la fondation sera déplacée après Emberfall Keep (§30).
 - À terme, faire des revenus des explorateurs un levier de progression incrémentale.
 
 La première victoire contre Rat Matriarch est une victoire d'introduction, pas la fin de la partie. Les donjons terminés restent rejouables.
@@ -63,10 +63,11 @@ Le rôle du joueur évoluera d'explorateur indépendant vers fondateur, puis ma�
 | V1.3.1 | XP, niveaux et bonus individuels | Implémentée et validée (§20) |
 | V1.3.2 | Quatre améliorations de guilde | Implémentée et validée (§21) |
 | V1.3.3 | Progression hors ligne de la guilde, limitée à 24 heures | Implémentée et validée (§22) |
-| V1.4.0 | Auto Advance, Safe Passage, réglages globaux, activité onglet inactif | Spécifiée, approuvée (§24) |
-| V1.4.1 | Auto Healing et Auto Buff Potions | Spécifiée, approuvée (§25) |
-| V1.4.2 | Repeat Expedition et suivi de session | Spécifiée, approuvée (§26) |
-| V1.4.3 | Auto Sell, Auto Restock, Auto Claim | Spécifiée, approuvée (§27) |
+| V1.4.0 | Auto Advance, Safe Passage, réglages globaux, activité onglet inactif | Implémentée et validée (§24) |
+| V1.4.1 | Auto Healing et Auto Buff Potions | Implémentée et validée (§25) |
+| V1.4.2 | Repeat Expedition et suivi de session | Implémentée et validée (§26) |
+| V1.4.3 | Auto Sell, Auto Restock, Auto Claim | Implémentée et validée (§27) |
+| V1.5 | Économie, 10 donjons, 40 équipements, 11 consommables, 128 talents, forge | Spécifiée (§29–35) |
 
 Hors périmètre de V1.4 : progression personnelle hors ligne, automatisation de la première victoire d'un donjon, équipement et simulation de combat des employés, nouveaux donjons, nouveaux objets, crafting, classes et enchantements.
 
@@ -1591,7 +1592,7 @@ Aucune nouvelle dépendance, aucun backend, pas de refonte globale des systèmes
 | Version | Objectif | Statut |
 |---|---|---|
 | V1.4 | Advanced Automation : exploration personnelle et automatisations configurables | Spécifiée aux §24–28 |
-| V1.5 | World Expansion : nouveaux donjons, contenu, équipements, lore | À définir |
+| V1.5 | World Expansion : rééquilibrage, contenu, forge et talents | Spécifiée aux §29–35 |
 | V1.6 | Visual & UX Overhaul : illustrations, animations, adaptation mobile | Proposition |
 | V2.0 | Late Game : boss et loots légendaires, gestion avancée, progression long terme | Proposition |
 
@@ -1599,7 +1600,7 @@ La V1.3 ne prévoit ni équipement des salariés, ni classes, ni combats individ
 
 ---
 
-## 24. V1.4.0 — Auto Exploration (spécification validée)
+## 24. V1.4.0 — Auto Exploration (historique, implémentée et validée)
 
 ### 24.1. Principes et périmètre
 
@@ -1697,7 +1698,7 @@ Persister les nouveaux achats de talent et préférences dans le schéma version
 
 ---
 
-## 25. V1.4.1 — Auto Consumables (spécification validée)
+## 25. V1.4.1 — Auto Consumables (historique, implémentée et validée)
 
 ### 25.1. Talents et préférences
 
@@ -1751,7 +1752,7 @@ Migration : nouveaux réglages désactivés et aucun effet actif ajouté. Ne pas
 
 ---
 
-## 26. V1.4.2 — Auto Expedition (spécification validée)
+## 26. V1.4.2 — Auto Expedition (historique, implémentée et validée)
 
 ### 26.1. Talent, paramètres et démarrage
 
@@ -1794,7 +1795,7 @@ Sauvegarder les réglages, pas un bail de session automatique ni ses échéances
 
 ---
 
-## 27. V1.4.3 — Economy Automation (spécification validée)
+## 27. V1.4.3 — Economy Automation (historique, implémentée et validée)
 
 ### 27.1. Talents et réglages
 
@@ -1878,9 +1879,590 @@ Consignes transversales §23.2 inchangées : lire les fichiers réels et ce docu
 | Version | Objectif | Statut |
 |---|---|---|
 | V1.3.3 | Guild Expansion complète / Offline Progression | Validée |
-| V1.4 | Advanced Automation | Spécifiée, à développer |
-| V1.5 | World Expansion : nouveaux donjons, ennemis, équipements, lore | À définir |
+| V1.4 | Advanced Automation | Implémentée et validée |
+| V1.5 | World Expansion : rééquilibrage, contenu, forge et talents | Spécifiée aux §29–35 |
 | V1.6 | Visual & UX Overhaul | Proposition |
 | V2.0 | Late Game : boss légendaires, gestion avancée, progression long terme | Proposition |
 
-La simulation personnelle hors ligne ne fait pas partie de cette roadmap V1.4. Le joueur doit toujours personnellement terminer chaque nouveau donjon avant de pouvoir l'automatiser ou d'y affecter un salarié. Aucune nouvelle table de rencontre, équipement, monnaie ou système de prestige n'est requis.
+Historiquement, la simulation personnelle hors ligne ne fait pas partie de la V1.4. Le joueur doit toujours personnellement terminer chaque nouveau donjon avant de pouvoir l'automatiser ou d'y affecter un salarié. Aucune nouvelle table de rencontre, équipement, monnaie ou système de prestige n'est requis.
+
+
+---
+
+## 29. V1.5.0 — Economy Rebalance
+
+### 29.1. Constat et objectifs validés
+
+Playtest du joueur : PC éteint pendant environ neuf heures, uniquement les missions hors ligne de la guilde actives. Plus de 100 000 Gold et 41 points de talent récupérés ; cela a suffi à rendre le contenu V1.4 trivial. Il ne s'agit pas d'une mesure contrôlée du rendement de chaque donjon. Objectif : réduire fortement la rente hors ligne, renforcer la valeur de l'exploration personnelle et étendre les dépenses utiles. Pas de suppression des acquis.
+
+- Missions de guilde : durée nominale ×3, joueur conserve **20 % du Gold direct, 20 % du loot, 10 % de l'XP joueur**. L'Explorer XP individuelle, les niveaux 1–10, les quatre améliorations collectives, les primes de vitesse et les conditions d'éligibilité restent inchangés.
+- Conservation de la limite hors ligne de 24 h. Aucune progression personnelle hors ligne.
+- Exploration personnelle, manuelle ou automatisée : mêmes récompenses (100 %), risques et règles de sécurisation. Mesurer séparément avant tout éventuel nerf.
+- Prosperity et Wisdom : passer les effets historiques de +1 fixe à +1 % par rang. IDs, coûts et talents déjà achetés intacts. Les nouveaux rangs arrivent au §32.
+- Déplacer la fondation après le cinquième donjon, prix 5 000 Gold, **seulement lors de la mise à disposition effective d'Emberfall Keep et de l'équipement du palier 5** (§30–31). Dans le présent lot, le seuil historique Abandoned Mines/500 Gold reste opérationnel. Les guildes déjà fondées gardent leurs droits, aucune refacturation.
+- Capacité : deux places gratuites à la fondation, places supplémentaires avec coût progressif et plafond de progression. Implémentation au présent lot, y compris anciennes guildes.
+
+### 29.2. Durées, répartition des gains et ordre des opérations
+
+| Donjon | Ancienne durée nominale | Nouvelle durée nominale |
+|---|---:|---:|
+| Rat Nest | 2 min | 6 min |
+| Forgotten Caverns | 5 min | 15 min |
+| Abandoned Mines | 8 min | 24 min |
+| Sunken Crypt | 12 min | 36 min |
+
+Les tables brutes des quatre donjons (§16.5) ne changent pas. Les tables des rangs 5–10 sont au §30.5. Durée réelle = durée nominale / EffectiveSpeed, arrondie selon la règle actuelle. Ne pas multiplier une durée déjà migrée.
+
+Pour toute nouvelle mission résolue :
+1. Tirer les récompenses brutes via les tables existantes.
+2. Appliquer les bonus collectifs et individuels **comme en V1.3**, y compris les arrondis de loot par ID (et agréger les doublons). Obtenir des entiers DirectGold, PlayerXp et q par loot (valeurs brutes après bonus).
+3. Part joueur : Gold = arrondi probabiliste de DirectGold / 5 ; XP = arrondi probabiliste de PlayerXp / 10 ; par ID de loot, quantité = arrondi probabiliste de q / 5. Les jetons aléatoires sont tirés une fois, uniquement pendant la résolution métier. Pour un numérateur entier n et un dénominateur d : quotient floor(n/d), ajouter une unité si randomInteger(0,d-1) < n % d. Si reste nul, aucun tirage. Ainsi un objet unique a 20 % de chance d'être remis au joueur, et cinq objets donnent exactement un. La moyenne sur de nombreuses missions respecte les taux, sans fractions d'objet ni disparition systématique des petites récompenses.
+4. Mettre uniquement ces parts nettes dans le solde de gains en attente. L'explorateur conserve le reste. Supprimer l'ancienne déduction de 10 % de la valeur combinée du Gold et du loot ; ne jamais débiter le portefeuille, ni appliquer une seconde commission à la collecte. Le Gold retenu = brut − net ; idem par objet et XP. Le terme Salary/Commission peut être remplacé par « Player share » et « Guild retained share » ; ne pas présenter du loot retenu comme un débit réel en Gold. Ne pas toucher aux historiques déjà enregistrés.
+5. Créditer l'Explorer XP fixe (100 %), puis les niveaux et la durée de la prochaine mission. Fonction commune au scheduler en ligne et hors ligne. Les gains persistés sont collectés une seule fois, manuellement, au renvoi, ou via Guild Steward. Pas de jet au rendu, à la collecte, à la revente ou au rechargement.
+
+Exemple : après bonus, 100 Gold, 5 unités d'un loot, 40 XP joueur → 20 Gold, 1 unité, 4 XP joueur. Aucune modification du montant fixe d'Explorer XP. Appraiser s'applique lors de la revente du loot effectivement reçu, pas sur la part retenue. Sans variation de vitesse, le rendement attendu par heure à configuration identique devient environ 1/15 de l'ancien **brut** Gold/loot et 1/30 de l'ancienne XP (les anciennes commissions sur les valeurs combinées empêchent une comparaison exacte des Gold nets par ce simple ratio).
+
+### 29.3. Places de recrutement
+
+- Plafond déblocable = 2 × nombre de donjons distincts terminés personnellement. Maximum 20 à dix donjons. Fondation normale après rang 5 : plafond 10, deux places achetées incluses gratuitement. L'ancien seuil provisoire de fondation après rang 3 garde plafond 6 et deux places gratuites. Une victoire répétée ne change pas le plafond.
+- Persister le nombre de places déjà ouvertes (entier). Capacity = min(plafond, places ouvertes), sauf sauvegarde héritée préservant les droits déjà acquis ci-dessous. Le recrutement vérifie à la fois un siège disponible et les conditions existantes ; renvoi libère un siège mais ne rembourse ni son prix ni le recrutement.
+- Le siège suivant, index absolu s à partir de 3, coûte 500 × (s − 2)² Gold. Une seule place par transaction. Vérifier en ville la guilde fondée, l'index, le plafond et le Gold, déduire et sauvegarder atomiquement. Le coût du candidat reste distinct.
+
+| Place | Coût Gold |
+| --- | --- |
+| 3 | 500 |
+| 4 | 2000 |
+| 5 | 4500 |
+| 6 | 8000 |
+| 7 | 12500 |
+| 8 | 18000 |
+| 9 | 24500 |
+| 10 | 32000 |
+| 11 | 40500 |
+| 12 | 50000 |
+| 13 | 60500 |
+| 14 | 72000 |
+| 15 | 84500 |
+| 16 | 98000 |
+| 17 | 112500 |
+| 18 | 128000 |
+| 19 | 144500 |
+| 20 | 162000 |
+
+
+Ouvrir les 18 places payantes coûte 1 054 500 Gold au total. Pour une guilde héritée déjà fondée, conserver gratuitement au minimum sa capacité auparavant acquise (2 × nombre de donjons terminés au chargement sous V1.4), ainsi que tous les recrutés, missions, offres et améliorations. Pas de coût rétroactif ; les places héritées restent ouvertes après un renvoi. Pour une sauvegarde sans guilde fondée, initialiser les deux places incluses au moment de la fondation. Ne pas accorder à nouveau de sièges gratuits lors d'une seconde migration.
+
+Interface Guild : afficher « Recruited: N / Open slots », « Unlockable slots: C », « Unlock next slot — X Gold » avec raison si indisponible. Le modal de recrutement et la génération des candidats conservent §19, y compris le renouvellement payant. Afficher la durée réelle, les quantités nettes collectables et les parts 20 % / 20 % / 10 %. Distinguer clairement Player XP d'Explorer XP.
+
+### 29.4. Prosperity et Wisdom — calcul sans perte d'arrondi
+
+À ce lot, 5 rangs de chaque, +1 point de pourcentage par rang. Ne pas ajouter de bonus fixe. Les anciens rangs et Gold Hunter (+20 % Gold) restent acquis. Appliquer uniquement aux récompenses de monstres (y compris les boss), pas aux trésors, missions de guilde, reventes ou XP des employés. En V1.5.3, ajouter les bonus avancés du §32 sur la même formule.
+
+GoldPct = rangs Prosperity + bonus Gold Hunter (20 si acquis). XpPct = rangs Wisdom. Pour une récompense de base B et un bonus Pct, calculer N = B × (100 + Pct) + reste précédent (0–99) ; gain entier floor(N/100), nouveau reste N % 100. Le reste Gold est temporaire, propre à l'expédition et initialisé à 0 au départ ; en cas de défaite/abandon il disparaît, comme le Gold temporaire. Le reste XP est persistant pour le joueur ; les XP restent immédiatement gagnées, même en cas de défaite. Initialiser ce reste à 0 pour les anciennes sauvegardes. Calculer et appliquer une seule fois lors de la récompense effective, jamais lors d'une prévision ou d'un affichage. Les aperçus affichent le gain calculé sur le reste courant sans le modifier. Exemple : 10 victoires à 10 XP, Wisdom I (+1 %) ⇒ 101 XP au total. Avec Prosperity V et Gold Hunter, bonus Gold total +25 %, non multiplicatif ; 20 Gold base ⇒ 25 Gold si reste initial nul.
+
+### 29.5. Migration et mesures
+
+- Ajouter une version de schéma/une migration conforme à la sauvegarde réelle. Charger la version historique, migrer avant tout rattrapage hors ligne, valider, et sauvegarder avec le mécanisme chiffré existant. Ne pas réinitialiser ni rembourser Gold, XP, TP, talents, équipements, inventaire, trophées, niveaux, guilde, gains en attente, réglages ou anciens compteurs. Ne pas retraiter les gains déjà générés sous l'ancien régime.
+- Missions actives : à l'instant de référence sauvegardé (guildProcessedAtMs ou équivalent réel), conserver la fraction accomplie f = clamp((référence − début)/ancienne durée, 0, 1). Recalculer début/fin avec la durée à la nouvelle règle et la même fraction. Une mission déjà intégralement échue mais non résolue à la référence doit être résolue une seule fois selon les nouvelles règles. Les missions Idle restent Idle. Puis rattraper le temps non encore traité sous le nouveau régime (limite 24 h historique), sans double crédit ni simuler l'intervalle exclu par le plafond. Exemple : 4 min sur une mission nominale de 8 déjà réalisées à la référence → 12 min sur 24 à vitesse identique. Un rechargement ultérieur sous le nouveau schéma ne redimensionne plus.
+- Conserver les protections d'horloge, l'ordre chronologique des résolutions, les sauvegardes, la limitation à une session personnelle ouverte et le pipeline automatique §27. Si un champ ancien mélange commission économique et stats historiques, conserver ses valeurs et distinguer les nouveaux indicateurs.
+- Indicateurs cumulatifs nouveaux à zéro à la migration : pour chaque source « Personal manual », « Personal auto », « Guild », total Gold direct sécurisé, valeur de base du loot sécurisé, XP joueur reçue. Aucune estimation rétroactive. À chaque gain personnel, étiqueter la source selon l'état auto armé au moment de la résolution ; XP créditer immédiatement avec le gain, Gold/loot compter uniquement au retour réussi/retraite via sous-totaux temporaires de l'expédition. Pour les expéditions mixtes, cette règle répartit par salle et évite d'attribuer deux fois un même gain. Sur défaite/abandon, supprimer les sous-totaux non sécurisés, conserver le compteur XP. Guilde : au Claim ou Dismiss, compter exactement la part réellement transférée, y compris anciens gains en attente réclamés après la migration. Les ventes et achats (y compris Auto Sell/Restock) ne recréditent pas ces mesures. La valeur de base est potentielle, pas du Gold réel. Afficher un écran/section « Income Statistics » simple en ville ou Settings, sans bouton de reset ; trois lignes et colonnes Direct Gold / Loot Value / Player XP. Garder les marqueurs de session auto et les réglages existants.
+- Ne pas considérer les compteurs comme preuve anti-triche ni ajouter de télémétrie externe. Tout reste local.
+
+### 29.6. Critères de validation
+
+- Sauvegarde V1.4 chargée : tous les acquis et gains en attente intacts ; guilde héritée reste fondée, sièges hérités conservés.
+- Une mission nouvelle des quatre tiers a exactement trois fois la durée de base précédente ; progression en ligne/hors ligne cohérente, XP employé inchangée.
+- Test de répartition par exemples (dont cinq objets et 1 objet), aucun net négatif, aucun ancien salaire additionnel. Une collecte n'est jamais créditée deux fois.
+- Simuler manuellement une absence et vérifier la limite 24 h, les missions poursuivies et le résumé hors ligne ; comparer les rendements sur une fenêtre connue. Pour les fractions probabilistes, valider sur plusieurs missions, pas sur un seul jet.
+- Achats de places : deux incluses pour une nouvelle guilde, coût progressif, plafond, manque d'or, renvoi, sauvegarde puis rechargement.
+- Prosperity/Wisdom historiques fonctionnent en pourcentages, accumulation des fractions, aucun effet sur la guilde ni bonus sur trésors.
+- Combat/auto exploration et Auto Sell/Restock/Claim inchangés. Statistiques de revenus correctement séparées et sans double compte.
+- Aucun nouveau donjon, objet, talent ou forge dans V1.5.0. Build existant réussi.
+
+---
+
+## 30. V1.5.1 — Dungeon Expansion
+
+### 30.1. Progression et contenu
+
+Six nouveaux donjons, 36 monstres (24 ordinaires, 6 miniboss, 6 boss finaux), soit 10 donjons et 50 monstres au total. Les quatre anciens restent exactement inchangés. L'accès exige la victoire personnelle au donjon immédiatement précédent. Tous les donjons visibles dès le départ. Aucun déblocage par la guilde ni première victoire automatisée. Les donjons 5–10 sont spécifiés ici mais le lot est mis à disposition conjointement avec les équipements §31 (sinon progression déséquilibrée). Durant le développement intermédiaire, ne pas publier de version jouable incomplète. À la disponibilité réelle du cinquième donjon et de son équipement, appliquer le nouveau seuil de fondation after Emberfall Keep / 5 000 Gold dans les mêmes règles et contrôles qu'en §29.
+
+
+| Rang | ID | Donjon | Difficulté | Salles | Miniboss salle | Miniboss | Boss final | Prérequis |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 5 | emberfall-keep | Emberfall Keep | Elite | 8 | 4 | Flame Herald | Ashen Commander | Sunken Crypt |
+| 6 | venomroot-burrows | Venomroot Burrows | Elite | 8 | 4 | Brood Guardian | Venomroot Queen | Emberfall Keep |
+| 7 | stormglass-sanctum | Stormglass Sanctum | Master | 9 | 5 | Tempest Knight | Stormglass Archon | Venomroot Burrows |
+| 8 | the-hollow-citadel | The Hollow Citadel | Master | 9 | 5 | Hollow Champion | The Hollow King | Stormglass Sanctum |
+| 9 | frostveil-bastion | Frostveil Bastion | Mythic | 10 | 5 | Winter Herald | Frostbound Colossus | The Hollow Citadel |
+| 10 | duskspire-vault | Duskspire Vault | Mythic | 10 | 5 | Duskspire Champion | Dread Sovereign | Frostveil Bastion |
+
+- **Emberfall Keep** — A fortress consumed by fire, where embers still burn within the armor of its fallen garrison.
+- **Venomroot Burrows** — An underground labyrinth of poisonous roots and the creatures that guard their queen.
+- **Stormglass Sanctum** — A crystalline sanctuary shattered by storms and guarded by living currents of lightning.
+- **The Hollow Citadel** — An abandoned citadel whose silent soldiers still serve a throne without a heartbeat.
+- **Frostveil Bastion** — A frozen stronghold where ancient guardians stand beneath an everlasting winter.
+- **Duskspire Vault** — A sealed vault at the edge of darkness, ruled by a sovereign whose power refuses to fade.
+
+### 30.2. Salles et génération
+
+Pour chaque nouveau donjon, A/B/C/D sont les quatre monstres ordinaires listés dans l'ordre au §30.3, M le miniboss, F le boss final. T est Treasure. Chaque ligne de la table ci-dessous définit une distribution à 100 %, utilisée indépendamment au lancement. Les 8/9/10 salles n'incluent aucune salle supplémentaire. Le miniboss est garanti au milieu (salle 4 sur 8, 5 sur 9 ou 10), jamais remplacé par un trésor. La dernière salle est toujours F.
+
+
+| Salle | 8 salles | 9 salles | 10 salles |
+| --- | --- | --- | --- |
+| 1 | A 100 | A 100 | A 100 |
+| 2 | A 60, B 25, T 15 | A 60, B 25, T 15 | A 60, B 25, T 15 |
+| 3 | B 65, C 20, T 15 | B 65, C 20, T 15 | B 65, C 20, T 15 |
+| 4 | M 100 | B 50, C 35, T 15 | B 50, C 35, T 15 |
+| 5 | C 65, D 20, T 15 | M 100 | M 100 |
+| 6 | D 65, C 20, T 15 | C 65, D 20, T 15 | C 65, D 20, T 15 |
+| 7 | D 80, C 10, T 10 | D 65, C 20, T 15 | D 60, C 25, T 15 |
+| 8 | F 100 | D 80, C 10, T 10 | D 65, C 20, T 15 |
+| 9 | — | F 100 | D 80, C 10, T 10 |
+| 10 | — | — | F 100 |
+
+
+Les miniboss sont des rencontres de combat intermédiaires : modèle déclaratif distinguant ordinary/miniboss/boss (ou propriété équivalente), pas de simulation parallèle. Le générateur et les validations imposent le boss final unique ; le miniboss ne marque jamais un donjon terminé et ne donne aucun trophée de boss final. Il utilise les mêmes cartes, HP persistants, journal et résolution. Après sa victoire, le joueur décide de poursuivre ou de partir. Il est traité comme rencontre ordinaire pour Veteran Guard et Second Wind ; Boss Hunter, Boss Ward, buffs automatiques Before Boss et condition de victoire ne concernent que le boss final. Affichage « Miniboss » distinct, icône Swords/Skull et accent ambre. La révélation progressive reste la même que les rencontres historiques ; ne pas dévoiler les tirages cachés.
+
+### 30.3. Monstres : valeurs de départ pour le playtest
+
+Les valeurs ci-dessous sont des paramètres initiaux, pas des résultats testés dans le moteur. Une simulation indicative isolée des boss (équipement premium, talents historiques max, potions disponibles, entrée à PV max) a permis de réduire préventivement l’ATQ des boss des rangs 7 et 8 ; elle ne remplace pas le playtest du parcours complet dans le moteur réel. Tous les intervalles en ms, Gold/XP avant talents ; toutes les valeurs entières. Les nouveaux passifs sont au §30.6. Conserver les statistiques anciennes. Chaque ligne définit un unique ID stable, un nom, des caractéristiques, le rôle et un seul passif éventuel. Les identifiants sont donnés explicitement pour le code.
+#### Emberfall Keep
+
+| ID | Nom | Rôle | PV | ATQ | DEF | Intervalle | Gold | XP | Passif |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ash-hound | Ash Hound | Ordinary | 200 | 48 | 23 | 2300 | 190 | 210 | frenzy |
+| cinder-guard | Cinder Guard | Ordinary | 245 | 53 | 27 | 2600 | 230 | 250 | bone-armor |
+| ember-mage | Ember Mage | Ordinary | 290 | 56 | 29 | 2100 | 260 | 280 | none |
+| molten-sentinel | Molten Sentinel | Ordinary | 330 | 60 | 34 | 3000 | 310 | 340 | fortification |
+| flame-herald | Flame Herald | Miniboss | 430 | 66 | 40 | 2700 | 520 | 560 | last-stand |
+| ashen-commander | Ashen Commander | Boss | 560 | 74 | 44 | 3000 | 1000 | 1100 | last-stand |
+
+#### Venomroot Burrows
+
+| ID | Nom | Rôle | PV | ATQ | DEF | Intervalle | Gold | XP | Passif |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| rootstalker | Rootstalker | Ordinary | 320 | 68 | 34 | 2200 | 440 | 340 | regeneration |
+| venomfang-spider | Venomfang Spider | Ordinary | 385 | 76 | 41 | 2400 | 550 | 400 | poison-strike |
+| blight-shaman | Blight Shaman | Ordinary | 410 | 80 | 43 | 2200 | 630 | 460 | none |
+| thornback | Thornback | Ordinary | 470 | 85 | 49 | 3000 | 750 | 550 | fortification |
+| brood-guardian | Brood Guardian | Miniboss | 610 | 94 | 55 | 2800 | 1250 | 900 | regeneration |
+| venomroot-queen | Venomroot Queen | Boss | 820 | 105 | 60 | 3000 | 2400 | 1750 | poison-strike |
+
+#### Stormglass Sanctum
+
+| ID | Nom | Rôle | PV | ATQ | DEF | Intervalle | Gold | XP | Passif |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| storm-wisp | Storm Wisp | Ordinary | 470 | 96 | 47 | 2000 | 900 | 560 | frenzy |
+| glass-sentinel | Glass Sentinel | Ordinary | 540 | 108 | 58 | 2700 | 1150 | 690 | bone-armor |
+| thunder-acolyte | Thunder Acolyte | Ordinary | 600 | 112 | 65 | 2200 | 1350 | 780 | none |
+| charged-construct | Charged Construct | Ordinary | 680 | 119 | 72 | 3100 | 1600 | 950 | crushing-blow |
+| tempest-knight | Tempest Knight | Miniboss | 850 | 130 | 80 | 2900 | 2600 | 1450 | fortification |
+| stormglass-archon | Stormglass Archon | Boss | 1180 | 135 | 84 | 3000 | 5200 | 2900 | crushing-blow |
+
+#### The Hollow Citadel
+
+| ID | Nom | Rôle | PV | ATQ | DEF | Intervalle | Gold | XP | Passif |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| hollow-guard | Hollow Guard | Ordinary | 680 | 139 | 66 | 2300 | 2000 | 950 | none |
+| pale-revenant | Pale Revenant | Ordinary | 780 | 151 | 82 | 2600 | 2450 | 1150 | life-drain |
+| void-acolyte | Void Acolyte | Ordinary | 870 | 160 | 92 | 2200 | 2850 | 1350 | none |
+| cursed-knight | Cursed Knight | Ordinary | 980 | 169 | 105 | 3000 | 3400 | 1650 | last-stand |
+| hollow-champion | Hollow Champion | Miniboss | 1220 | 180 | 117 | 2800 | 5700 | 2550 | life-drain |
+| the-hollow-king | The Hollow King | Boss | 1700 | 180 | 122 | 3000 | 11000 | 5000 | life-drain |
+
+#### Frostveil Bastion
+
+| ID | Nom | Rôle | PV | ATQ | DEF | Intervalle | Gold | XP | Passif |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| frost-hound | Frost Hound | Ordinary | 960 | 191 | 94 | 2200 | 4300 | 1600 | frenzy |
+| icebound-guard | Icebound Guard | Ordinary | 1100 | 208 | 112 | 2700 | 5200 | 1950 | fortification |
+| rime-sorcerer | Rime Sorcerer | Ordinary | 1250 | 218 | 128 | 2300 | 6000 | 2250 | none |
+| glacial-golem | Glacial Golem | Ordinary | 1380 | 229 | 140 | 3200 | 7200 | 2700 | regeneration |
+| winter-herald | Winter Herald | Miniboss | 1750 | 242 | 154 | 2900 | 12000 | 4200 | last-stand |
+| frostbound-colossus | Frostbound Colossus | Boss | 2400 | 250 | 163 | 3200 | 24000 | 8500 | fortification |
+
+#### Duskspire Vault
+
+| ID | Nom | Rôle | PV | ATQ | DEF | Intervalle | Gold | XP | Passif |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dusk-stalker | Dusk Stalker | Ordinary | 1380 | 266 | 135 | 2100 | 8500 | 2700 | none |
+| shadow-sentinel | Shadow Sentinel | Ordinary | 1550 | 280 | 155 | 2600 | 10500 | 3300 | bone-armor |
+| dread-cultist | Dread Cultist | Ordinary | 1780 | 295 | 182 | 2200 | 12500 | 3800 | poison-strike |
+| abyssal-knight | Abyssal Knight | Ordinary | 1960 | 307 | 200 | 3000 | 15000 | 4600 | crushing-blow |
+| duskspire-champion | Duskspire Champion | Miniboss | 2480 | 323 | 220 | 2800 | 25000 | 7200 | life-drain |
+| dread-sovereign | Dread Sovereign | Boss | 3450 | 338 | 235 | 3200 | 48000 | 14500 | last-stand |
+
+
+Icônes de présentation Lucide par rôle A/B/C/D/M/F : Flame ou PawPrint selon créature, Shield, WandSparkles, Mountain, Swords, Crown. Couleurs par thème : Emberfall #E99457, Venomroot #70C690, Stormglass #7CBFE7, Hollow #B299D9, Frostveil #91DDE9, Duskspire #C886AB. Les icônes restent centrées sur fond coloré, les passifs et récompenses reflètent les données effectives dans le combat et Next Encounter. Pas de nouveaux assets requis.
+
+### 30.4. Loot personnel et trésors
+
+Pour chaque donjon, cinq nouveaux loots empilables A/B/C/D/Trophy (30 au total). A/B/C/D sont ordinaires, vendables et auto-vendables suivant §27 ; Trophy est obtenu uniquement sur le boss final correspondant, vendable manuellement, conservé par Auto Sell, jamais rapporté par la guilde. Il sert à la forge (§33). Aucun objet équipable looté dans V1.5.
+#### Emberfall Keep
+
+| Réf. locale | ID | Nom | Revente Gold | Catégorie |
+| --- | --- | --- | --- | --- |
+| A | ember-fang | Ember Fang | 100 | Ordinary |
+| B | cinder-insignia | Cinder Insignia | 180 | Ordinary |
+| C | molten-crystal | Molten Crystal | 240 | Ordinary |
+| D | ashen-alloy | Ashen Alloy | 350 | Ordinary |
+| Trophy | ashen-commander-seal | Ashen Commander Seal | 1200 | Boss trophy |
+
+#### Venomroot Burrows
+
+| Réf. locale | ID | Nom | Revente Gold | Catégorie |
+| --- | --- | --- | --- | --- |
+| A | venom-sac | Venom Sac | 240 | Ordinary |
+| B | thorned-husk | Thorned Husk | 440 | Ordinary |
+| C | blight-resin | Blight Resin | 620 | Ordinary |
+| D | venomroot-chitin | Venomroot Chitin | 850 | Ordinary |
+| Trophy | venomroot-queen-stinger | Venomroot Queen Stinger | 2800 | Boss trophy |
+
+#### Stormglass Sanctum
+
+| Réf. locale | ID | Nom | Revente Gold | Catégorie |
+| --- | --- | --- | --- | --- |
+| A | storm-shard | Storm Shard | 500 | Ordinary |
+| B | glass-fragment | Glass Fragment | 900 | Ordinary |
+| C | charged-sigil | Charged Sigil | 1300 | Ordinary |
+| D | tempest-core | Tempest Core | 1800 | Ordinary |
+| Trophy | archon-prism | Archon Prism | 6000 | Boss trophy |
+
+#### The Hollow Citadel
+
+| Réf. locale | ID | Nom | Revente Gold | Catégorie |
+| --- | --- | --- | --- | --- |
+| A | hollow-emblem | Hollow Emblem | 1100 | Ordinary |
+| B | pale-essence | Pale Essence | 1900 | Ordinary |
+| C | void-sigil | Void Sigil | 2800 | Ordinary |
+| D | cursed-steel | Cursed Steel | 3900 | Ordinary |
+| Trophy | hollow-king-crown | Hollow King Crown | 13000 | Boss trophy |
+
+#### Frostveil Bastion
+
+| Réf. locale | ID | Nom | Revente Gold | Catégorie |
+| --- | --- | --- | --- | --- |
+| A | rime-fang | Rime Fang | 2300 | Ordinary |
+| B | frozen-insignia | Frozen Insignia | 4100 | Ordinary |
+| C | glacial-crystal | Glacial Crystal | 6000 | Ordinary |
+| D | everfrost-core | Everfrost Core | 8200 | Ordinary |
+| Trophy | colossus-heart | Colossus Heart | 28000 | Boss trophy |
+
+#### Duskspire Vault
+
+| Réf. locale | ID | Nom | Revente Gold | Catégorie |
+| --- | --- | --- | --- | --- |
+| A | dusk-claw | Dusk Claw | 4800 | Ordinary |
+| B | shadow-emblem | Shadow Emblem | 8500 | Ordinary |
+| C | dread-essence | Dread Essence | 12000 | Ordinary |
+| D | abyssal-alloy | Abyssal Alloy | 17000 | Ordinary |
+| Trophy | sovereign-crest | Sovereign Crest | 60000 | Boss trophy |
+
+
+Table commune, références A–D/Trophy résolues dans le donjon concerné (déclarer les IDs réels dans les données). Récompenses bonus indépendantes, probabilités de base :
+
+
+| Rencontre | Garanti | Bonus |
+| --- | --- | --- |
+| A | 2 A | 20 % : 1 B |
+| B | 1 B | 25 % : 1 C |
+| C | 1 C | 25 % : 1 D |
+| D | 1 D | 30 % : 1 C |
+| Miniboss | 2 D | 40 % : 1 C |
+| Boss final | 1 Trophy | 50 % : 1 D |
+
+
+| Donjon | Gold garanti trésor | Loot garanti | Loot bonus | XP |
+| --- | --- | --- | --- | --- |
+| Emberfall Keep | 300 | 1 C | 30 % : 1 D | 0 |
+| Venomroot Burrows | 750 | 1 C | 30 % : 1 D | 0 |
+| Stormglass Sanctum | 1500 | 1 C | 30 % : 1 D | 0 |
+| The Hollow Citadel | 3300 | 1 C | 30 % : 1 D | 0 |
+| Frostveil Bastion | 7000 | 1 C | 30 % : 1 D | 0 |
+| Duskspire Vault | 14000 | 1 C | 30 % : 1 D | 0 |
+
+
+Treasure Hunter, Scavenger, Appraiser, Resting Place suivent les règles actuelles, puis les extensions §32. Les trophées ne sont pas un jet bonus, ne peuvent pas être doublés par Scavenger, sont protégés d'Auto Sell (mettre à jour la source de vérité de la classification). L'inventaire, les aperçus, les récompenses, les validations de save et les ventes utilisent les mêmes définitions.
+
+### 30.5. Tables brutes de guilde des nouveaux donjons
+
+Même formule de répartition que §29.2 ; les chiffres ci-dessous sont **avant** bonus employés et avant la part joueur. Tirages entiers inclusifs. Loot garanti et bonus se réfèrent aux vrais IDs ordinaires du §30.4. Aucun Trophy. Récompenses et durée ne dépendent pas de la vitesse de combat du joueur. Conserver XP employé maximale 2 250 et même courbe/niveaux.
+
+
+| Donjon | Durée min. | Gold | XP joueur | Garanti | Bonus | Explorer XP |
+| --- | --- | --- | --- | --- | --- | --- |
+| Emberfall Keep | 48 | 160–240 | 95–140 | 1–2 A + 1 B | 25 % : 1 D | 120 |
+| Venomroot Burrows | 60 | 350–520 | 170–250 | 1–2 A + 1 B | 25 % : 1 D | 150 |
+| Stormglass Sanctum | 75 | 750–1100 | 280–410 | 1–2 A + 1 B | 25 % : 1 D | 180 |
+| The Hollow Citadel | 90 | 1600–2400 | 470–700 | 1–2 A + 1 B | 25 % : 1 D | 210 |
+| Frostveil Bastion | 110 | 3300–4900 | 780–1150 | 1–2 A + 1 B | 25 % : 1 D | 240 |
+| Duskspire Vault | 135 | 6600–9800 | 1300–1900 | 1–2 A + 1 B | 25 % : 1 D | 270 |
+
+
+### 30.6. Six capacités passives déterministes
+
+Conserver Frenzy, Bone Armor, Heavy Strike, Enrage tels quels. Ajouter les six effets ci-dessous dans le moteur partagé. Aucun effet ne dépend du framerate ni de Math.random. Pas de nouveau timer indépendant : déclenchements aux événements d'attaque pour rester simples. Toutes les valeurs calculées sont entières, plancher pour les pourcentages. Un seul passif par ennemi. Tous les états (compteurs, seuils, charges) sont réinitialisés à chaque combat, non transférés entre salles, jamais persistés dans la sauvegarde.
+
+
+| ID / nom | Déclenchement et effet |
+| --- | --- |
+| regeneration / Regeneration | Après chacune de ses 3 premières attaques non létales, soigne max(1, floor(3 % PV max)) PV, plafonné au manque. 3 activations maximum. |
+| poison-strike / Poison Strike | Toutes les 3 attaques ennemies (3, 6, 9...), après le calcul de dégâts normal et avant application, ajoute max(1, floor(10 % ATQ de base du monstre)) dégâts directs ignorant DEF. Pas de DoT ni timer séparé. |
+| fortification / Fortification | Après le troisième coup du joueur si le monstre survit : ajoute max(1, floor(10 % DEF de base)) à sa DEF jusqu’à la fin du combat ; unique. |
+| last-stand / Last Stand | Après un coup faisant passer sous 50 % PV max, si vivant, +max(1, floor(15 % DEF de base)) DEF permanente pour le combat, une fois. |
+| crushing-blow / Crushing Blow | Toutes les 3 attaques ennemies, ignore floor(20 % DEF effective du joueur), sans modifier sa DEF persistante. Réductions de talents ensuite, minimum normal 1 dégât. |
+| life-drain / Life Drain | Après une attaque ennemie non létale, restaure floor(20 % des dégâts réellement infligés au joueur) PV (max 3 activations, plafonné aux PV manquants). |
+
+
+Les attaques simultanées restent en faveur du joueur. L'effet lié à un coup ne s'applique pas si le combat se termine (sauf les dégâts supplémentaires intégrés au même coup). Le journal et la fiche de passif indiquent activation et valeurs effectives ; limiter l'historique selon les règles actuelles. Aucun effet de soin ennemi infini : bornes à trois activations. La prédiction Safe Passage et le moteur réel partagent la même logique et les mêmes règles de seuils, pas une approximation séparée. Préserver la limite de calcul du prédicteur : si limite atteinte, résultat indéterminé traité comme unsafe, aucun combat auto lancé. Ne pas inventer d'issue. La vitesse x1/x1.5/x2 conserve les mêmes résultats à temps simulé égal.
+
+### 30.7. Critères de validation
+
+- Total 10 donjons, 50 monstres, 6 nouveaux miniboss et 6 boss finaux ; progression linéaire et catalogue visible.
+- Vérifier chaque distribution, les indices de salle, les trésors, la victoire finale unique et les HP conservés ; la retraite après miniboss sécurise les gains sans unlock.
+- Chaque passif se déclenche au bon événement, n'altère pas les anciens, cohérence du combat et de la prédiction.
+- Les nouveaux dungeons ne peuvent être automatisés / affectés à la guilde avant victoire personnelle. Guild Power et vitesse fonctionnent au-delà du rang 4, aucun plafond codé en dur.
+- Nouveau déblocage de guilde (cinquième + 5 000) testé sur sauvegarde neuve lorsque §31 est disponible ; anciennes guildes non verrouillées.
+- Build et playtest de progression seulement après ajout des équipements nécessaires §31.
+
+---
+
+## 31. V1.5.2 — Equipment & Consumable Expansion
+
+### 31.1. Catalogue et prix
+
+24 nouveaux équipements (12 armes, 12 armures), soit 20 armes et 20 armures au total, 40 objets. Deux options de chaque catégorie pour chacun des six paliers : équipement d'entrée et premium. Les prérequis correspondent au donjon immédiatement précédent ; par exemple les quatre pièces destinées à Emberfall Keep sont disponibles après Sunken Crypt. Toutes les pièces sont visibles dès le départ, avec nom du prérequis en cas de verrouillage. Aucun équipement en loot, achat exclusivement auprès du marchand ; equip explicite, pas de duplication, revente non équipée à floor(50 % du prix de base). Les anciennes statistiques et prix d'équipement sont conservés.
+#### Palier Emberfall Keep — prérequis : Sunken Crypt
+
+| ID | Nom | Slot | ATQ/DEF | Achat Gold | Revente Gold |
+| --- | --- | --- | --- | --- | --- |
+| cinderblade | Cinderblade | weapon | 70 | 5850 | 2925 |
+| embersteel-sword | Embersteel Sword | weapon | 86 | 9900 | 4950 |
+| cinder-mail | Cinder Mail | armor | 38 | 7150 | 3575 |
+| embersteel-plate | Embersteel Plate | armor | 48 | 12100 | 6050 |
+
+#### Palier Venomroot Burrows — prérequis : Emberfall Keep
+
+| ID | Nom | Slot | ATQ/DEF | Achat Gold | Revente Gold |
+| --- | --- | --- | --- | --- | --- |
+| thornblade | Thornblade | weapon | 105 | 15750 | 7875 |
+| venomsteel-saber | Venomsteel Saber | weapon | 126 | 24750 | 12375 |
+| thornweave-armor | Thornweave Armor | armor | 60 | 19250 | 9625 |
+| venomsteel-plate | Venomsteel Plate | armor | 72 | 30250 | 15125 |
+
+#### Palier Stormglass Sanctum — prérequis : Venomroot Burrows
+
+| ID | Nom | Slot | ATQ/DEF | Achat Gold | Revente Gold |
+| --- | --- | --- | --- | --- | --- |
+| stormglass-blade | Stormglass Blade | weapon | 152 | 36000 | 18000 |
+| thunderforged-sword | Thunderforged Sword | weapon | 182 | 54000 | 27000 |
+| stormglass-mail | Stormglass Mail | armor | 86 | 44000 | 22000 |
+| thunderforged-plate | Thunderforged Plate | armor | 103 | 66000 | 33000 |
+
+#### Palier The Hollow Citadel — prérequis : Stormglass Sanctum
+
+| ID | Nom | Slot | ATQ/DEF | Achat Gold | Revente Gold |
+| --- | --- | --- | --- | --- | --- |
+| hollow-blade | Hollow Blade | weapon | 218 | 81000 | 40500 |
+| voidforged-greatsword | Voidforged Greatsword | weapon | 260 | 112500 | 56250 |
+| hollow-mail | Hollow Mail | armor | 123 | 99000 | 49500 |
+| voidforged-plate | Voidforged Plate | armor | 146 | 137500 | 68750 |
+
+#### Palier Frostveil Bastion — prérequis : The Hollow Citadel
+
+| ID | Nom | Slot | ATQ/DEF | Achat Gold | Revente Gold |
+| --- | --- | --- | --- | --- | --- |
+| rimeblade | Rimeblade | weapon | 310 | 157500 | 78750 |
+| glacierforged-sword | Glacierforged Sword | weapon | 370 | 225000 | 112500 |
+| rimeguard-armor | Rimeguard Armor | armor | 174 | 192500 | 96250 |
+| glacierforged-plate | Glacierforged Plate | armor | 208 | 275000 | 137500 |
+
+#### Palier Duskspire Vault — prérequis : Frostveil Bastion
+
+| ID | Nom | Slot | ATQ/DEF | Achat Gold | Revente Gold |
+| --- | --- | --- | --- | --- | --- |
+| duskblade | Duskblade | weapon | 440 | 337500 | 168750 |
+| sovereign-greatsword | Sovereign Greatsword | weapon | 520 | 450000 | 225000 |
+| duskguard-armor | Duskguard Armor | armor | 248 | 412500 | 206250 |
+| sovereign-plate | Sovereign Plate | armor | 295 | 550000 | 275000 |
+
+
+Pour éviter un catalogue illisible : onglets Weapons / Armor, filtres All / Available / Owned, tri par prérequis puis prix, comparaisons de la stat réellement équipée. Les états Locked, Owned, Equipped et Not Enough Gold restent distincts. Aucune refonte graphique générale. La forge §33 enrichira ensuite ces comparaisons (pas d'anticipation d'une mécanique incomplète).
+
+### 31.2. Consommables (six nouveaux, onze au total)
+
+Conserver effets des cinq potions historiques, augmenter le prix des potions avancées historiques et fixer des prix significativement plus élevés pour les nouvelles. Health Potion de base reste à 25 pour protéger la boucle d'introduction. Les prix de départ ci-dessous sont une proposition chiffrée, à vérifier au playtest. Aucun changement de stock ni retrait au chargement ; Herbalist conserve −20 % (arrondi inférieur). Les potions ne se revendent pas.
+
+
+| ID | Nom | Effet | Ancien Gold | Nouveau Gold | Prérequis |
+| --- | --- | --- | --- | --- | --- |
+| health-potion | Health Potion | +20 PV | 25 | 25 | Aucun |
+| greater-health-potion | Greater Health Potion | +40 PV | 45 | 75 | Forgotten Caverns |
+| superior-health-potion | Superior Health Potion | +70 PV | 75 | 150 | Abandoned Mines |
+| attack-potion | Attack Potion | +4 ATQ | 70 | 180 | Forgotten Caverns |
+| defense-potion | Defense Potion | +3 DEF | 80 | 200 | Forgotten Caverns |
+| grand-health-potion | Grand Health Potion | +100 PV | — | 500 | Sunken Crypt |
+| supreme-health-potion | Supreme Health Potion | +150 PV | — | 1800 | The Hollow Citadel |
+| greater-attack-potion | Greater Attack Potion | +10 ATQ | — | 800 | Sunken Crypt |
+| superior-attack-potion | Superior Attack Potion | +25 ATQ | — | 3200 | The Hollow Citadel |
+| greater-defense-potion | Greater Defense Potion | +8 DEF | — | 900 | Sunken Crypt |
+| superior-defense-potion | Superior Defense Potion | +20 DEF | — | 3500 | The Hollow Citadel |
+
+
+Les règles de consommation restent celles de §15.6 et §25 : PV soignés plafonnés au max, talents de soin uniquement sur les potions de soin, buffs de stat durent uniquement l'expédition. Un buff de même catégorie interdit d'en consommer un second, même s'il est de puissance différente ; pas de remplacement, cumul ou prolongation, pour que l'automate et la prédiction restent cohérents. Attaque et Défense peuvent coexister. Préparer les buffs via la phase technique existante, pas en ville et pas en combat. Déduire et sauvegarder le stock dans les transactions existantes.
+
+Auto Healing : même seuil configurable, sélectionner un seul type parmi les cinq soins. Auto Attack / Auto Defense : ajouter chacun un choix de type parmi trois potions de la catégorie, garder Disabled/Expedition Start/Before Boss. Défauts lors de migration : attack-potion et defense-potion historiques, et valeur soin existante préservée. Aucun fallback automatique si stock insuffisant, jamais de remplacement par un buff différent. Auto Restock : générer les onze entrées depuis le catalogue de consommables, conserver cibles historiques et réserve, cibles nouvelles à 0, aucun achat verrouillé. Conserver ordre de priorité historique pour les anciens IDs ; ajouter les nouveaux à la fin dans l'ordre du tableau. Réutiliser la transaction d'achat du marchand et le prix après Herbalist, aucun solde négatif. Les nouvelles catégories de stock, IDs et options sont compatibles avec les schémas de validation et l'inventaire. Tout contrôle UI possède une validation métier.
+
+### 31.3. Livraison du contenu et vérifications
+
+Les lots §30 et §31 sont une paire de développement : préparer d'abord les données de donjons/monstres, puis les équipements et consommables, ne publier et ne déplacer la fondation de guilde qu'une fois les deux lots intégrés. Si nécessaire travailler sur une branche locale dédiée sans publication ni commit automatique ; aucun fichier de configuration externe requis. En ville, toutes les listes reflètent les nouvelles quantités. Tester l'accès progressif, achat, équipement, statistiques, revente, auto potions, rechargement, stock historique, absence de double buff. Les IDs du tableau sont des identifiants stables nouveaux, sauf conflit réel à examiner explicitement. Build après chaque lot.
+
+---
+
+## 32. V1.5.3 — Talent Expansion
+
+### 32.1. Counts et coûts
+
+128 talents au total : Offense 27, Protection 27, Vitality 27, Exploration 47. Conservation des 66 talents et IDs existants (tous à 1 TP), des huit talents d'automatisation et des prérequis historiques. Aucun remboursement, respec ou changement de courbe XP. Nouveaux rangs en continuité des anciennes chaînes ; les nouveaux talents spéciaux suivent les extrémités de leurs chaînes, indépendamment des rangs statistiques après la racine. Les achats restent uniques, uniquement en ville, sauvegardés ; refuser manque de points ou prérequis. Les rangs avancés n'exigent pas de donjon supplémentaire.
+
+
+| Branche | Linéaire | Chemins spéciaux | Total |
+| --- | --- | --- | --- |
+| Offense | Strength I–XX : 20 | 7 | 27 |
+| Protection | Defense I–XX : 20 | 7 | 27 |
+| Vitality | Constitution I–XX : 20 | 7 | 27 |
+| Exploration | Prosperity I–XV et Wisdom I–XV : 30 | 9 + 8 Automation | 47 |
+
+
+- Strength I–XX : +1 ATQ/rang (+20 max) ; Defense I–XX : +1 DEF/rang (+20 max) ; Constitution I–XX : +5 PV/rang (+100 max avant spéciaux).
+- Rangs I–X (historiques) : 1 TP chacun ; XI–XV : 2 TP chacun ; XVI–XX : 3 TP chacun.
+- Prosperity I–XV et Wisdom I–XV : +1 % Gold / XP joueur respectivement par rang (règle §29). Les talents alternent par rang : Prosperity I → Wisdom I → Prosperity II → Wisdom II … Prosperity XV → Wisdom XV. I–V historiques : 1 TP ; VI–X : 2 ; XI–XV : 3. Prosperity I reste la racine.
+- Pour chaque série de rangs, prolonger la convention d'ID effectivement présente dans le code ; ajouter l'ID stable de chaque nouveau rang, sans renommer les IDs existants.
+- 66 anciens points + 50 nouveaux rangs (125 points) + 12 nouveaux spéciaux (28 points) = **219 TP** pour tout acheter. Niveau 220 à partir du niveau 1 (727 080 XP cumulée selon la courbe existante 15 × (N−1)² + 35 × (N−1)). Aucun plafond de joueur ajouté.
+
+### 32.2. Douze talents spéciaux nouveaux
+
+Chaque ligne est un nœud unique. Les trois talents d'une branche s'achètent en chaîne après le dernier ancien talent spécial indiqué ; pas de dépendance à un rang statistique avancé. Les effets ne touchent jamais les explorateurs salariés.
+
+
+| Branche | ID | Nom | Prérequis | Coût TP | Effet |
+| --- | --- | --- | --- | --- | --- |
+| Offense | keen-edge | Keen Edge | Quick Strikes II | 2 | +4 ATQ personnelle |
+| Offense | boss-hunter-2 | Boss Hunter II | Keen Edge | 2 | +5 ATQ supplémentaire contre boss finaux |
+| Offense | quick-strikes-3 | Quick Strikes III | Boss Hunter II | 3 | −5 points % intervalle de base |
+| Protection | iron-guard | Iron Guard | Veteran Guard | 2 | +4 DEF personnelle |
+| Protection | boss-ward-2 | Boss Ward II | Iron Guard | 2 | −3 dégâts supplémentaires reçus des boss finaux |
+| Protection | intimidation-2 | Intimidation II | Boss Ward II | 3 | +5 points % intervalle ennemi |
+| Vitality | greater-potion-mastery | Greater Potion Mastery | Herbalist | 2 | +10 PV soignés supplémentaires par potion de soin |
+| Vitality | second-wind-2 | Second Wind II | Greater Potion Mastery | 2 | +5 PV supplémentaires après victoire ordinaire ou miniboss |
+| Vitality | endurance | Endurance | Second Wind II | 3 | +20 PV maximum |
+| Exploration | gold-hunter-2 | Gold Hunter II | Gold Hunter | 2 | +15 points % Gold des monstres |
+| Exploration | wisdom-mastery | Wisdom Mastery | Gold Hunter II | 2 | +10 points % XP des monstres |
+| Exploration | scavenger-2 | Scavenger II | Wisdom Mastery | 3 | +10 points % aux chances des loots bonus |
+
+
+### 32.3. Agrégation et intégration
+
+Les bonus s'additionnent au sein de chaque effet existant : maximum réductions intervalle joueur 25 % (2s → 1.5s, indépendamment de la vitesse simulée) ; délai ennemi +15 % de base, Frenzy historique ensuite ; ATQ +24 hors boss, +8 additionnels en boss ; DEF +24 ; PV max 170 (50 +100 +20) ; Boss Ward total −5 dégâts avant min 1 ; Second Wind total +8 PV ; soins potion +15 ; GoldPct max 15+20+15 =50 % ; XpPct max 15+10 =25 % ; Scavenger total +20 points de pourcentage plafond 100 %. Gold/XP suivent les restes §29.4. Boss et miniboss suivent §30.2. Les statistiques d'équipement forgé §33 se combinent avec les contributions additives du joueur (pas de multiplicateur sur les talents).
+
+L'arbre actuel garde ses couleurs et ses racines ; chemins longs scrollables et lisibles, état Locked/Available/Purchased, coûts 1/2/3, TP restant, détail effet et prérequis. Le compteur affiche 128 et non un nombre codé en dur V1.4. Ne pas ajouter de compétence dont l'effet ne serait pas implémenté dans ce lot. Les tests de cohérence comparent l'utilisation effective d'un effet dans le moteur, prédiction, marchand, stats/reward preview et données persistées. Build et vérifications manuelles d'achat/refus/rechargement.
+
+---
+
+## 33. V1.5.4 — Blacksmith
+
+### 33.1. Déblocage et transaction
+
+Ajouter la Forge « Blacksmith » dans le hub Town, accessible uniquement après victoire personnelle dans Forgotten Caverns, visible verrouillée avant. Aucun coût de fondation. Améliorer armes et armures achetées (portées ou non) du rang 0 à +5. Aucun équipement initial gratuit amélioré ; aucun consommable/loot amélioré. Une pièce est unique par ID comme actuellement. Persister un rang entier 0–5 par ID possédé, pas par slot. Le rang 0 est celui de base ; chaque amélioration réussit à 100 %, aucune chance d'échec ni dégradation.
+
+
+| Rang suivant | Bonus cumulé de stat de base | Prix du rang (% prix d’achat de base) | Trophées consommés |
+| --- | --- | --- | --- |
+| 1 | +5 % | 25 % | 1 |
+| 2 | +10 % | 50 % | 1 |
+| 3 | +15 % | 100 % | 2 |
+| 4 | +20 % | 150 % | 3 |
+| 5 | +25 % | 200 % | 5 |
+
+
+Coût total +5 = 525 % du prix de base (avec planchers par rang) et 12 trophées. Prix Gold de chaque rang = floor(prix base × taux/100), sans Appraiser/Herbalist. Stat effective de pièce = floor(stat base × (100 + 5 × rang)/100). Le gain parfois nul pour une petite pièce est affiché avant confirmation, sans minimum artificiel. Arrondir sur la base de la pièce, jamais sur sa stat déjà forgée (pas de cumul multiplicatif). Exemple Obsidian Sword à +2 : floor(56 × 1.10)=61 ATQ ; passer +3 coûte 3 400 Gold + 2 Deepstone Heart ; résultat floor(56 × 1.15)=64.
+
+Chaque action valide la ville, le déblocage, la possession (hors équipement initial), le rang actuel, le solde de Gold et le stock sécurisé de trophées spécifiques. Vérifier un rang ciblé strictement égal à rang courant+1, appliquer Gold, trophées et rang en une seule action atomique et sauver avec le mécanisme existant. Double clic ou action obsolète ne paie ni n'améliore deux fois. Pas de consommations depuis le sac d'expédition. Si portée, l'amélioration met à jour immédiatement la stat, les cartes, l'aperçu de combat et la comparaison dans la boutique ; préserver le moteur de stats et la prédiction communs. Pas d'amélioration en combat ou pendant expedition auto active.
+
+### 33.2. Trophées utilisés
+
+
+| Pièces | Trophée requis |
+| --- | --- |
+| Iron/Steel/Reinforced Sword, Leather Armor, Chainmail, Reinforced Armor | Matriarch’s Fang / matriarch-fang |
+| Tempered/Runed Sword et Plate | Goblin Chief Brooch / chief-brooch |
+| Knight’s Blade/Plate et Obsidian Sword/Plate | Deepstone Heart / deepstone-heart |
+| Palier Emberfall Keep | Warden’s Crown / wardens-crown |
+| Palier Venomroot Burrows | Ashen Commander Seal / ashen-commander-seal |
+| Palier Stormglass Sanctum | Venomroot Queen Stinger / venomroot-queen-stinger |
+| Palier The Hollow Citadel | Archon Prism / archon-prism |
+| Palier Frostveil Bastion | Hollow King Crown / hollow-king-crown |
+| Palier Duskspire Vault | Colossus Heart / colossus-heart |
+
+
+La règle est le trophée du donjon ayant débloqué l'équipement (premières pièces payantes : Rat Nest). Sovereign Crest, trophée du dernier boss, reste revendable manuellement et sera réservé à de futurs paliers ; aucun usage de forge artificiellement ajouté, ni relique implémentée. Tous les trophées de boss final sont automatiquement protégés d'Auto Sell, même ceux déjà dans le stock historique. Le marchand peut les vendre manuellement, avec confirmation explicite si le système de confirmation existant le permet ; aucune interdiction de vente manuelle.
+
+### 33.3. Revente et interface
+
+Revente de la pièce uniquement si non équipée, à 50 % du prix d'achat **de base**, arrondi inférieur ; améliorations perdues, aucun remboursement de trophées ou de Gold d'amélioration. Supprimer le rang dans la même transaction que la vente ; un futur rachat est +0. Ne pas altérer les anciens biens/reventes. Le nom affiche +N si N>0 partout, pas au niveau 0. Blacksmith : onglets Weapons/Armor, chaque fiche montre nom, rang, stat actuelle → prochaine stat, prix Gold, trophée requis et quantité possédée/requise, bouton Upgrade conditionnel, état Max Rank et raison de refus. Afficher une confirmation de revente de pièce améliorée (perte du rang), protéger côté métier. L'interface du marchand compare les stat effectives (pièce que l'on porte/possède ; catalogue non possédé à +0).
+
+### 33.4. Sauvegarde et validation
+
+Migration : ajouter map de rangs vide aux saves héritées ; anciennes pièces restent +0, aucun changement de leurs IDs ni inventaire. Valider rangs entiers 0–5 et correspondance à une pièce possédée, exclure starters ; ne pas effacer d'autres données d'une sauvegarde invalide. Vérifier la vitesse et les dégâts de combat issus d'un équipement amélioré dans le moteur réel et Safe Passage. Tester achat rang 1–5, manque de Gold/trophée, succès atomique, équipé vs non équipé, changement d'équipement, revente/réachat, protection des trophées, rechargement, build.
+
+---
+
+## 34. V1.5.5 — Progression Rebalance & Playtest
+
+### 34.1. Mesures et objectifs
+
+La courbe de difficulté, les statistiques, prix des nouveaux contenus et prix de potions sont un calibrage de départ ; ne pas les présenter comme validés par un playtest avant usage réel. La progression visée : Rat Nest reste une introduction rapide ; quatre donjons historiques sans guilde nouvelle ; cinquième donjon puis coût de fondation 5 000 ; deux recrues au départ, achat progressif des autres places ; approfondissement du contenu jusqu'au dixième. L'exploitation de donjons déjà terminés permet une montée en puissance, mais ne doit pas à elle seule vider tout le contenu au premier retour de nuit.
+
+| Cas à mesurer | Méthode | Critère directionnel |
+|---|---|---|
+| Début de partie neuve | jouer Rat Nest → Sunken Crypt → Emberfall Keep | équipement et talents offrent des paliers réels ; découverte personnelle indispensable |
+| Chaque nouveau donjon | tenter à équipement d'entrée puis premium, talents raisonnables, potions, victoire/retraite | pas de boss impossible au build approprié ; premium ou forge réduit le risque, pas de défaite systématique sur chemin ordinaire |
+| Prévision combat | même état, même rencontre et buffs, tous les passifs | résultat sûr/perdant identique au moteur, y compris vitesse x2 |
+| Guilde début | deux explorateurs après cinquième, 9 h puis 24 h jeu fermé | les gains aident aux achats sans financer instantanément tous les paliers, sièges et talents |
+| Guilde intermédiaire/fin | capacités ouvertes et niveaux/upgrades variables | mesurer Gold net, loot base, XP et coût des investissements ; montée en puissance progressive |
+| Exploitation personnelle | manuel/automatisé sur donjon déjà terminé, même build et durée active | 100 % des mêmes récompenses ; le mode auto n'est pas nerfé sans nouvelle décision |
+| Sauvegarde V1.4 et V1.5 | migrer puis jouer/recharger | tous les acquis, loot, TP, guilde et progression conservés |
+
+Pour rapporter le rendement, noter rang du donjon, nombre d'employés, niveaux, rangs de guilde, durée, temps actif/PC éteint, achats/ventes, Gold sécurisé, loot base, XP joueur (et TP obtenus). Comparer les différences des compteurs sur la fenêtre, pas uniquement le portefeuille. Les gains hérités en attente et dépenses faussent une comparaison naïve.
+
+### 34.2. Ajustements autorisés dans le lot
+
+- Mesurer et proposer des changements de données (PV/ATQ/DEF/intervalle, récompenses de monstre/trésor/guilde, prix et prérequis dans le cadre de la progression, consommables, rareté des jets ordinaires) à partir des retours. Ne pas modifier silencieusement les taux 20/20/10, les durées historiques ×3, la capacité validée, la règle de première victoire, ou le système d'automatisation et ses gains. Demander validation pour un changement de règles ou de progression.
+- Les objets de boss garanti restent nécessaires à la forge ; les trophées de tiers anciens motivent les retours actifs/auto personnels. Les six nouveaux donjons offrent des prix progressifs et de nouveaux défis. Les upgrades de guilde historiques sont conservés.
+- Pas de plafond XP joueur, prestige, mécanique de loot légendaire, nouveau slot, équipement salarié, backend, télémétrie, refonte globale ni progression personnelle jeu fermé.
+- Vérification manuelle et build standard, pas d'ajout de suite de tests automatisés demandé. Aucune sauvegarde de joueur réelle écrasée ; les playtests sur une nouvelle partie ne doivent pas effacer des acquis non consentis.
+
+---
+
+## 35. Ordre de développement V1.5 et roadmap
+
+| Lot | Périmètre | Dépendance / validation |
+|---|---|---|
+| V1.5.0 | Economy Rebalance (§29) | partage, temps, places, talents historiques %, statistiques, migration ; seuil de fondation historique temporaire |
+| V1.5.1 | Dungeon Expansion (§30) | six donjons, rencontres, passifs, loot, guild tables ; travail conjoint avec §31 |
+| V1.5.2 | Equipment & Consumable Expansion (§31) | 24 équipements, 6 potions, prix, automate ; rendre disponible la paire §30–31 et activer fondation après Emberfall Keep pour 5 000 |
+| V1.5.3 | Talent Expansion (§32) | 128 talents, effets et coûts |
+| V1.5.4 | Blacksmith (§33) | forge Gold + trophées à cinq rangs |
+| V1.5.5 | Progression Rebalance (§34) | playtests et calibrage selon décisions joueur |
+| V1.6 | Visual & UX Overhaul | proposition future : UI, visuels, animations, responsive |
+| V2.0 | Late Game | gestion avancée, objets légendaires uniques, progression long terme |
+
+### 35.1. Réserve V2.0 — objets légendaires
+
+Idée du joueur à conserver, strictement hors V1.5 : un nouvel emplacement d'équipement distinct de weapon/armor (nom de travail Relic). Chaque boss final pourrait donner un objet légendaire extrêmement rare, exclusif au boss, avec un effet spécial permanent tant qu'applicable à l'équipement, donnant une raison de revisiter les anciens donjons. Les chances, effets, nombre d'emplacements, cumul et règles d'acquisition seront décidés plus tard ; aucune colonne, slot, table de drop, talent ni code anticipé dans cette version. Les trophées de forge garantis ne sont pas ces objets légendaires.
+
+### 35.2. Consignes transversales
+
+Le GDD est source de vérité cible pour chaque lot. Comparer les fichiers réels et les modifications locales éventuelles avant de patcher. Respecter les modèles et les systèmes existants (React/Vite/TS/Zustand/Zod, chiffrement et persistance existants). Ne pas coder dans App.tsx une deuxième implémentation d'une formule métier. Centraliser les définitions et adapter les vues à leurs données. Aucune nouvelle dépendance, aucun backend, pas de commit/push automatique. Ne pas écraser les saves, ne pas ajouter de tests automatisés demandés. Après toute édition, ouvrir les fichiers et vérifier les changements ; si un patch échoue, relire la version réelle et appliquer un patch adapté, ne pas annoncer un résultat sans modification. Exécuter npm.cmd run build sous Windows et corriger les erreurs. Rapporter les fichiers créés/modifiés, résultats, éventuels points incomplets. Ne pas lancer le lot suivant sans validation du joueur.

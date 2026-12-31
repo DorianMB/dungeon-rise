@@ -25,7 +25,6 @@ export function WelcomeBackModal({ summary, onContinue }: { summary: OfflineProg
         <article className="offline-gold-card"><Coins /><span>Gold Earned</span><strong>{summary.netGold}</strong></article>
         <article className="offline-xp-card"><Sparkles /><span>Player XP Earned</span><strong>{summary.playerXp}</strong></article>
         <article className="offline-loot-card"><Package /><span>Loot Value</span><strong>{summary.lootValue}</strong></article>
-        <article className="offline-commission-card"><Coins /><span>Commissions</span><strong>{summary.commissions}</strong></article>
       </div>
       {summary.levelUps.length > 0 && <section className="offline-level-ups"><h3>Explorer Level Ups</h3>{summary.levelUps.map((levelUp) => <p key={levelUp.explorerId}><strong>{levelUp.name}</strong><span>Level {levelUp.fromLevel} → Level {levelUp.toLevel}</span></p>)}</section>}
       <p className="offline-pending-note">Your rewards are waiting at the Explorer's Guild. Claim them there when you are ready.</p>

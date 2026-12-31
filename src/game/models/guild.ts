@@ -30,6 +30,7 @@ export interface ExplorerState extends RecruitmentCandidate {
 export interface GuildState {
   founded: boolean;
   revision: number;
+  openRecruitmentSlots: number;
   explorers: ExplorerState[];
   recruitmentSelection: RecruitmentSelection | null;
   upgrades: GuildUpgradeRanks;
@@ -74,5 +75,5 @@ export function createEmptyGuildRewardPool(): GuildRewardPool {
   return { grossValue: 0, commissionPaid: 0, netGold: 0, xp: 0, loot: [], completedMissions: 0 };
 }
 export function createEmptyGuildState(): GuildState {
-  return { founded: false, revision: 0, explorers: [], recruitmentSelection: null, upgrades: createEmptyGuildUpgradeRanks() };
+  return { founded: false, revision: 0, openRecruitmentSlots: 0, explorers: [], recruitmentSelection: null, upgrades: createEmptyGuildUpgradeRanks() };
 }

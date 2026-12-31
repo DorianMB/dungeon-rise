@@ -1,5 +1,5 @@
 import { DUNGEONS } from '../../../data/dungeons';
-import { EXPLORER_NAME_POOL, GUILD_COMMISSION_RATE, GUILD_DUNGEONS, LEGACY_EXPLORERS, RECRUITMENT_CANDIDATE_COUNT } from '../../../data/guild';
+import { EXPLORER_NAME_POOL, GUILD_DUNGEONS, GUILD_PLAYER_GOLD_SHARE, GUILD_PLAYER_LOOT_SHARE, GUILD_PLAYER_XP_SHARE, LEGACY_EXPLORERS, RECRUITMENT_CANDIDATE_COUNT } from '../../../data/guild';
 import { LOOT_ITEMS } from '../../../data/loot';
 import { addItems } from '../inventory/inventory';
 import { createEmptyGuildRewardPool, createEmptyGuildUpgradeRanks, type ExplorerRank, type ExplorerState, type GuildDungeonDefinition, type GuildRewardPool, type GuildState, type LegacyGuildState, type PreProgressionGuildState, type PreUpgradeGuildState, type RecruitmentCandidate, type RecruitmentSelection } from '../../models/guild';
@@ -35,6 +35,10 @@ export function getDungeonProgression(completedDungeonIds: readonly string[]): {
 
 export function getGuildCapacity(completedDungeonIds: readonly string[]): number {
   return getDungeonProgression(completedDungeonIds).completedCount * 2;
+}
+
+export function getOpenGuildCapacity(completedDungeonIds: readonly string[], openRecruitmentSlots: number): number {
+  return Math.min(getGuildCapacity(completedDungeonIds), Math.max(0, Math.floor(openRecruitmentSlots)));
 }
 
 export function getExplorerRank(power: number): ExplorerRank {
@@ -106,18 +110,24 @@ export function migrateLegacyGuildState(legacy: LegacyGuildState): GuildState {
       pending: explorer.pending,
     } satisfies ExplorerState;
   });
-  return { founded: legacy.founded, revision: legacy.revision, explorers, recruitmentSelection: null, upgrades: createEmptyGuildUpgradeRanks() };
+  return { founded: legacy.founded, revision: legacy.revision, openRecruitmentSlots: 0, explorers, recruitmentSelection: null, upgrades: createEmptyGuildUpgradeRanks() };
 }
 
 export function migratePreProgressionGuildState(guild: PreProgressionGuildState): GuildState {
-  return { ...guild, explorers: guild.explorers.map((explorer) => ({ ...explorer, rank: getExplorerRank(explorer.explorationPower), explorerXp: 0, lastLevelUpMissionCycle: null })), upgrades: createEmptyGuildUpgradeRanks() };
+  return { ...guild, openRecruitmentSlots: 0, explorers: guild.explorers.map((explorer) => ({ ...explorer, rank: getExplorerRank(explorer.explorationPower), explorerXp: 0, lastLevelUpMissionCycle: null })), upgrades: createEmptyGuildUpgradeRanks() };
 }
 
-export function migratePreUpgradeGuildState(guild: PreUpgradeGuildState): GuildState { return { ...guild, upgrades: createEmptyGuildUpgradeRanks() }; }
+export function migratePreUpgradeGuildState(guild: PreUpgradeGuildState): GuildState { return { ...guild, openRecruitmentSlots: 0, upgrades: createEmptyGuildUpgradeRanks() }; }
+
+function rollShare(value: number, denominator: number, random: () => number): number {
+  const quotient = Math.floor(value / denominator);
+  const remainder = value % denominator;
+  return quotient + (remainder > 0 && rollInteger(0, denominator - 1, random) < remainder ? 1 : 0);
+}
 
 function rollMission(dungeon: GuildDungeonDefinition, goldBonusPercent: number, playerXpBonusPercent: number, lootBonusPercent: number, random: () => number) {
   const directGold = Math.floor(rollInteger(dungeon.directGold.min, dungeon.directGold.max, random) * (100 + goldBonusPercent) / 100);
-  const xp = Math.floor(rollInteger(dungeon.xp.min, dungeon.xp.max, random) * (100 + playerXpBonusPercent) / 100);
+  const playerXpGross = Math.floor(rollInteger(dungeon.xp.min, dungeon.xp.max, random) * (100 + playerXpBonusPercent) / 100);
   const loot = dungeon.guaranteedLoot.map((entry) => ({ itemId: entry.itemId, quantity: rollInteger(entry.min, entry.max, random) }));
   for (const bonus of dungeon.bonusLoot) if (random() < bonus.chance) loot.push({ itemId: bonus.itemId, quantity: bonus.quantity });
   const aggregated = addItems([], loot);
@@ -127,10 +137,18 @@ function rollMission(dungeon: GuildDungeonDefinition, goldBonusPercent: number, 
     const remainder = scaled % 100;
     return { ...entry, quantity: whole + (remainder > 0 && rollInteger(0, 99, random) < remainder ? 1 : 0) };
   }).filter((entry) => entry.quantity > 0);
-  const lootValue = scaledLoot.reduce((sum, entry) => sum + (LOOT_ITEMS.find((item) => item.id === entry.itemId)?.sellPrice ?? 0) * entry.quantity, 0);
-  const grossValue = directGold + lootValue;
-  const commissionPaid = Math.floor(grossValue * GUILD_COMMISSION_RATE);
-  return { grossValue, commissionPaid, netGold: directGold - commissionPaid, xp, loot: scaledLoot };
+  const grossValue = directGold + scaledLoot.reduce((sum, entry) => sum + (LOOT_ITEMS.find((item) => item.id === entry.itemId)?.sellPrice ?? 0) * entry.quantity, 0);
+  const playerLoot = scaledLoot.flatMap((entry) => {
+    const quantity = rollShare(entry.quantity, Math.round(1 / GUILD_PLAYER_LOOT_SHARE), random);
+    return quantity > 0 ? [{ ...entry, quantity }] : [];
+  });
+  return {
+    grossValue,
+    commissionPaid: 0,
+    netGold: rollShare(directGold, Math.round(1 / GUILD_PLAYER_GOLD_SHARE), random),
+    xp: rollShare(playerXpGross, Math.round(1 / GUILD_PLAYER_XP_SHARE), random),
+    loot: playerLoot,
+  };
 }
 
 function addMissionRewards(pool: GuildRewardPool, dungeon: GuildDungeonDefinition, progression: ReturnType<typeof getExplorerProgression>, random: () => number): GuildRewardPool {
@@ -163,10 +181,11 @@ function finishMission(explorer: ExplorerState, upgrades: GuildState['upgrades']
 
 /** Advances all active guild missions by real session time, completing every elapsed cycle exactly once. */
 export function advanceGuildState(state: GuildState, deltaMs: number, random: () => number = Math.random): GuildState {
-  if (!state.founded || deltaMs <= 0 || !state.explorers.some((explorer) => explorer.status === 'exploring')) return state;
+  if (!state.founded || !Number.isFinite(deltaMs) || deltaMs < 0 || !state.explorers.some((explorer) => explorer.status === 'exploring')) return state;
+  if (deltaMs === 0 && !state.explorers.some((explorer) => explorer.status === 'exploring' && getRemainingMs(explorer, state.upgrades) === 0)) return state;
   let explorers = state.explorers.map((explorer) => ({ ...explorer, pending: { ...explorer.pending, loot: explorer.pending.loot.map((entry) => ({ ...entry })) } }));
   let remaining = deltaMs;
-  while (remaining > 0) {
+  while (remaining > 0 || explorers.some((explorer) => explorer.status === 'exploring' && getRemainingMs(explorer, state.upgrades) === 0)) {
     const active = explorers.filter((explorer) => explorer.status === 'exploring');
     if (active.length === 0) break;
     const untilCompletion = Math.min(...active.map((explorer) => getRemainingMs(explorer, state.upgrades)));
