@@ -1,6 +1,7 @@
 import type { CombatSpeed, CombatStats } from '../models/combat';
 import type { EquipmentDefinition } from '../models/item';
 import type { PlayerState } from '../models/player';
+import { getEffectiveEquipmentStat } from '../systems/blacksmith/blacksmith';
 
 export interface TalentBonuses {
   maxHp: number; attack: number; defense: number; attackIntervalReduction: number; bossAttack: number;
@@ -12,13 +13,13 @@ export interface TalentBonuses {
 }
 export const EMPTY_TALENT_BONUSES: TalentBonuses = { maxHp: 0, attack: 0, defense: 0, attackIntervalReduction: 0, bossAttack: 0, openingStrikeDamage: 0, firstHitReduction: 0, bossDamageReduction: 0, enemyAttackIntervalIncrease: 0, regularDamageReduction: 0, potionHealing: 0, victoryHealing: 0, treasureHealing: 0, potionPriceReduction: 0, lootSaleIncrease: 0, treasureItems: [], lootChanceIncrease: 0, goldRewardIncrease: 0, xpRewardIncrease: 0, combatSpeeds: [1] };
 export interface TemporaryStatBonuses { attack?: number; defense?: number; }
-export function calculatePlayerStats(baseStats: CombatStats, player: PlayerState, equipment: readonly EquipmentDefinition[], talents: TalentBonuses = EMPTY_TALENT_BONUSES, temporary: TemporaryStatBonuses = {}): CombatStats {
+export function calculatePlayerStats(baseStats: CombatStats, player: PlayerState, equipment: readonly EquipmentDefinition[], talents: TalentBonuses = EMPTY_TALENT_BONUSES, temporary: TemporaryStatBonuses = {}, equipmentUpgradeRanks: Readonly<Record<string, number>> = {}): CombatStats {
   const weapon = equipment.find((item) => item.id === player.equippedWeaponId);
   const armor = equipment.find((item) => item.id === player.equippedArmorId);
   return {
     maxHp: baseStats.maxHp + talents.maxHp,
-    attack: baseStats.attack + (weapon?.slot === 'weapon' ? weapon.statBonus : 0) + talents.attack + (temporary.attack ?? 0),
-    defense: baseStats.defense + (armor?.slot === 'armor' ? armor.statBonus : 0) + talents.defense + (temporary.defense ?? 0),
+    attack: baseStats.attack + (weapon?.slot === 'weapon' ? getEffectiveEquipmentStat(weapon.statBonus, equipmentUpgradeRanks[weapon.id] ?? 0) : 0) + talents.attack + (temporary.attack ?? 0),
+    defense: baseStats.defense + (armor?.slot === 'armor' ? getEffectiveEquipmentStat(armor.statBonus, equipmentUpgradeRanks[armor.id] ?? 0) : 0) + talents.defense + (temporary.defense ?? 0),
     attackIntervalMs: Math.max(1, Math.round(baseStats.attackIntervalMs * (1 - Math.min(1, talents.attackIntervalReduction)))),
   };
 }

@@ -4674,3 +4674,71 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .talent-v153 *, .talent-v153 *::before, .talent-v153 *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+.tone-orange { --town-accent: #D4AF65; --town-icon-bg: #392E20; }
+.town-navigation-card.locked { opacity: .62; cursor: not-allowed; }
+.town-navigation-card.locked:hover { transform: none; box-shadow: none; }
+.blacksmith-page { width: min(1120px, 100%); margin: 0 auto; padding: 28px; color: #E8E6DF; }
+.blacksmith-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.blacksmith-header h1 { margin: 6px 0 4px; color: #D4AF65; font-size: 30px; }
+.blacksmith-header p { margin: 0; color: #9CA3AF; }
+.blacksmith-eyebrow { display: flex; align-items: center; gap: 7px; color: #D4AF65; font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+.blacksmith-back { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; color: #E8E6DF; background: #171E2A; border: 1px solid #303A49; border-radius: 8px; cursor: pointer; }
+.blacksmith-layout { display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); gap: 20px; align-items: start; }
+.blacksmith-equipment-list, .blacksmith-detail { min-width: 0; padding: 18px; background: #171E2A; border: 1px solid #303A49; border-radius: 12px; }
+.blacksmith-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.blacksmith-tabs button { min-height: 42px; display: flex; justify-content: center; align-items: center; gap: 8px; color: #9CA3AF; background: #101620; border: 1px solid #303A49; border-radius: 8px; cursor: pointer; }
+.blacksmith-tabs button.active { color: #D4AF65; background: #473A24; border-color: #D4AF65; }
+.blacksmith-item-list { display: grid; gap: 8px; max-height: 620px; overflow: auto; }
+.blacksmith-item { min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px; color: #E8E6DF; text-align: left; background: #101620; border: 1px solid #303A49; border-radius: 9px; cursor: pointer; }
+.blacksmith-item.selected { border-color: #D4AF65; background: #27251F; }
+.blacksmith-item-icon { width: 40px; height: 40px; display: grid; flex: 0 0 40px; place-items: center; color: #D4AF65; background: #30291F; border-radius: 8px; }
+.blacksmith-item-icon svg { width: 21px; }
+.blacksmith-item-copy { min-width: 0; flex: 1; display: grid; gap: 4px; }
+.blacksmith-item-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blacksmith-item-copy small { color: #9CA3AF; }
+.blacksmith-item > b { color: #D4AF65; }
+.blacksmith-item-hero { display: flex; align-items: center; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid #303A49; }
+.blacksmith-item-hero > span { width: 66px; height: 66px; display: grid; place-items: center; color: #D4AF65; background: #30291F; border: 1px solid #57472B; border-radius: 11px; }
+.blacksmith-item-hero > span svg { width: 34px; height: 34px; }
+.blacksmith-item-hero small { color: #9CA3AF; font-weight: 700; letter-spacing: .08em; }
+.blacksmith-item-hero h2 { margin: 4px 0 0; font-size: 22px; }
+.blacksmith-rank-heading { display: flex; justify-content: space-between; align-items: center; margin: 20px 0 10px; }
+.blacksmith-rank-heading strong { display: flex; align-items: center; gap: 7px; color: #D4AF65; }
+.blacksmith-rank-track { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.blacksmith-rank-track span { height: 7px; background: #303A49; border-radius: 8px; }
+.blacksmith-rank-track span.filled { background: #D4AF65; box-shadow: 0 0 8px #D4AF6540; }
+.blacksmith-stat-preview { display: flex; align-items: center; gap: 12px; margin: 20px 0; padding: 15px; background: #101620; border: 1px solid #303A49; border-radius: 9px; }
+.blacksmith-stat-preview > div { min-width: 0; flex: 1; display: grid; gap: 6px; }
+.blacksmith-stat-preview small { color: #9CA3AF; }
+.blacksmith-stat-preview strong { font-size: 15px; }
+.blacksmith-stat-preview > svg { color: #9CA3AF; flex: 0 0 auto; }
+.blacksmith-stat-preview > b { padding: 5px 8px; color: #81D3A6; background: #183423; border-radius: 6px; font-size: 12px; }
+.blacksmith-rounding-note { margin: -12px 0 16px; color: #9CA3AF; font-size: 12px; }
+.blacksmith-costs { padding: 16px; background: #101620; border: 1px solid #303A49; border-radius: 9px; }
+.blacksmith-costs h3 { margin: 0 0 12px; font-size: 15px; }
+.blacksmith-costs > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; }
+.blacksmith-costs > div + div { border-top: 1px solid #27313E; }
+.blacksmith-costs > div span { display: flex; align-items: center; gap: 8px; color: #C9CDD4; }
+.blacksmith-costs svg { width: 16px; color: #D4AF65; }
+.blacksmith-costs strong small { color: #9CA3AF; font-weight: 500; }
+.blacksmith-costs .missing { color: #DC5B5B; }
+.blacksmith-costs p { margin: 9px 0 0; color: #9CA3AF; font-size: 12px; }
+.blacksmith-costs p b { color: #D4AF65; }
+.blacksmith-upgrade-button { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 9px; margin-top: 14px; color: #101620; background: #D4AF65; border: 0; border-radius: 8px; font-weight: 800; cursor: pointer; }
+.blacksmith-upgrade-button:disabled { color: #9CA3AF; background: #303A49; cursor: not-allowed; }
+.blacksmith-max { display: flex; align-items: center; gap: 9px; margin-top: 16px; padding: 14px; color: #81D3A6; background: #183423; border: 1px solid #315540; border-radius: 8px; }
+.blacksmith-blocked { margin: 14px 0 0; color: #DC5B5B; font-size: 13px; }
+.blacksmith-empty { padding: 28px 14px; color: #9CA3AF; text-align: center; }
+.detail-empty { min-height: 260px; display: grid; place-content: center; justify-items: center; gap: 12px; }
+.blacksmith-loot-note { color: #D4AF65; font-size: 11px; }
+.confirmation-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 18px; background: #05070bcc; }
+.confirmation-dialog { position: relative; width: min(440px, 100%); padding: 25px; color: #E8E6DF; background: #171E2A; border: 1px solid #4A5361; border-radius: 12px; box-shadow: 0 20px 60px #0009; }
+.confirmation-dialog > svg { color: #D4AF65; }
+.confirmation-dialog h2 { margin: 10px 0; }
+.confirmation-dialog p { color: #C2C5CB; line-height: 1.55; }
+.confirmation-dialog > div { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; }
+.confirmation-dialog .secondary-button, .confirmation-dialog .confirm-danger { min-height: 40px; padding: 0 14px; border-radius: 8px; cursor: pointer; }
+.confirmation-dialog .confirm-danger { color: #F5A3A3; background: #392127; border: 1px solid #DC5B5B; }
+.confirmation-close { position: absolute; top: 12px; right: 12px; color: #9CA3AF; background: none; border: 0; cursor: pointer; }
+@media (max-width: 760px) { .blacksmith-page { padding: 16px; } .blacksmith-layout { grid-template-columns: 1fr; } .blacksmith-item-list { max-height: none; } }
+@media (max-width: 450px) { .blacksmith-header { align-items: flex-start; flex-direction: column; } .blacksmith-header h1 { font-size: 25px; } .blacksmith-detail, .blacksmith-equipment-list { padding: 13px; } .blacksmith-stat-preview { gap: 7px; padding: 11px; } .blacksmith-stat-preview strong { font-size: 12px; } .blacksmith-stat-preview > b { padding: 4px 6px; } }

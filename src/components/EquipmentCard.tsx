@@ -3,8 +3,9 @@ import type { EquipmentDefinition } from '../game/models/item';
 import type { DungeonVisual } from './dungeonVisuals';
 
 export type EquipmentCardStatus = 'available' | 'locked' | 'owned' | 'equipped';
-export function EquipmentCard({ item, visual, status, price, showPrice = true, canAfford = false, comparison, lockRequirement, sellPrice, onBuy, onEquip, onSell }: {
+export function EquipmentCard({ item, visual, status, price, showPrice = true, canAfford = false, comparison, lockRequirement, sellPrice, displayName, displayedStat, onBuy, onEquip, onSell }: {
   item: EquipmentDefinition; visual?: DungeonVisual; status: EquipmentCardStatus; price?: number | null; showPrice?: boolean; canAfford?: boolean; comparison?: number;
+  displayName?: string; displayedStat?: number;
   lockRequirement?: string; sellPrice?: number | null; onBuy?: () => void; onEquip?: () => void; onSell?: () => void;
 }) {
   const Icon = item.slot === 'weapon' ? Sword : Shield;
@@ -13,8 +14,8 @@ export function EquipmentCard({ item, visual, status, price, showPrice = true, c
   return <article className={`merchant-card gear-card equipment-card-v152 ${status === 'equipped' ? 'gear-equipped' : ''}`}>
     <div className={`merchant-art ${item.slot}`} style={{ color: visual?.accent, background: visual?.background }}><Icon /></div>
     <div className="gear-card-body">
-      <h3>{item.name}</h3>
-      <strong className={`gear-primary-stat ${item.slot}`}><Icon size={20} />{new Intl.NumberFormat('en-US').format(item.statBonus)} {statName}</strong>
+      <h3>{displayName ?? item.name}</h3>
+      <strong className={`gear-primary-stat ${item.slot}`}><Icon size={20} />{new Intl.NumberFormat('en-US').format(displayedStat ?? item.statBonus)} {statName}</strong>
       {comparison !== undefined && <p className={`gear-comparison ${comparison > 0 ? 'stat-up' : comparison < 0 ? 'stat-down' : 'stat-same'}`}>{comparison > 0 ? <ArrowUp size={16} /> : comparison < 0 ? <ArrowDown size={16} /> : null}{comparison > 0 ? '+' : ''}{comparison} {statName} vs equipped</p>}
       <div className="gear-card-divider" />
       {showPrice && itemPrice !== undefined && <p className="gear-price"><Coins />{itemPrice === null ? 'Starting gear' : `${new Intl.NumberFormat('en-US').format(itemPrice)} Gold`}</p>}

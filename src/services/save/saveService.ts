@@ -9,12 +9,14 @@ import type { GuildState, LegacyGuildState, PreProgressionGuildState, PreUpgrade
 import { createEmptyIncomeStatistics, type IncomeStatistics } from '../../game/models/incomeStatistics';
 import { createEmptyGuildState, createEmptyGuildUpgradeRanks } from '../../game/models/guild';
 import { TALENTS } from '../../data/talents';
+import { EQUIPMENT } from '../../data/equipment';
+import { sanitizeEquipmentUpgradeRanks } from '../../game/systems/blacksmith/blacksmith';
 import { advanceGuildState, getDungeonProgression, getExplorerProgression, getGuildDungeon, getMissionDurationMs, migrateLegacyGuildState, migratePreProgressionGuildState, migratePreUpgradeGuildState } from '../../game/systems/guild/guild';
 
 const KEY = 'dungeonrise-save';
 const RESET_TOKEN_KEY = 'dungeonrise-save-reset-token';
 const WRITE_LEASE_KEY = 'dungeonrise-save-write-lease';
-const CURRENT_SCHEMA_VERSION = 16;
+const CURRENT_SCHEMA_VERSION = 17;
 const inventorySchema = z.array(z.object({ itemId: z.string(), quantity: z.number().int().positive() }));
 const activeExpeditionSchema = z.object({ id: z.string().min(1), dungeonId: z.string().min(1), completedRooms: z.number().int().nonnegative(), temporaryGold: z.number().nonnegative(), loot: inventorySchema, earnedXp: z.number().nonnegative(), activeElapsedMs: z.number().nonnegative() });
 const legacySaveFields = {
@@ -27,6 +29,7 @@ const combatSpeedSchema = z.union([z.literal(1), z.literal(1.5), z.literal(2)]).
 const saveFields = { ...legacySaveFields, combatSpeed: combatSpeedSchema };
 const currentTalentIdSchema = z.enum(TALENTS.map((talent) => talent.id) as [string, ...string[]]);
 const currentSaveFields = { ...saveFields, unlockedTalents: z.array(currentTalentIdSchema).default([]) };
+const equipmentUpgradeRanksSchema = z.record(z.string(), z.unknown()).catch({});
 const guildRewardPoolSchema = z.object({ grossValue: z.number().nonnegative(), commissionPaid: z.number().nonnegative(), netGold: z.number().nonnegative(), xp: z.number().nonnegative(), loot: inventorySchema, completedMissions: z.number().int().nonnegative() });
 const legacyGuildStateSchema = z.object({ founded: z.boolean(), revision: z.number().int().nonnegative(), explorers: z.array(z.object({ profileId: z.string(), status: z.enum(['idle', 'exploring']), dungeonId: z.string().nullable(), missionElapsedMs: z.number().nonnegative(), missionCycle: z.number().int().nonnegative(), pending: guildRewardPoolSchema })).max(6) });
 const explorerNameSchema = z.string().min(1).max(30).refine((name) => name.trim().length > 0 && !/[\u0000-\u001F\u007F-\u009F]/.test(name));
@@ -98,11 +101,12 @@ const incomeStatisticsSchema = z.object({ personalManual: incomeTotalsSchema, pe
 const v14Schema = z.object({ schemaVersion: z.literal(14), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: v14GuildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS), lastEconomySettlementId: z.string().min(1).nullable().default(null), xpRemainder: z.number().int().min(0).max(99).default(0), incomeStatistics: incomeStatisticsSchema });
 const v15Schema = z.object({ schemaVersion: z.literal(15), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: v14GuildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS), lastEconomySettlementId: z.string().min(1).nullable().default(null), xpRemainder: z.number().int().min(0).max(99).default(0), incomeStatistics: incomeStatisticsSchema });
 const v16Schema = z.object({ schemaVersion: z.literal(16), ...currentSaveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: v14GuildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS), lastEconomySettlementId: z.string().min(1).nullable().default(null), xpRemainder: z.number().int().min(0).max(99).default(0), incomeStatistics: incomeStatisticsSchema });
+const v17Schema = z.object({ schemaVersion: z.literal(17), ...currentSaveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: v14GuildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS), lastEconomySettlementId: z.string().min(1).nullable().default(null), xpRemainder: z.number().int().min(0).max(99).default(0), incomeStatistics: incomeStatisticsSchema, equipmentUpgradeRanks: equipmentUpgradeRanksSchema.default({}) });
 const envelopeSchema = z.object({ schemaVersion: z.number().int().positive(), iv: z.string(), ciphertext: z.string() });
 export interface SaveData {
   schemaVersion: number; savedAt: string; gold: number; totalXp: number; inventory: Inventory; consumables: Inventory;
   ownedEquipment: OwnedEquipment[]; equippedWeaponId: string; equippedArmorId: string; completedDungeonIds: string[];
-  level: number; availableTalentPoints: number; unlockedTalents: string[]; activeExpedition: ActiveExpeditionSave | null; combatSpeed: CombatSpeed; guild: GuildState; guildProcessedAtMs: number | null; automationSettings: AutomationSettings;
+  level: number; availableTalentPoints: number; unlockedTalents: string[]; equipmentUpgradeRanks: Record<string, number>; activeExpedition: ActiveExpeditionSave | null; combatSpeed: CombatSpeed; guild: GuildState; guildProcessedAtMs: number | null; automationSettings: AutomationSettings;
   lastEconomySettlementId: string | null; xpRemainder: number; incomeStatistics: IncomeStatistics;
 }
 export type SaveSnapshot = Omit<SaveData, 'schemaVersion' | 'savedAt'>;
@@ -139,7 +143,7 @@ async function withWriteLock<T>(operation: () => Promise<T> | T): Promise<T> {
   }
   throw new Error('Unable to acquire the save write lock. Close other game tabs and retry.');
 }
-type PreV14Save = Omit<SaveData, 'schemaVersion' | 'lastEconomySettlementId' | 'xpRemainder' | 'incomeStatistics'> & { schemaVersion: number; lastEconomySettlementId?: string | null; xpRemainder?: number; incomeStatistics?: IncomeStatistics };
+type PreV14Save = Omit<SaveData, 'schemaVersion' | 'lastEconomySettlementId' | 'xpRemainder' | 'incomeStatistics' | 'equipmentUpgradeRanks'> & { schemaVersion: number; lastEconomySettlementId?: string | null; xpRemainder?: number; incomeStatistics?: IncomeStatistics };
 function refundOldTalents(previous: Omit<PreV14Save, 'schemaVersion' | 'combatSpeed' | 'guild' | 'guildProcessedAtMs' | 'automationSettings' | 'lastEconomySettlementId' | 'xpRemainder' | 'incomeStatistics'> & { schemaVersion: number; combatSpeed?: CombatSpeed }): PreV14Save {
   return { ...previous, combatSpeed: previous.combatSpeed ?? 1, guild: createEmptyGuildState(), guildProcessedAtMs: null, automationSettings: DEFAULT_AUTOMATION_SETTINGS, availableTalentPoints: Math.max(0, previous.level - 1), unlockedTalents: [], activeExpedition: null, lastEconomySettlementId: null, xpRemainder: 0, incomeStatistics: createEmptyIncomeStatistics() };
 }
@@ -160,7 +164,7 @@ function migratePreV14(save: PreV14Save): SaveData {
     }),
   };
   const settledGuild = advanceGuildState(resizedGuild, 0);
-  return { ...save, schemaVersion: save.schemaVersion, guild: settledGuild, lastEconomySettlementId: save.lastEconomySettlementId ?? null, xpRemainder: 0, incomeStatistics: createEmptyIncomeStatistics() };
+  return { ...save, schemaVersion: save.schemaVersion, guild: settledGuild, lastEconomySettlementId: save.lastEconomySettlementId ?? null, xpRemainder: 0, incomeStatistics: createEmptyIncomeStatistics(), equipmentUpgradeRanks: {} };
 }
 async function decodeEnvelope(serialized: string): Promise<SaveData> {
   let parsedJson: unknown;
@@ -192,9 +196,10 @@ async function decodeEnvelope(serialized: string): Promise<SaveData> {
   if (version === 11) { const result = v11Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 11 save failed validation and cannot be loaded.'); return migratePreV14({ ...result.data, automationSettings: { ...DEFAULT_AUTOMATION_SETTINGS, ...result.data.automationSettings } }); }
   if (version === 12) { const result = v12Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 12 save failed validation and cannot be loaded.'); return migratePreV14({ ...result.data, automationSettings: { ...DEFAULT_AUTOMATION_SETTINGS, ...result.data.automationSettings }, lastEconomySettlementId: null }); }
   if (version === 13) { const result = v13Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 13 save failed validation and cannot be loaded.'); return migratePreV14(result.data); }
-  if (version === 14) { const result = v14Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 14 save failed validation and cannot be loaded.'); return result.data; }
-  if (version === 15) { const result = v15Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 15 save failed validation and cannot be loaded.'); return result.data; }
-  if (version === CURRENT_SCHEMA_VERSION) { const result = v16Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return result.data; }
+  if (version === 14) { const result = v14Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 14 save failed validation and cannot be loaded.'); return { ...result.data, equipmentUpgradeRanks: {} }; }
+  if (version === 15) { const result = v15Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 15 save failed validation and cannot be loaded.'); return { ...result.data, equipmentUpgradeRanks: {} }; }
+  if (version === 16) { const result = v16Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 16 save failed validation and cannot be loaded.'); return { ...result.data, equipmentUpgradeRanks: {} }; }
+  if (version === CURRENT_SCHEMA_VERSION) { const result = v17Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return { ...result.data, equipmentUpgradeRanks: sanitizeEquipmentUpgradeRanks(result.data.equipmentUpgradeRanks, result.data.ownedEquipment, EQUIPMENT) }; }
   throw new Error(`Save schema version ${version} is not supported.`);
 }
 export async function saveGame(data: SaveSnapshot): Promise<string> {
@@ -215,7 +220,8 @@ export async function saveGame(data: SaveSnapshot): Promise<string> {
           } else if (current.guild.revision === guild.revision && current.guildProcessedAtMs !== null && (guildProcessedAtMs === null || current.guildProcessedAtMs > guildProcessedAtMs)) guildProcessedAtMs = current.guildProcessedAtMs;
         } catch { /* The caller's validated in-memory snapshot remains authoritative if storage is unreadable. */ }
       }
-      const validated = v16Schema.parse({ ...snapshot, guild, guildProcessedAtMs });
+      const equipmentUpgradeRanks = sanitizeEquipmentUpgradeRanks(snapshot.equipmentUpgradeRanks, snapshot.ownedEquipment, EQUIPMENT);
+      const validated = v17Schema.parse({ ...snapshot, guild, guildProcessedAtMs, equipmentUpgradeRanks });
       const encrypted = await encrypt(JSON.stringify(validated));
       const envelope: SaveEnvelope = { schemaVersion: CURRENT_SCHEMA_VERSION, ...encrypted };
       localStorage.setItem(KEY, JSON.stringify(envelope));
