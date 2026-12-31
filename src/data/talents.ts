@@ -66,6 +66,8 @@ export const TALENTS: readonly TalentDefinition[] = [
   ]),
   { id: 'auto-advance', name: 'Auto Advance', branch: 'exploration', path: 'automation', rank: 1, cost: 1, prerequisites: ['swift-expeditions-ii'], description: 'Allows you to explicitly automate room transitions in personally completed dungeons.', effect: { type: 'automation-auto-advance' } },
   { id: 'safe-passage', name: 'Safe Passage', branch: 'exploration', path: 'automation', rank: 2, cost: 1, prerequisites: ['auto-advance'], description: 'Unlocks automatic low-health retreats and predicted-defeat protection.', effect: { type: 'automation-safe-passage' } },
+  { id: 'field-medic', name: 'Field Medic', branch: 'exploration', path: 'automation', rank: 3, cost: 1, prerequisites: ['safe-passage'], description: 'Unlocks automatic use of health potions during automated expeditions.', effect: { type: 'automation-field-medic' } },
+  { id: 'battle-preparation', name: 'Battle Preparation', branch: 'exploration', path: 'automation', rank: 4, cost: 1, prerequisites: ['field-medic'], description: 'Unlocks automatic attack and defense potion preparation.', effect: { type: 'automation-battle-preparation' } },
 ];
 
 export const TALENT_COUNT = TALENTS.length;

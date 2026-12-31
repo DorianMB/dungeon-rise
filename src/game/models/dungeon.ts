@@ -13,7 +13,7 @@ export interface ActiveExpeditionSave { id: string; dungeonId: string; completed
 export interface ExpeditionState {
   id: string; dungeonId: string; rooms: RoomDefinition[]; currentRoomIndex: number; completedRooms: number; defeatedMonsters: number;
   temporaryGold: number; earnedXp: number; startedAt: number; activeElapsedMs: number; currentHp: number;
-  phase: 'room' | 'decision' | 'result'; result?: ExpeditionResult; securedGold: number; lostGold: number;
+  phase: 'preparation' | 'room' | 'decision' | 'result'; result?: ExpeditionResult; securedGold: number; lostGold: number;
   loot: Inventory; currentRoomLoot: Inventory; roomHealingMessages: string[]; currentRoomGoldReward: number; currentRoomXpReward: number;
   temporaryAttackBonus: number; temporaryDefenseBonus: number;
 }
