@@ -1,4 +1,4 @@
-import type { ConsumableDefinition, EquipmentDefinition } from '../game/models/item';
+﻿import type { ConsumableDefinition, EquipmentDefinition } from '../game/models/item';
 
 export const EQUIPMENT: readonly EquipmentDefinition[] = [
   { id: 'rusty-sword', name: 'Rusty Sword', slot: 'weapon', statBonus: 5, purchasePrice: null, resalePrice: null },
@@ -17,14 +17,45 @@ export const EQUIPMENT: readonly EquipmentDefinition[] = [
   { id: 'runed-plate', name: 'Runed Plate', slot: 'armor', statBonus: 17, purchasePrice: 1150, resalePrice: 575, unlockDungeonId: 'forgotten-caverns' },
   { id: 'knights-plate', name: "Knight's Plate", slot: 'armor', statBonus: 23, purchasePrice: 2100, resalePrice: 1050, unlockDungeonId: 'abandoned-mines' },
   { id: 'obsidian-plate', name: 'Obsidian Plate', slot: 'armor', statBonus: 30, purchasePrice: 3900, resalePrice: 1950, unlockDungeonId: 'abandoned-mines' },
+  { id: 'cinderblade', name: 'Cinderblade', slot: 'weapon', statBonus: 70, purchasePrice: 5850, resalePrice: 2925, unlockDungeonId: 'sunken-crypt', tierDungeonId: 'emberfall-keep' },
+  { id: 'embersteel-sword', name: 'Embersteel Sword', slot: 'weapon', statBonus: 86, purchasePrice: 9900, resalePrice: 4950, unlockDungeonId: 'sunken-crypt', tierDungeonId: 'emberfall-keep' },
+  { id: 'cinder-mail', name: 'Cinder Mail', slot: 'armor', statBonus: 38, purchasePrice: 7150, resalePrice: 3575, unlockDungeonId: 'sunken-crypt', tierDungeonId: 'emberfall-keep' },
+  { id: 'embersteel-plate', name: 'Embersteel Plate', slot: 'armor', statBonus: 48, purchasePrice: 12100, resalePrice: 6050, unlockDungeonId: 'sunken-crypt', tierDungeonId: 'emberfall-keep' },
+  { id: 'thornblade', name: 'Thornblade', slot: 'weapon', statBonus: 105, purchasePrice: 15750, resalePrice: 7875, unlockDungeonId: 'emberfall-keep', tierDungeonId: 'venomroot-burrows' },
+  { id: 'venomsteel-saber', name: 'Venomsteel Saber', slot: 'weapon', statBonus: 126, purchasePrice: 24750, resalePrice: 12375, unlockDungeonId: 'emberfall-keep', tierDungeonId: 'venomroot-burrows' },
+  { id: 'thornweave-armor', name: 'Thornweave Armor', slot: 'armor', statBonus: 60, purchasePrice: 19250, resalePrice: 9625, unlockDungeonId: 'emberfall-keep', tierDungeonId: 'venomroot-burrows' },
+  { id: 'venomsteel-plate', name: 'Venomsteel Plate', slot: 'armor', statBonus: 72, purchasePrice: 30250, resalePrice: 15125, unlockDungeonId: 'emberfall-keep', tierDungeonId: 'venomroot-burrows' },
+  { id: 'stormglass-blade', name: 'Stormglass Blade', slot: 'weapon', statBonus: 152, purchasePrice: 36000, resalePrice: 18000, unlockDungeonId: 'venomroot-burrows', tierDungeonId: 'stormglass-sanctum' },
+  { id: 'thunderforged-sword', name: 'Thunderforged Sword', slot: 'weapon', statBonus: 182, purchasePrice: 54000, resalePrice: 27000, unlockDungeonId: 'venomroot-burrows', tierDungeonId: 'stormglass-sanctum' },
+  { id: 'stormglass-mail', name: 'Stormglass Mail', slot: 'armor', statBonus: 86, purchasePrice: 44000, resalePrice: 22000, unlockDungeonId: 'venomroot-burrows', tierDungeonId: 'stormglass-sanctum' },
+  { id: 'thunderforged-plate', name: 'Thunderforged Plate', slot: 'armor', statBonus: 103, purchasePrice: 66000, resalePrice: 33000, unlockDungeonId: 'venomroot-burrows', tierDungeonId: 'stormglass-sanctum' },
+  { id: 'hollow-blade', name: 'Hollow Blade', slot: 'weapon', statBonus: 218, purchasePrice: 81000, resalePrice: 40500, unlockDungeonId: 'stormglass-sanctum', tierDungeonId: 'the-hollow-citadel' },
+  { id: 'voidforged-greatsword', name: 'Voidforged Greatsword', slot: 'weapon', statBonus: 260, purchasePrice: 112500, resalePrice: 56250, unlockDungeonId: 'stormglass-sanctum', tierDungeonId: 'the-hollow-citadel' },
+  { id: 'hollow-mail', name: 'Hollow Mail', slot: 'armor', statBonus: 123, purchasePrice: 99000, resalePrice: 49500, unlockDungeonId: 'stormglass-sanctum', tierDungeonId: 'the-hollow-citadel' },
+  { id: 'voidforged-plate', name: 'Voidforged Plate', slot: 'armor', statBonus: 146, purchasePrice: 137500, resalePrice: 68750, unlockDungeonId: 'stormglass-sanctum', tierDungeonId: 'the-hollow-citadel' },
+  { id: 'rimeblade', name: 'Rimeblade', slot: 'weapon', statBonus: 310, purchasePrice: 157500, resalePrice: 78750, unlockDungeonId: 'the-hollow-citadel', tierDungeonId: 'frostveil-bastion' },
+  { id: 'glacierforged-sword', name: 'Glacierforged Sword', slot: 'weapon', statBonus: 370, purchasePrice: 225000, resalePrice: 112500, unlockDungeonId: 'the-hollow-citadel', tierDungeonId: 'frostveil-bastion' },
+  { id: 'rimeguard-armor', name: 'Rimeguard Armor', slot: 'armor', statBonus: 174, purchasePrice: 192500, resalePrice: 96250, unlockDungeonId: 'the-hollow-citadel', tierDungeonId: 'frostveil-bastion' },
+  { id: 'glacierforged-plate', name: 'Glacierforged Plate', slot: 'armor', statBonus: 208, purchasePrice: 275000, resalePrice: 137500, unlockDungeonId: 'the-hollow-citadel', tierDungeonId: 'frostveil-bastion' },
+  { id: 'duskblade', name: 'Duskblade', slot: 'weapon', statBonus: 440, purchasePrice: 337500, resalePrice: 168750, unlockDungeonId: 'frostveil-bastion', tierDungeonId: 'duskspire-vault' },
+  { id: 'sovereign-greatsword', name: 'Sovereign Greatsword', slot: 'weapon', statBonus: 520, purchasePrice: 450000, resalePrice: 225000, unlockDungeonId: 'frostveil-bastion', tierDungeonId: 'duskspire-vault' },
+  { id: 'duskguard-armor', name: 'Duskguard Armor', slot: 'armor', statBonus: 248, purchasePrice: 412500, resalePrice: 206250, unlockDungeonId: 'frostveil-bastion', tierDungeonId: 'duskspire-vault' },
+  { id: 'sovereign-plate', name: 'Sovereign Plate', slot: 'armor', statBonus: 295, purchasePrice: 550000, resalePrice: 275000, unlockDungeonId: 'frostveil-bastion', tierDungeonId: 'duskspire-vault' },
 ];
 
 export const CONSUMABLES: readonly ConsumableDefinition[] = [
   { id: 'health-potion', name: 'Health Potion', category: 'consumable', effect: 'heal', purchasePrice: 25, healing: 20, stackable: true, sellable: false },
-  { id: 'greater-health-potion', name: 'Greater Health Potion', category: 'consumable', effect: 'heal', purchasePrice: 45, healing: 40, stackable: true, sellable: false, unlockDungeonId: 'forgotten-caverns' },
-  { id: 'superior-health-potion', name: 'Superior Health Potion', category: 'consumable', effect: 'heal', purchasePrice: 75, healing: 70, stackable: true, sellable: false, unlockDungeonId: 'abandoned-mines' },
-  { id: 'attack-potion', name: 'Attack Potion', category: 'consumable', effect: 'attack-boost', amount: 4, purchasePrice: 70, stackable: true, sellable: false, unlockDungeonId: 'forgotten-caverns' },
-  { id: 'defense-potion', name: 'Defense Potion', category: 'consumable', effect: 'defense-boost', amount: 3, purchasePrice: 80, stackable: true, sellable: false, unlockDungeonId: 'forgotten-caverns' },
+  { id: 'greater-health-potion', name: 'Greater Health Potion', category: 'consumable', effect: 'heal', purchasePrice: 75, healing: 40, stackable: true, sellable: false, unlockDungeonId: 'forgotten-caverns' },
+  { id: 'superior-health-potion', name: 'Superior Health Potion', category: 'consumable', effect: 'heal', purchasePrice: 150, healing: 70, stackable: true, sellable: false, unlockDungeonId: 'abandoned-mines' },
+  { id: 'attack-potion', name: 'Attack Potion', category: 'consumable', effect: 'attack-boost', amount: 4, purchasePrice: 180, stackable: true, sellable: false, unlockDungeonId: 'forgotten-caverns' },
+  { id: 'defense-potion', name: 'Defense Potion', category: 'consumable', effect: 'defense-boost', amount: 3, purchasePrice: 200, stackable: true, sellable: false, unlockDungeonId: 'forgotten-caverns' },
+  { id: 'grand-health-potion', name: 'Grand Health Potion', category: 'consumable', effect: 'heal', healing: 100, purchasePrice: 500, stackable: true, sellable: false, unlockDungeonId: 'sunken-crypt' },
+  { id: 'supreme-health-potion', name: 'Supreme Health Potion', category: 'consumable', effect: 'heal', healing: 150, purchasePrice: 1800, stackable: true, sellable: false, unlockDungeonId: 'the-hollow-citadel' },
+  { id: 'greater-attack-potion', name: 'Greater Attack Potion', category: 'consumable', effect: 'attack-boost', amount: 10, purchasePrice: 800, stackable: true, sellable: false, unlockDungeonId: 'sunken-crypt' },
+  { id: 'superior-attack-potion', name: 'Superior Attack Potion', category: 'consumable', effect: 'attack-boost', amount: 25, purchasePrice: 3200, stackable: true, sellable: false, unlockDungeonId: 'the-hollow-citadel' },
+  { id: 'greater-defense-potion', name: 'Greater Defense Potion', category: 'consumable', effect: 'defense-boost', amount: 8, purchasePrice: 900, stackable: true, sellable: false, unlockDungeonId: 'sunken-crypt' },
+  { id: 'superior-defense-potion', name: 'Superior Defense Potion', category: 'consumable', effect: 'defense-boost', amount: 20, purchasePrice: 3500, stackable: true, sellable: false, unlockDungeonId: 'the-hollow-citadel' },
 ];
 
 export type { LootItemDefinition } from '../game/models/item';
+

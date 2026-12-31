@@ -1,6 +1,7 @@
 ﻿import type { GuildDungeonDefinition, GuildUpgradeDefinition } from '../game/models/guild';
 
-export const GUILD_CREATION_COST = 500;
+export const GUILD_CREATION_COST = 5_000;
+export const GUILD_CREATION_DUNGEON_ID = 'emberfall-keep';
 export const GUILD_PLAYER_GOLD_SHARE = 0.2;
 export const GUILD_PLAYER_LOOT_SHARE = 0.2;
 export const GUILD_PLAYER_XP_SHARE = 0.1;

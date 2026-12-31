@@ -34,11 +34,12 @@ export function getDungeonProgression(completedDungeonIds: readonly string[]): {
 }
 
 export function getGuildCapacity(completedDungeonIds: readonly string[]): number {
-  return getDungeonProgression(completedDungeonIds).completedCount * 2;
+  return Math.min(10, getDungeonProgression(completedDungeonIds).completedCount * 2);
 }
 
 export function getOpenGuildCapacity(completedDungeonIds: readonly string[], openRecruitmentSlots: number): number {
-  return Math.min(getGuildCapacity(completedDungeonIds), Math.max(0, Math.floor(openRecruitmentSlots)));
+  const savedSlots = Math.max(0, Math.floor(openRecruitmentSlots));
+  return Math.min(Math.max(getGuildCapacity(completedDungeonIds), Math.min(savedSlots, 20)), savedSlots);
 }
 
 export function getExplorerRank(power: number): ExplorerRank {

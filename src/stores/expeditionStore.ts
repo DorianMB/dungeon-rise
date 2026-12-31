@@ -23,7 +23,7 @@ import { resaleValue } from '../game/systems/economy/transactions';
 import { TALENTS } from '../data/talents';
 import { canUnlockTalent, getAvailableTalentPoints, getLevelFromXp, getTalentBonuses, getUnlockedCombatSpeeds } from '../game/systems/progression/progression';
 import { createEmptyGuildState, createEmptyGuildRewardPool, type GuildState } from '../game/models/guild';
-import { FREE_GUILD_RECRUITMENT_SLOTS, GUILD_CREATION_COST, GUILD_UPGRADES, RECRUITMENT_REFRESH_COST_PER_RANK, getRecruitmentSlotPrice } from '../data/guild';
+import { FREE_GUILD_RECRUITMENT_SLOTS, GUILD_CREATION_COST, GUILD_CREATION_DUNGEON_ID, GUILD_UPGRADES, RECRUITMENT_REFRESH_COST_PER_RANK, getRecruitmentSlotPrice } from '../data/guild';
 import { advanceGuildState, canAssignExplorer, generateRecruitmentSelection, getDungeonProgression, getGuildCapacity, getOpenGuildCapacity, getGuildDungeon, getExplorerProgression, getMissionDurationMs, makeExplorerState } from '../game/systems/guild/guild';
 import { withGuildInitializationLock } from '../game/systems/guild/guildLeadership';
 import { DEFAULT_AUTOMATION_SETTINGS, type AutomationSettings, type AutomationSettingsUpdate, type CombatPrediction } from '../game/models/automation';
@@ -222,8 +222,10 @@ function secureExpeditionIncome(statistics: IncomeStatistics, expedition: Expedi
 function plannedStatPotionIds(state: ExpeditionStore, expedition: ExpeditionState, mode: 'expedition-start' | 'before-boss'): string[] {
   if (!state.unlockedTalents.includes('battle-preparation')) return [];
   const planned: string[] = [];
-  if (state.automationSettings.autoAttackPotion === mode && expedition.temporaryAttackBonus <= 0 && potionQuantity(state, 'attack-potion') > 0) planned.push('attack-potion');
-  if (state.automationSettings.autoDefensePotion === mode && expedition.temporaryDefenseBonus <= 0 && potionQuantity(state, 'defense-potion') > 0) planned.push('defense-potion');
+  const attackId = state.automationSettings.attackPotionType;
+  const defenseId = state.automationSettings.defensePotionType;
+  if (state.automationSettings.autoAttackPotion === mode && expedition.temporaryAttackBonus <= 0 && potionQuantity(state, attackId) > 0) planned.push(attackId);
+  if (state.automationSettings.autoDefensePotion === mode && expedition.temporaryDefenseBonus <= 0 && potionQuantity(state, defenseId) > 0) planned.push(defenseId);
   return planned;
 }
 function expeditionWithPlannedBuffs(expedition: ExpeditionState, itemIds: readonly string[]): ExpeditionState {
@@ -260,7 +262,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
         const combatSpeed = allowedSpeeds.includes(save.combatSpeed) ? save.combatSpeed : 1;
         const pointIsValid = save.guildProcessedAtMs !== null && Number.isSafeInteger(save.guildProcessedAtMs) && save.guildProcessedAtMs >= 0 && save.guildProcessedAtMs <= startupNow;
         processedGuildTimeMs = pointIsValid ? (save.guildProcessedAtMs ?? startupNow) : startupNow;
-        set({ gold: save.gold, totalXp: save.totalXp, combatSpeed, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level, availableTalentPoints, unlockedTalents, guild: save.guild, guildProcessedAtMs: processedGuildTimeMs, automationSettings: save.automationSettings, incomeStatistics: save.incomeStatistics, xpRemainder: save.xpRemainder, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: save.lastEconomySettlementId ?? null, economySettlementInFlight: false, economySettlementReport: null, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: save.schemaVersion !== 14, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: save.activeExpedition !== null, lastSavedAt: save.savedAt });
+        set({ gold: save.gold, totalXp: save.totalXp, combatSpeed, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level, availableTalentPoints, unlockedTalents, guild: save.guild, guildProcessedAtMs: processedGuildTimeMs, automationSettings: save.automationSettings, incomeStatistics: save.incomeStatistics, xpRemainder: save.xpRemainder, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: save.lastEconomySettlementId ?? null, economySettlementInFlight: false, economySettlementReport: null, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: save.schemaVersion !== 15, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: save.activeExpedition !== null, lastSavedAt: save.savedAt });
         useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
         useCombatStore.getState().selectSpeed(combatSpeed);
         const locked = await withGuildInitializationLock(async () => {
@@ -285,13 +287,13 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
           set({ gold: latestSave.gold, totalXp: latestSave.totalXp, combatSpeed: latestCombatSpeed, inventory: latestSave.inventory, consumables: latestSave.consumables, completedDungeonIds: latestSave.completedDungeonIds, ownedEquipment: latestSave.ownedEquipment, equippedWeaponId: latestSave.equippedWeaponId, equippedArmorId: latestSave.equippedArmorId, level: latestLevel, availableTalentPoints: latestAvailablePoints, unlockedTalents: latestTalents, guild: advancedGuild, guildProcessedAtMs: now, offlineSummary, offlineProgressCalculating: realElapsedMs > 0, offlineProgressError: null, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: latestSave.activeExpedition !== null, lastSavedAt: latestSave.savedAt });
           useCombatStore.getState().setAllowedSpeeds(latestAllowedSpeeds);
           useCombatStore.getState().selectSpeed(latestCombatSpeed);
-          const needsWrite = latestSave.schemaVersion !== 14 || !validPoint || realElapsedMs > 0 || latestSave.activeExpedition !== null;
+          const needsWrite = latestSave.schemaVersion !== 15 || !validPoint || realElapsedMs > 0 || latestSave.activeExpedition !== null;
           if (needsWrite && !await get().persist()) throw new Error(get().saveError ?? 'Unable to save offline progression.');
           set({ offlineProgressCalculating: false, offlineProgressError: null });
         });
         if (!locked.acquired) {
           processedGuildTimeMs = pointIsValid ? (save.guildProcessedAtMs ?? startupNow) : startupNow;
-          set({ guildProcessedAtMs: processedGuildTimeMs, offlineSummary: null, offlineProgressCalculating: false, offlineProgressError: null, needsSaveMigration: save.schemaVersion !== 14 });
+          set({ guildProcessedAtMs: processedGuildTimeMs, offlineSummary: null, offlineProgressCalculating: false, offlineProgressError: null, needsSaveMigration: save.schemaVersion !== 15 });
         }
         set({ hydrated: true });
       } catch (error) {
@@ -404,12 +406,12 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
 
     if (working.unlockedTalents.includes('stockkeeper') && working.automationSettings.autoRestockPotions) {
       const reserve = working.automationSettings.minimumGoldReserve;
-      for (const itemId of ['health-potion', 'greater-health-potion', 'superior-health-potion', 'attack-potion', 'defense-potion'] as const) {
+      for (const item of CONSUMABLES) {
+        const itemId = item.id as keyof AutomationSettings['restockTargets'];
         const targetSetting = working.automationSettings.restockTargets[itemId];
         if (!targetSetting.enabled) continue;
-        const item = CONSUMABLES.find((entry) => entry.id === itemId);
-        if (!item || !isUnlocked(item, working.completedDungeonIds)) {
-          notices.push(`${item?.name ?? itemId} restock skipped because the potion is locked or unavailable.`);
+        if (!isUnlocked(item, working.completedDungeonIds)) {
+          notices.push(`${item.name} restock skipped because the potion is locked or unavailable.`);
           continue;
         }
         const price = adjustedPotionPrice(item.purchasePrice, bonusesFor(working).potionPriceReduction);
@@ -740,7 +742,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
   },
   foundGuild: () => {
     const state = get();
-    if (!state.guildWriterActive || state.guild.founded || hasActiveExpedition(state) || !state.completedDungeonIds.includes('abandoned-mines') || state.gold < GUILD_CREATION_COST) return false;
+    if (!state.guildWriterActive || state.guild.founded || hasActiveExpedition(state) || !state.completedDungeonIds.includes(GUILD_CREATION_DUNGEON_ID) || state.gold < GUILD_CREATION_COST) return false;
     set({ gold: state.gold - GUILD_CREATION_COST, guild: { ...state.guild, founded: true, openRecruitmentSlots: Math.max(state.guild.openRecruitmentSlots, FREE_GUILD_RECRUITMENT_SLOTS), revision: state.guild.revision + 1 } });
     void get().persist();
     return true;
@@ -882,14 +884,17 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     const threshold = next.hpRetreatThreshold === undefined ? state.automationSettings.hpRetreatThreshold : Math.max(5, Math.min(90, Math.round(next.hpRetreatThreshold / 5) * 5));
     const healingThreshold = next.healingHpThreshold === undefined ? state.automationSettings.healingHpThreshold : Math.max(10, Math.min(90, Math.round(next.healingHpThreshold / 5) * 5));
     const selectedHealingItem = next.healingPotionType === undefined ? undefined : CONSUMABLES.find((item) => item.id === next.healingPotionType && item.effect === 'heal');
+    const selectedAttackItem = next.attackPotionType === undefined ? undefined : CONSUMABLES.find((item) => item.id === next.attackPotionType && item.effect === 'attack-boost');
+    const selectedDefenseItem = next.defensePotionType === undefined ? undefined : CONSUMABLES.find((item) => item.id === next.defensePotionType && item.effect === 'defense-boost');
     const lootTraderUnlocked = state.unlockedTalents.includes('loot-trader');
     const stockkeeperUnlocked = state.unlockedTalents.includes('stockkeeper');
     const guildStewardUnlocked = state.unlockedTalents.includes('guild-steward');
     const incomingTargets = next.restockTargets ?? {};
     const restockTargets = { ...state.automationSettings.restockTargets };
-    for (const itemId of ['health-potion', 'greater-health-potion', 'superior-health-potion', 'attack-potion', 'defense-potion'] as const) {
+    for (const item of CONSUMABLES) {
+      const itemId = item.id as keyof AutomationSettings['restockTargets'];
       const target = incomingTargets[itemId];
-      if (target) restockTargets[itemId] = { enabled: target.enabled, target: Math.max(0, Math.min(9999, Math.round(target.target))) };
+      if (target) restockTargets[itemId] = { enabled: target.enabled, target: Number.isFinite(target.target) ? Math.max(0, Math.min(9999, Math.round(target.target))) : restockTargets[itemId].target };
     }
     const automationSettings: AutomationSettings = {
       autoAdvance: next.autoAdvance === undefined ? state.automationSettings.autoAdvance : next.autoAdvance && autoAdvanceUnlocked,
@@ -899,6 +904,8 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
       autoHealingPotion: next.autoHealingPotion === undefined ? state.automationSettings.autoHealingPotion : next.autoHealingPotion && fieldMedicUnlocked,
       healingHpThreshold: fieldMedicUnlocked ? healingThreshold : state.automationSettings.healingHpThreshold,
       healingPotionType: fieldMedicUnlocked && selectedHealingItem && isUnlocked(selectedHealingItem, state.completedDungeonIds) ? selectedHealingItem.id as AutomationSettings['healingPotionType'] : state.automationSettings.healingPotionType,
+      attackPotionType: battlePreparationUnlocked && selectedAttackItem && isUnlocked(selectedAttackItem, state.completedDungeonIds) ? selectedAttackItem.id as AutomationSettings['attackPotionType'] : state.automationSettings.attackPotionType,
+      defensePotionType: battlePreparationUnlocked && selectedDefenseItem && isUnlocked(selectedDefenseItem, state.completedDungeonIds) ? selectedDefenseItem.id as AutomationSettings['defensePotionType'] : state.automationSettings.defensePotionType,
       autoAttackPotion: next.autoAttackPotion === undefined ? state.automationSettings.autoAttackPotion : battlePreparationUnlocked ? next.autoAttackPotion : 'disabled',
       autoDefensePotion: next.autoDefensePotion === undefined ? state.automationSettings.autoDefensePotion : battlePreparationUnlocked ? next.autoDefensePotion : 'disabled',
       repeatExpedition: next.repeatExpedition === undefined ? state.automationSettings.repeatExpedition : next.repeatExpedition && endlessExpeditionsUnlocked && autoAdvanceUnlocked,
@@ -908,12 +915,12 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
       autoSellLoot: next.autoSellLoot === undefined ? state.automationSettings.autoSellLoot : next.autoSellLoot && lootTraderUnlocked,
       autoRestockPotions: next.autoRestockPotions === undefined ? state.automationSettings.autoRestockPotions : next.autoRestockPotions && stockkeeperUnlocked,
       autoClaimGuildRewards: next.autoClaimGuildRewards === undefined ? state.automationSettings.autoClaimGuildRewards : next.autoClaimGuildRewards && guildStewardUnlocked,
-      minimumGoldReserve: next.minimumGoldReserve === undefined ? state.automationSettings.minimumGoldReserve : Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.round(next.minimumGoldReserve))),
+      minimumGoldReserve: next.minimumGoldReserve === undefined || !Number.isFinite(next.minimumGoldReserve) ? state.automationSettings.minimumGoldReserve : Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.round(next.minimumGoldReserve))),
       restockTargets,
     };
     const activeSession = state.autoExpeditionSession;
     const activeSessionRunning = activeSession && ['running', 'saving-result', 'countdown'].includes(activeSession.status);
-    const coreSettingsChanged = automationSettings.autoAdvance !== state.automationSettings.autoAdvance || automationSettings.autoRetreatHp !== state.automationSettings.autoRetreatHp || automationSettings.hpRetreatThreshold !== state.automationSettings.hpRetreatThreshold || automationSettings.avoidPredictedDefeat !== state.automationSettings.avoidPredictedDefeat || automationSettings.autoHealingPotion !== state.automationSettings.autoHealingPotion || automationSettings.healingHpThreshold !== state.automationSettings.healingHpThreshold || automationSettings.healingPotionType !== state.automationSettings.healingPotionType || automationSettings.autoAttackPotion !== state.automationSettings.autoAttackPotion || automationSettings.autoDefensePotion !== state.automationSettings.autoDefensePotion;
+    const coreSettingsChanged = automationSettings.autoAdvance !== state.automationSettings.autoAdvance || automationSettings.autoRetreatHp !== state.automationSettings.autoRetreatHp || automationSettings.hpRetreatThreshold !== state.automationSettings.hpRetreatThreshold || automationSettings.avoidPredictedDefeat !== state.automationSettings.avoidPredictedDefeat || automationSettings.autoHealingPotion !== state.automationSettings.autoHealingPotion || automationSettings.healingHpThreshold !== state.automationSettings.healingHpThreshold || automationSettings.healingPotionType !== state.automationSettings.healingPotionType || automationSettings.autoAttackPotion !== state.automationSettings.autoAttackPotion || automationSettings.autoDefensePotion !== state.automationSettings.autoDefensePotion || automationSettings.attackPotionType !== state.automationSettings.attackPotionType || automationSettings.defensePotionType !== state.automationSettings.defensePotionType;
     const stopCurrentSession = Boolean(activeSessionRunning && (!automationSettings.repeatExpedition || coreSettingsChanged));
     const disarm = coreSettingsChanged || Boolean(activeSessionRunning && !automationSettings.repeatExpedition);
     set({ automationSettings, automationArmed: disarm ? false : state.automationArmed, automationNotice: disarm ? null : state.automationNotice, automationPrediction: disarm ? null : state.automationPrediction, automationTransitionDueAt: disarm ? null : state.automationTransitionDueAt, ...(stopCurrentSession && activeSession ? { autoExpeditionSession: { ...activeSession, status: 'stopped', endedAt: activeSession.endedAt ?? performance.now(), nextStartAt: null, stopReason: 'Automation settings changed.' } } : {}) });
@@ -966,8 +973,8 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
       let plannedIds: string[] = [];
       if (next.type === 'boss') {
         plannedIds = plannedStatPotionIds(current, activeExpedition, 'before-boss');
-        for (const [itemId, mode] of [['attack-potion', current.automationSettings.autoAttackPotion], ['defense-potion', current.automationSettings.autoDefensePotion]] as const) {
-          if (mode === 'before-boss' && !plannedIds.includes(itemId) && potionQuantity(current, itemId) <= 0) feedback.push(`Auto Buff skipped · No ${itemId === 'attack-potion' ? 'Attack' : 'Defense'} Potion available`);
+        for (const [itemId, mode, label] of [[current.automationSettings.attackPotionType, current.automationSettings.autoAttackPotion, 'Attack'], [current.automationSettings.defensePotionType, current.automationSettings.autoDefensePotion, 'Defense']] as const) {
+          if (mode === 'before-boss' && !plannedIds.includes(itemId) && potionQuantity(current, itemId) <= 0) feedback.push(`Auto Buff skipped · No ${label} Potion selected stock available`);
         }
       }
       let predictionRecord: { roomIndex: number; prediction: CombatPrediction } | null = null;
@@ -990,13 +997,13 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
         const used = await get().useAutomationConsumable(itemId);
         current = get(); activeExpedition = current.expedition;
         if (!current.automationArmed || !activeExpedition || activeExpedition.id !== expeditionId || activeExpedition.currentRoomIndex !== roomIndex || activeExpedition.phase !== 'decision') return;
-        if (used.ok && used.kind === 'boost') feedback.push(`Auto Buff · ${itemId === 'attack-potion' ? 'Attack' : 'Defense'} Potion activated`);
+        if (used.ok && used.kind === 'boost') feedback.push(`Auto Buff · ${CONSUMABLES.find((item) => item.id === itemId)?.name ?? itemId} activated`);
         else if (!used.ok && used.reason === 'save-failed') { set({ automationFeedback: feedback, automationNotice: 'Potion use could not be saved. Automation stopped; continue manually.' }); return; }
-        else feedback.push(`Auto Buff skipped · ${itemId === 'attack-potion' ? 'Attack' : 'Defense'} Potion unavailable`);
+        else feedback.push(`Auto Buff skipped · ${CONSUMABLES.find((item) => item.id === itemId)?.name ?? itemId} unavailable`);
       }
       current = get(); activeExpedition = current.expedition;
       if (!current.automationArmed || !activeExpedition || activeExpedition.id !== expeditionId || activeExpedition.currentRoomIndex !== roomIndex || activeExpedition.phase !== 'decision') return;
-      if (shouldPredict && predictionRecord && plannedIds.some((itemId) => !activeExpedition?.[itemId === 'attack-potion' ? 'temporaryAttackBonus' : 'temporaryDefenseBonus'])) {
+      if (shouldPredict && predictionRecord && plannedIds.some((itemId) => CONSUMABLES.find((item) => item.id === itemId)?.effect === 'attack-boost' ? !activeExpedition?.temporaryAttackBonus : !activeExpedition?.temporaryDefenseBonus)) {
         const prediction = predictRoom(current, activeExpedition, next, activeExpedition.currentHp);
         predictionRecord = { roomIndex: next.index, prediction };
         if (prediction.status !== 'victory') {

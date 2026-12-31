@@ -1,12 +1,14 @@
 import { Backpack, Mountain, Sparkles, Store, Users } from 'lucide-react';
 import { TownNavigationCard } from './TownNavigationCard';
+import { GUILD_CREATION_COST } from '../data/guild';
 
 export type TownDestination = 'town' | 'exploration' | 'inventory' | 'merchant' | 'talents' | 'guild';
 
-export function TownView({ completedDungeonCount, dungeonCount, talentPoints, guildUnlocked, guildFounded, activeExplorerCount, onNavigate }: {
+export function TownView({ completedDungeonCount, dungeonCount, talentPoints, gold, guildUnlocked, guildFounded, activeExplorerCount, onNavigate }: {
   completedDungeonCount: number;
   dungeonCount: number;
   talentPoints: number;
+  gold: number;
   guildUnlocked: boolean;
   guildFounded: boolean;
   activeExplorerCount: number;
@@ -19,7 +21,7 @@ export function TownView({ completedDungeonCount, dungeonCount, talentPoints, gu
       <TownNavigationCard icon={Backpack} title="Inventory" description="Manage your loot and equipment." tone="blue" onClick={() => onNavigate('inventory')} />
       <TownNavigationCard icon={Store} title="Merchant" description="Buy equipment and sell your loot." tone="gold" onClick={() => onNavigate('merchant')} />
       <TownNavigationCard icon={Sparkles} title="Talents" description="Improve your explorer's abilities." tone="purple" metric={`${talentPoints} talent points available`} onClick={() => onNavigate('talents')} />
-      <TownNavigationCard icon={Users} title="Explorer's Guild" description="Manage your hired explorers." tone="green" metric={guildFounded ? `${activeExplorerCount} explorers on expeditions` : undefined} status={!guildUnlocked ? 'Complete Abandoned Mines to unlock' : guildFounded ? 'Guild founded' : 'Available to found'} onClick={() => onNavigate('guild')} />
+      <TownNavigationCard icon={Users} title="Explorer's Guild" description="Manage your hired explorers." tone="green" metric={guildFounded ? `${activeExplorerCount} explorers on expeditions` : undefined} statusLocked={!guildUnlocked} status={!guildUnlocked ? 'Complete Emberfall Keep to unlock' : guildFounded ? 'Guild founded' : gold < GUILD_CREATION_COST ? `Not Enough Gold · Foundation ${GUILD_CREATION_COST.toLocaleString('en-US')} Gold` : `Found Guild · ${GUILD_CREATION_COST.toLocaleString('en-US')} Gold`} onClick={() => onNavigate('guild')} />
     </section>
   </main>;
 }

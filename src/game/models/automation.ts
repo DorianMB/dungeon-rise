@@ -5,7 +5,9 @@ export interface AutomationSettings {
   avoidPredictedDefeat: boolean;
   autoHealingPotion: boolean;
   healingHpThreshold: number;
-  healingPotionType: 'health-potion' | 'greater-health-potion' | 'superior-health-potion';
+  healingPotionType: HealingPotionId;
+  attackPotionType: AttackPotionId;
+  defensePotionType: DefensePotionId;
   autoAttackPotion: 'disabled' | 'expedition-start' | 'before-boss';
   autoDefensePotion: 'disabled' | 'expedition-start' | 'before-boss';
   repeatExpedition: boolean;
@@ -19,7 +21,10 @@ export interface AutomationSettings {
   restockTargets: Record<RestockPotionId, { enabled: boolean; target: number }>;
 }
 
-export type RestockPotionId = 'health-potion' | 'greater-health-potion' | 'superior-health-potion' | 'attack-potion' | 'defense-potion';
+export type HealingPotionId = 'health-potion' | 'greater-health-potion' | 'superior-health-potion' | 'grand-health-potion' | 'supreme-health-potion';
+export type AttackPotionId = 'attack-potion' | 'greater-attack-potion' | 'superior-attack-potion';
+export type DefensePotionId = 'defense-potion' | 'greater-defense-potion' | 'superior-defense-potion';
+export type RestockPotionId = HealingPotionId | AttackPotionId | DefensePotionId;
 export type AutomationSettingsUpdate = Omit<Partial<AutomationSettings>, 'restockTargets'> & { restockTargets?: Partial<Record<RestockPotionId, { enabled: boolean; target: number }>> };
 
 export const DEFAULT_AUTOMATION_SETTINGS: AutomationSettings = {
@@ -30,6 +35,8 @@ export const DEFAULT_AUTOMATION_SETTINGS: AutomationSettings = {
   autoHealingPotion: false,
   healingHpThreshold: 50,
   healingPotionType: 'health-potion',
+  attackPotionType: 'attack-potion',
+  defensePotionType: 'defense-potion',
   autoAttackPotion: 'disabled',
   autoDefensePotion: 'disabled',
   repeatExpedition: false,
@@ -46,6 +53,12 @@ export const DEFAULT_AUTOMATION_SETTINGS: AutomationSettings = {
     'superior-health-potion': { enabled: false, target: 5 },
     'attack-potion': { enabled: false, target: 5 },
     'defense-potion': { enabled: false, target: 5 },
+    'grand-health-potion': { enabled: false, target: 0 },
+    'supreme-health-potion': { enabled: false, target: 0 },
+    'greater-attack-potion': { enabled: false, target: 0 },
+    'superior-attack-potion': { enabled: false, target: 0 },
+    'greater-defense-potion': { enabled: false, target: 0 },
+    'superior-defense-potion': { enabled: false, target: 0 },
   },
 };
 

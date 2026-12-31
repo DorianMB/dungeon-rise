@@ -13,6 +13,7 @@ export interface EquipmentDefinition {
   purchasePrice: number | null;
   resalePrice: number | null;
   unlockDungeonId?: string;
+  tierDungeonId?: string;
 }
 
 interface ConsumableBase {

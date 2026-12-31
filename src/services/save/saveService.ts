@@ -13,7 +13,7 @@ import { advanceGuildState, getDungeonProgression, getExplorerProgression, getGu
 const KEY = 'dungeonrise-save';
 const RESET_TOKEN_KEY = 'dungeonrise-save-reset-token';
 const WRITE_LEASE_KEY = 'dungeonrise-save-write-lease';
-const CURRENT_SCHEMA_VERSION = 14;
+const CURRENT_SCHEMA_VERSION = 15;
 const inventorySchema = z.array(z.object({ itemId: z.string(), quantity: z.number().int().positive() }));
 const activeExpeditionSchema = z.object({ id: z.string().min(1), dungeonId: z.string().min(1), completedRooms: z.number().int().nonnegative(), temporaryGold: z.number().nonnegative(), loot: inventorySchema, earnedXp: z.number().nonnegative(), activeElapsedMs: z.number().nonnegative() });
 const legacySaveFields = {
@@ -43,7 +43,9 @@ const baseAutomationSettingsSchema = baseAutomationSettingsObject.catch(DEFAULT_
 const v11AutomationSettingsObject = baseAutomationSettingsObject.extend({
   autoHealingPotion: z.boolean().catch(false),
   healingHpThreshold: z.number().int().min(10).max(90).refine((value) => value % 5 === 0).catch(50),
-  healingPotionType: z.enum(['health-potion', 'greater-health-potion', 'superior-health-potion']).catch('health-potion'),
+  healingPotionType: z.enum(['health-potion', 'greater-health-potion', 'superior-health-potion', 'grand-health-potion', 'supreme-health-potion']).catch('health-potion'),
+  attackPotionType: z.enum(['attack-potion', 'greater-attack-potion', 'superior-attack-potion']).catch('attack-potion'),
+  defensePotionType: z.enum(['defense-potion', 'greater-defense-potion', 'superior-defense-potion']).catch('defense-potion'),
   autoAttackPotion: z.enum(['disabled', 'expedition-start', 'before-boss']).catch('disabled'),
   autoDefensePotion: z.enum(['disabled', 'expedition-start', 'before-boss']).catch('disabled'),
 });
@@ -60,6 +62,12 @@ const restockTargetsSchema = z.object({
   'superior-health-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(5) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['superior-health-potion']),
   'attack-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(5) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['attack-potion']),
   'defense-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(5) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['defense-potion']),
+  'grand-health-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(0) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['grand-health-potion']),
+  'supreme-health-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(0) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['supreme-health-potion']),
+  'greater-attack-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(0) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['greater-attack-potion']),
+  'superior-attack-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(0) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['superior-attack-potion']),
+  'greater-defense-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(0) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['greater-defense-potion']),
+  'superior-defense-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(0) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['superior-defense-potion']),
 });
 const automationSettingsSchema = v12AutomationSettingsObject.extend({
   autoSellLoot: z.boolean().catch(false),
@@ -84,7 +92,8 @@ const v12Schema = z.object({ schemaVersion: z.literal(12), ...saveFields, active
 const v13Schema = z.object({ schemaVersion: z.literal(13), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS), lastEconomySettlementId: z.string().min(1).nullable().default(null) });
 const incomeTotalsSchema = z.object({ directGold: z.number().int().nonnegative(), lootValue: z.number().int().nonnegative(), playerXp: z.number().int().nonnegative() });
 const incomeStatisticsSchema = z.object({ personalManual: incomeTotalsSchema, personalAuto: incomeTotalsSchema, guild: incomeTotalsSchema }).default(createEmptyIncomeStatistics());
-const v14Schema = z.object({ schemaVersion: z.literal(CURRENT_SCHEMA_VERSION), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: v14GuildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS), lastEconomySettlementId: z.string().min(1).nullable().default(null), xpRemainder: z.number().int().min(0).max(99).default(0), incomeStatistics: incomeStatisticsSchema });
+const v14Schema = z.object({ schemaVersion: z.literal(14), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: v14GuildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS), lastEconomySettlementId: z.string().min(1).nullable().default(null), xpRemainder: z.number().int().min(0).max(99).default(0), incomeStatistics: incomeStatisticsSchema });
+const v15Schema = z.object({ schemaVersion: z.literal(15), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: v14GuildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS), lastEconomySettlementId: z.string().min(1).nullable().default(null), xpRemainder: z.number().int().min(0).max(99).default(0), incomeStatistics: incomeStatisticsSchema });
 const envelopeSchema = z.object({ schemaVersion: z.number().int().positive(), iv: z.string(), ciphertext: z.string() });
 export interface SaveData {
   schemaVersion: number; savedAt: string; gold: number; totalXp: number; inventory: Inventory; consumables: Inventory;
@@ -179,7 +188,8 @@ async function decodeEnvelope(serialized: string): Promise<SaveData> {
   if (version === 11) { const result = v11Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 11 save failed validation and cannot be loaded.'); return migratePreV14({ ...result.data, automationSettings: { ...DEFAULT_AUTOMATION_SETTINGS, ...result.data.automationSettings } }); }
   if (version === 12) { const result = v12Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 12 save failed validation and cannot be loaded.'); return migratePreV14({ ...result.data, automationSettings: { ...DEFAULT_AUTOMATION_SETTINGS, ...result.data.automationSettings }, lastEconomySettlementId: null }); }
   if (version === 13) { const result = v13Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 13 save failed validation and cannot be loaded.'); return migratePreV14(result.data); }
-  if (version === CURRENT_SCHEMA_VERSION) { const result = v14Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return result.data; }
+  if (version === 14) { const result = v14Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 14 save failed validation and cannot be loaded.'); return result.data; }
+  if (version === CURRENT_SCHEMA_VERSION) { const result = v15Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return result.data; }
   throw new Error(`Save schema version ${version} is not supported.`);
 }
 export async function saveGame(data: SaveSnapshot): Promise<string> {
@@ -200,7 +210,7 @@ export async function saveGame(data: SaveSnapshot): Promise<string> {
           } else if (current.guild.revision === guild.revision && current.guildProcessedAtMs !== null && (guildProcessedAtMs === null || current.guildProcessedAtMs > guildProcessedAtMs)) guildProcessedAtMs = current.guildProcessedAtMs;
         } catch { /* The caller's validated in-memory snapshot remains authoritative if storage is unreadable. */ }
       }
-      const validated = v14Schema.parse({ ...snapshot, guild, guildProcessedAtMs });
+      const validated = v15Schema.parse({ ...snapshot, guild, guildProcessedAtMs });
       const encrypted = await encrypt(JSON.stringify(validated));
       const envelope: SaveEnvelope = { schemaVersion: CURRENT_SCHEMA_VERSION, ...encrypted };
       localStorage.setItem(KEY, JSON.stringify(envelope));
