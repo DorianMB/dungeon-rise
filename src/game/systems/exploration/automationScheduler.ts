@@ -10,10 +10,16 @@ export function startPersonalAutomationScheduler(): () => void {
   if (references === 1) {
     timer = window.setInterval(() => {
       const state = useExpeditionStore.getState();
+      const now = performance.now();
+      const session = state.autoExpeditionSession;
+      if (session?.status === 'countdown' && session.nextStartAt !== null && now >= session.nextStartAt) {
+        void state.runAutoExpeditionRestart(session.id);
+        return;
+      }
       if (!state.automationArmed) return;
-      if (document.hidden) useCombatStore.getState().tickAt(performance.now());
+      if (document.hidden) useCombatStore.getState().tickAt(now);
       const expedition = state.expedition;
-      if (!expedition || expedition.phase !== 'decision' || state.automationTransitionDueAt === null || performance.now() < state.automationTransitionDueAt) return;
+      if (!expedition || expedition.phase !== 'decision' || state.automationTransitionDueAt === null || now < state.automationTransitionDueAt) return;
       state.runAutomationTransition(expedition.id, expedition.currentRoomIndex);
     }, 50);
   }

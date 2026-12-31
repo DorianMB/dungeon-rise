@@ -33,6 +33,10 @@ export type TalentEffect =
   | { type: 'automation-safe-passage' }
   | { type: 'automation-field-medic' }
   | { type: 'automation-battle-preparation' }
+  | { type: 'automation-endless-expeditions' }
+  | { type: 'automation-loot-trader' }
+  | { type: 'automation-stockkeeper' }
+  | { type: 'automation-guild-steward' }
   | { type: 'combat-speed-unlock'; speed: 1.5 | 2 };
 export interface TalentDefinition {
   id: string; name: string; branch: TalentBranch; path: 'stats' | 'special' | 'automation'; rank: number;

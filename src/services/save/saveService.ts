@@ -12,7 +12,7 @@ import { migrateLegacyGuildState, migratePreProgressionGuildState, migratePreUpg
 const KEY = 'dungeonrise-save';
 const RESET_TOKEN_KEY = 'dungeonrise-save-reset-token';
 const WRITE_LEASE_KEY = 'dungeonrise-save-write-lease';
-const CURRENT_SCHEMA_VERSION = 11;
+const CURRENT_SCHEMA_VERSION = 13;
 const inventorySchema = z.array(z.object({ itemId: z.string(), quantity: z.number().int().positive() }));
 const activeExpeditionSchema = z.object({ id: z.string().min(1), dungeonId: z.string().min(1), completedRooms: z.number().int().nonnegative(), temporaryGold: z.number().nonnegative(), loot: inventorySchema, earnedXp: z.number().nonnegative(), activeElapsedMs: z.number().nonnegative() });
 const legacySaveFields = {
@@ -38,12 +38,33 @@ const guildStateSchema = preUpgradeGuildStateSchema.extend({ upgrades: guildUpgr
 const guildProcessedAtSchema = z.union([z.number().int().nonnegative(), z.null()]).catch(null);
 const baseAutomationSettingsObject = z.object({ autoAdvance: z.boolean().catch(false), autoRetreatHp: z.boolean().catch(false), hpRetreatThreshold: z.number().int().min(5).max(90).refine((value) => value % 5 === 0).catch(25), avoidPredictedDefeat: z.boolean().catch(false) });
 const baseAutomationSettingsSchema = baseAutomationSettingsObject.catch(DEFAULT_AUTOMATION_SETTINGS);
-const automationSettingsSchema = baseAutomationSettingsObject.extend({
+const v11AutomationSettingsObject = baseAutomationSettingsObject.extend({
   autoHealingPotion: z.boolean().catch(false),
   healingHpThreshold: z.number().int().min(10).max(90).refine((value) => value % 5 === 0).catch(50),
   healingPotionType: z.enum(['health-potion', 'greater-health-potion', 'superior-health-potion']).catch('health-potion'),
   autoAttackPotion: z.enum(['disabled', 'expedition-start', 'before-boss']).catch('disabled'),
   autoDefensePotion: z.enum(['disabled', 'expedition-start', 'before-boss']).catch('disabled'),
+});
+const v11AutomationSettingsSchema = v11AutomationSettingsObject.catch(DEFAULT_AUTOMATION_SETTINGS);
+const v12AutomationSettingsObject = v11AutomationSettingsObject.extend({
+  repeatExpedition: z.boolean().catch(false),
+  repeatMode: z.enum(['limited', 'unlimited']).catch('limited'),
+  expeditionLimit: z.number().int().min(1).max(1000).catch(10),
+  retreatLimit: z.number().int().min(1).max(1000).catch(3),
+});
+const restockTargetsSchema = z.object({
+  'health-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(20) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['health-potion']),
+  'greater-health-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(10) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['greater-health-potion']),
+  'superior-health-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(5) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['superior-health-potion']),
+  'attack-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(5) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['attack-potion']),
+  'defense-potion': z.object({ enabled: z.boolean().catch(false), target: z.number().int().min(0).max(9999).catch(5) }).default(DEFAULT_AUTOMATION_SETTINGS.restockTargets['defense-potion']),
+});
+const automationSettingsSchema = v12AutomationSettingsObject.extend({
+  autoSellLoot: z.boolean().catch(false),
+  autoRestockPotions: z.boolean().catch(false),
+  autoClaimGuildRewards: z.boolean().catch(false),
+  minimumGoldReserve: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).catch(500),
+  restockTargets: restockTargetsSchema.default(DEFAULT_AUTOMATION_SETTINGS.restockTargets),
 }).catch(DEFAULT_AUTOMATION_SETTINGS);
 const v1Schema = z.object({ schemaVersion: z.literal(1), ...legacySaveFields });
 const v2Schema = z.object({ schemaVersion: z.literal(2), ...legacySaveFields, activeExpedition: activeExpeditionSchema.nullable().default(null) });
@@ -55,12 +76,16 @@ const v7Schema = z.object({ schemaVersion: z.literal(7), ...saveFields, activeEx
 const v8Schema = z.object({ schemaVersion: z.literal(8), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()) });
 const v9Schema = z.object({ schemaVersion: z.literal(9), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema });
 const v10Schema = z.object({ schemaVersion: z.literal(10), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: baseAutomationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS) });
-const v11Schema = z.object({ schemaVersion: z.literal(CURRENT_SCHEMA_VERSION), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS) });
+const v11Schema = z.object({ schemaVersion: z.literal(11), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: v11AutomationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS) });
+const v12AutomationSettingsSchema = v12AutomationSettingsObject.catch(DEFAULT_AUTOMATION_SETTINGS);
+const v12Schema = z.object({ schemaVersion: z.literal(12), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: v12AutomationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS) });
+const v13Schema = z.object({ schemaVersion: z.literal(CURRENT_SCHEMA_VERSION), ...saveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: guildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS), lastEconomySettlementId: z.string().min(1).nullable().default(null) });
 const envelopeSchema = z.object({ schemaVersion: z.number().int().positive(), iv: z.string(), ciphertext: z.string() });
 export interface SaveData {
   schemaVersion: number; savedAt: string; gold: number; totalXp: number; inventory: Inventory; consumables: Inventory;
   ownedEquipment: OwnedEquipment[]; equippedWeaponId: string; equippedArmorId: string; completedDungeonIds: string[];
   level: number; availableTalentPoints: number; unlockedTalents: string[]; activeExpedition: ActiveExpeditionSave | null; combatSpeed: CombatSpeed; guild: GuildState; guildProcessedAtMs: number | null; automationSettings: AutomationSettings;
+  lastEconomySettlementId?: string | null;
 }
 export type SaveSnapshot = Omit<SaveData, 'schemaVersion' | 'savedAt'>;
 export interface SaveEnvelope { schemaVersion: number; iv: string; ciphertext: string; }
@@ -126,7 +151,9 @@ async function decodeEnvelope(serialized: string): Promise<SaveData> {
   if (version === 8) { const result = v8Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 8 save failed validation and cannot be loaded.'); return { ...result.data, guildProcessedAtMs: null, automationSettings: DEFAULT_AUTOMATION_SETTINGS }; }
   if (version === 9) { const result = v9Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 9 save failed validation and cannot be loaded.'); return { ...result.data, automationSettings: DEFAULT_AUTOMATION_SETTINGS }; }
   if (version === 10) { const result = v10Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 10 save failed validation and cannot be loaded.'); return { ...result.data, automationSettings: { ...DEFAULT_AUTOMATION_SETTINGS, ...result.data.automationSettings } }; }
-  if (version === CURRENT_SCHEMA_VERSION) { const result = v11Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return result.data; }
+  if (version === 11) { const result = v11Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 11 save failed validation and cannot be loaded.'); return { ...result.data, automationSettings: { ...DEFAULT_AUTOMATION_SETTINGS, ...result.data.automationSettings } }; }
+  if (version === 12) { const result = v12Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 12 save failed validation and cannot be loaded.'); return { ...result.data, automationSettings: { ...DEFAULT_AUTOMATION_SETTINGS, ...result.data.automationSettings }, lastEconomySettlementId: null }; }
+  if (version === CURRENT_SCHEMA_VERSION) { const result = v13Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return result.data; }
   throw new Error(`Save schema version ${version} is not supported.`);
 }
 export async function saveGame(data: SaveSnapshot): Promise<string> {
@@ -147,7 +174,7 @@ export async function saveGame(data: SaveSnapshot): Promise<string> {
           } else if (current.guild.revision === guild.revision && current.guildProcessedAtMs !== null && (guildProcessedAtMs === null || current.guildProcessedAtMs > guildProcessedAtMs)) guildProcessedAtMs = current.guildProcessedAtMs;
         } catch { /* The caller's validated in-memory snapshot remains authoritative if storage is unreadable. */ }
       }
-      const validated = v11Schema.parse({ ...snapshot, guild, guildProcessedAtMs });
+      const validated = v13Schema.parse({ ...snapshot, guild, guildProcessedAtMs });
       const encrypted = await encrypt(JSON.stringify(validated));
       const envelope: SaveEnvelope = { schemaVersion: CURRENT_SCHEMA_VERSION, ...encrypted };
       localStorage.setItem(KEY, JSON.stringify(envelope));

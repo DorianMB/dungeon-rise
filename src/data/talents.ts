@@ -68,6 +68,10 @@ export const TALENTS: readonly TalentDefinition[] = [
   { id: 'safe-passage', name: 'Safe Passage', branch: 'exploration', path: 'automation', rank: 2, cost: 1, prerequisites: ['auto-advance'], description: 'Unlocks automatic low-health retreats and predicted-defeat protection.', effect: { type: 'automation-safe-passage' } },
   { id: 'field-medic', name: 'Field Medic', branch: 'exploration', path: 'automation', rank: 3, cost: 1, prerequisites: ['safe-passage'], description: 'Unlocks automatic use of health potions during automated expeditions.', effect: { type: 'automation-field-medic' } },
   { id: 'battle-preparation', name: 'Battle Preparation', branch: 'exploration', path: 'automation', rank: 4, cost: 1, prerequisites: ['field-medic'], description: 'Unlocks automatic attack and defense potion preparation.', effect: { type: 'automation-battle-preparation' } },
+  { id: 'endless-expeditions', name: 'Endless Expeditions', branch: 'exploration', path: 'automation', rank: 5, cost: 1, prerequisites: ['battle-preparation'], description: 'Unlocks automatic repetition of personally completed expeditions.', effect: { type: 'automation-endless-expeditions' } },
+  { id: 'loot-trader', name: 'Loot Trader', branch: 'exploration', path: 'automation', rank: 6, cost: 1, prerequisites: ['endless-expeditions'], description: 'Unlocks automatic sale of newly secured ordinary loot after expeditions.', effect: { type: 'automation-loot-trader' } },
+  { id: 'stockkeeper', name: 'Stockkeeper', branch: 'exploration', path: 'automation', rank: 7, cost: 1, prerequisites: ['loot-trader'], description: 'Unlocks automatic potion restocking after expeditions.', effect: { type: 'automation-stockkeeper' } },
+  { id: 'guild-steward', name: 'Guild Steward', branch: 'exploration', path: 'automation', rank: 8, cost: 1, prerequisites: ['stockkeeper'], description: 'Unlocks automatic collection of guild rewards after expeditions.', effect: { type: 'automation-guild-steward' } },
 ];
 
 export const TALENT_COUNT = TALENTS.length;
