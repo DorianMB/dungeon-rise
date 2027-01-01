@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.6.1
+- **Version du document :** 1.6.2
 - **Dernière mise à jour :** 1 janvier 2027
 - **Version du jeu validée :** V1.5.5 — Progression Rebalance
-- **Version du jeu ciblée :** V1.6.1 — Town & Exploration Overhaul (§37)
-- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul implémentée et compilée (§37)
+- **Version du jeu ciblée :** V1.6.2 — Combat & Expedition Overhaul (§38)
+- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul compilée (§37) ; V1.6.2 Combat & Expedition Overhaul compilée (§38)
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0 et le §37 l'overhaul Town & Exploration V1.6.1. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1 et le §38 l'overhaul Combat & Expedition V1.6.2. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -71,6 +71,7 @@ Le rôle du joueur évoluera d'explorateur indépendant vers fondateur, puis ma�
 | V1.5.5 | Rééquilibrage de forge et vérification de progression | Implémentée et validée (§34) |
 | V1.6.0 | UI Foundation — migration SCSS, design system, navbar fixe, navigation drawer et composants partagés | Implémentée (§36) |
 | V1.6.1 | Town & Exploration Overhaul — dashboard Town, catalogue de donjons filtrable et drawer d'automatisation | Implémentée (§37) |
+| V1.6.2 | Combat & Expedition Overhaul — cartes de combat, piste de salles, intermission, résumé et panneau de session automatique | Implémentée (§38) |
 
 Hors périmètre de V1.4 : progression personnelle hors ligne, automatisation de la première victoire d'un donjon, équipement et simulation de combat des employés, nouveaux donjons, nouveaux objets, crafting, classes et enchantements.
 
@@ -2485,7 +2486,7 @@ Ces configurations ne confirment pas de mur de difficulté sans forge pour les p
 | V1.5.4 | Blacksmith (§33) | Implémentée et validée |
 | V1.5.5 | Progression Rebalance (§34) | Implémentée ; en attente de validation finale du joueur |
 | V1.6.1 | Town & Exploration Overhaul — dashboard Town et catalogue d'exploration | Implémentée (§37) |
-| V1.6.2+ | Autres lots Visual & UX Overhaul — refonte progressive des écrans restants | Planifiés (§36.8) |
+| V1.6.3+ | Autres lots Visual & UX Overhaul — refonte progressive des écrans restants | Planifiés (§36.8) |
 | V2.0 | Late Game | gestion avancée, objets légendaires uniques, progression long terme |
 
 ### 35.1. Réserve V2.0 — objets légendaires
@@ -2504,7 +2505,7 @@ La V1.6.0 établit une fondation de présentation partagée sans changer les rè
 
 ### 36.1. Direction artistique et tokens
 
-La direction cible est Dark Fantasy semi-réaliste, avec illustrations originales prévues dans les lots ultérieurs, identité sombre et dorée conservée et interface desktop-first utilisable sur mobile. Cinzel sert au nom du jeu et aux titres importants ; Roboto sert aux textes, statistiques et contrôles, avec des polices système de secours. Les nombres de statistiques et de ressources utilisent des chiffres tabulaires.
+La direction cible est Dark Fantasy semi-réaliste, avec illustrations originales prévues dans les lots ultérieurs, identité sombre et dorée conservée et interface desktop-first utilisable sur mobile. Roboto sert au logo textuel, aux titres, textes, statistiques et contrôles, avec des polices système de secours. Les nombres de statistiques et de ressources utilisent des chiffres tabulaires.
 
 Le design system expose les couleurs `--color-background`, `--color-surface`, `--color-surface-elevated`, `--color-surface-inset`, `--color-navbar`, `--color-border`, `--color-primary`, `--color-primary-hover`, `--color-primary-background`, `--color-text`, `--color-text-secondary`, `--color-text-muted`, `--color-success`, `--color-danger`, `--color-defense`, `--color-experience` et `--color-forge`, avec leurs fonds sémantiques. La grille d'espacement est de 4 px ; contrôles compacts/standards/principaux de 36/42/48 px ; rayons de 6/8/12/16 px pour petits composants, boutons, cartes et modales. Les conteneurs partagés sont limités à 1280 px. Les breakpoints de référence sont 576, 768, 1024 et 1280 px.
 
@@ -2522,7 +2523,7 @@ La bibliothèque `src/components/ui` expose Button, IconButton, Card, Badge, Tab
 
 ### 36.4. Navbar fixe et ressources
 
-La navbar fixe mesure environ 72 px sur desktop et réserve son espace au contenu. Elle présente, de gauche à droite, le bouton menu accessible, l'icône Swords et Dungeonrise en Cinzel ; niveau et progression XP ; Gold, XP totale et points de talent ; statut de sauvegarde ; Settings. Les ressources gardent une largeur compacte grâce au formatage abrégé et au tooltip de valeur exacte. La zone de sauvegarde est réservée pour éviter le déplacement des ressources et conserve une erreur identifiable. Sur mobile, la navbar passe sur deux lignes et le contenu tient compte de sa hauteur réelle. Le document HTML déclare `lang="en"`.
+La navbar fixe mesure environ 72 px sur desktop et réserve son espace au contenu. Elle présente, de gauche à droite, le bouton menu accessible, l'icône Swords et Dungeonrise en Roboto ; niveau et progression XP ; Gold, XP totale et points de talent ; statut de sauvegarde ; Settings. Les ressources gardent une largeur compacte grâce au formatage abrégé et au tooltip de valeur exacte. La zone de sauvegarde est réservée pour éviter le déplacement des ressources et conserve une erreur identifiable. Sur mobile, la navbar passe sur deux lignes et le contenu tient compte de sa hauteur réelle. Le document HTML déclare `lang="en"`.
 
 ### 36.5. Navigation drawer et restrictions
 
@@ -2540,10 +2541,8 @@ La version affichée est synchronisée sur `1.6.0` dans les métadonnées de `pa
 
 ### 36.8. Lots UI suivants — non inclus en V1.6.0
 
-Les travaux suivants restent planifiés séparément après V1.6.1 et ne doivent pas être considérés comme livrés :
+Les travaux suivants restent planifiés séparément après V1.6.2 et ne doivent pas être considérés comme livrés :
 
-- Écrans de combat illustrés et animés.
-- Interface inter-salles compacte et retour automatique en haut au lancement du combat suivant.
 - Inventaire illustré avec filtres, recherche et panneau de détails.
 - Marchand illustré et achat de potions en quantité.
 - Arbre de talents compact à nœuds connectés.
@@ -2589,3 +2588,51 @@ Les contrôles utilisent exclusivement les talents, réglages et actions existan
 Les styles Town, Exploration et Automation résident dans un module SCSS de fonctionnalité importé par `src/styles/main.scss`. Le responsive couvre les largeurs de référence et `prefers-reduced-motion`. La version de l'application est `1.6.1` dans `package.json` et `package-lock.json`; le drawer de navigation existant affiche cette version depuis les métadonnées du paquet.
 
 Cette livraison ne refond pas les écrans de combat, d'intermission, d'inventaire, de marchand, de forge, de talents, de guilde ou de statistiques. Les illustrations restent des placeholders Lucide. Elle ne modifie aucun équilibrage, prix, donnée, transaction, système d'automatisation ou comportement de sauvegarde.
+
+### 37.5. Retour depuis le résumé d'expédition
+
+Après une victoire, une retraite ou une défaite, l'action du résumé s'intitule `Return to Exploration`, utilise l'icône Compass et ouvre la page Exploration en haut de page. Les traitements de fin d'expédition, récompenses sécurisées ou perdues, soins, règlement économique, récupération éventuelle des gains de guilde et nettoyage de l'expédition restent ceux du store existant. Les boutons `Back to Town` et `Return to Town` des autres interfaces et transitions ne changent pas. Une session automatique suit toujours ses règles existantes ; si le joueur active l'action manuelle de sortie pendant un état de session actif, le même mécanisme d'arrêt explicite s'applique avant le nettoyage, tandis que le scheduler et ses conditions d'arrêt ne sont pas modifiés.
+
+---
+
+## 38. V1.6.2 — Combat & Expedition Overhaul
+
+Ce lot refond uniquement les présentations du combat, de l'intermission et du bilan d'expédition, ainsi que l'affichage de session automatique. Il conserve les stores, le moteur, les récompenses, les consommables, les transitions, les règles de sauvegarde et les conditions d'arrêt de l'automatisation.
+
+### 38.1. Écran de combat
+
+L'expédition active commence par un en-tête compact qui présente le donjon et la salle, puis une piste horizontale des salles. Les salles terminées, la salle actuelle et la prochaine salle révélée après une décision peuvent afficher leur identité réelle ; les salles futures inconnues restent masquées. La piste défile horizontalement dans son propre conteneur sur les petits écrans.
+
+Les cartes Explorer et monstre ont une hauteur commune lorsqu'elles sont côte à côte, s'alignent en haut et gardent un portrait de hauteur uniforme. Les informations affichées viennent des stores et définitions existants : HP, attaque, défense, intervalle, progression d'attaque, équipement, récompenses et passifs. Les intervalles et le compte à rebours reflètent la vitesse de combat actuelle ; la progression de l'attaque reste pilotée par le temps logique du moteur. Les animations de combat conservent leurs événements réels et respectent `prefers-reduced-motion`.
+
+Le journal de combat est repliable et défile dans une zone limitée. L'écran s'adapte aux cartes côte à côte sur écran large et les empile sur petit écran.
+
+### 38.2. Intermission
+
+Après une salle résolue, l'intermission présente le résultat de la salle, la santé courante, l'or temporaire, l'XP gagnée et la valeur de revente estimée du butin non sécurisé. Le sac complet et ses objets se consultent dans une section repliable. L'aperçu de la prochaine salle n'est montré que si cette salle existe ; ses objets et passifs proviennent des définitions et bonus déjà en vigueur.
+
+Les consommables continuent d'appeler l'action existante du store et affichent leur quantité, effet, disponibilité et résultat. Une barre de décision fixe au bas de l'écran propose les actions existantes de retraite et de poursuite ; la page réserve l'espace nécessaire pour ne pas masquer son contenu. Le lancement manuel de la salle suivante ramène la page en haut une fois. Les transitions automatiques ne déclenchent pas de défilement répété.
+
+### 38.3. Bilan et session automatique
+
+Le bilan conserve les issues de victoire, défaite et retraite. Il distingue l'or sécurisé de l'or perdu, indique l'XP gagnée y compris après une défaite, et décrit le butin selon qu'il a été sécurisé ou perdu. Les nouveaux donjons révélés sont déterminés par la différence entre les identifiants terminés avant et après l'expédition ; aucune nouvelle donnée persistée n'est requise. Les transactions automatiques ne sont affichées que depuis leur rapport existant.
+
+Le bilan garde une action unique `Return to Exploration`, avec Compass, et se place en haut lorsqu'il s'ouvre. La sortie conserve l'arrêt manuel de session et le nettoyage déjà en place. Le panneau `Auto Expedition` met en avant durée, expéditions, Gold et XP ; les détails des victoires, retraites, défaites, consommables et butin sont repliables. Les actions d'arrêt et de fermeture conservent leurs callbacks existants.
+
+### 38.4. Architecture et styles
+
+Les composants de combat résident sous `src/components/combat/` ; les composants d'expédition sous `src/components/expedition/`. `App.tsx` conserve l'orchestration et les effets liés aux événements, tandis que les composants d'écran rendent les états fournis. Les styles propres à ces écrans résident dans `src/styles/features/_combat-expedition.scss`, importé depuis `src/styles/main.scss`. Le responsive couvre les tailles desktop, tablette et mobile. La version de l'application est `1.6.2` dans `package.json` et `package-lock.json`.
+
+Ce lot n'ajoute pas les illustrations, les nombres flottants supplémentaires, un journal distant, des règles de combat ou de nouveaux comportements de progression ; il ne modifie aucun équilibrage, prix, transaction ou format de sauvegarde.
+
+
+
+### 38.5. Police et hiérarchie visuelle
+
+Roboto est la famille unique utilisée dans toutes les zones du jeu, y compris pour le logo textuel, la navbar, les titres, boutons, cartes, formulaires, modales et notifications. Le fichier src/styles/main.scss charge la famille Roboto depuis Google Fonts ; src/styles/base/_typography.scss définit la pile globale avec des polices système de secours et les contrôles héritent de cette famille. Aucune exception typographique ni variable distincte pour les titres. La hiérarchie repose sur les tailles et graisses de Roboto ; les statistiques conservent tabular-nums.
+
+### 38.6. Présentation des intermissions et du bilan
+
+Les écrans inter-salles suivent cet ordre : en-tête du donjon et piste des salles, résultat de salle, ressources, prochaine rencontre révélée, butin de la salle, sac de butin cumulatif repliable, consommables, puis barre fixe. Les deux actions restent accessibles et l’espace inférieur empêche leur recouvrement du contenu. Les cartes de butin emploient le même composant illustré dans le butin de salle, le sac d’expédition ouvert et le bilan.
+
+Le bilan centre verticalement l’icône de résultat et son titre, puis affiche uniquement Gold, XP et valeur du butin dans la grille principale. Le nombre de salles, monstres vaincus et durée restent secondaires. Le butin est présenté en cartes partagées avec le reste de l’expédition. Les règlements automatiques sont des lignes structurées avec leurs montants et détails consultables. Aucune donnée ni transaction ne sont recalculées par les composants.

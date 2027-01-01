@@ -1,10 +1,11 @@
 :root {
-  font-family: 'Roboto', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: "Roboto", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--color-text);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
 
-h1, h2, h3, .navbar-brand, .navigation-drawer-brand { font-family: 'Cinzel', Georgia, 'Times New Roman', serif; }
+html, body, #root { font-family: inherit; }
+button, input, select, textarea { font-family: inherit; }
 
 .ui-tabular-numeric, .navbar-level, .ui-resource strong, .resource-indicator strong, time, [data-numeric] { font-variant-numeric: tabular-nums; }
