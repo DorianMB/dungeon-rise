@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.6.2
+- **Version du document :** 1.6.3
 - **Dernière mise à jour :** 1 janvier 2027
 - **Version du jeu validée :** V1.5.5 — Progression Rebalance
-- **Version du jeu ciblée :** V1.6.2 — Combat & Expedition Overhaul (§38)
-- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul compilée (§37) ; V1.6.2 Combat & Expedition Overhaul compilée (§38)
+- **Version du jeu ciblée :** V1.6.3 — Inventory, Merchant & Blacksmith Overhaul (§39)
+- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul compilée (§37) ; V1.6.2 Combat & Expedition Overhaul compilée (§38) ; V1.6.3 Inventory, Merchant & Blacksmith Overhaul compilée (§39)
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1 et le §38 l'overhaul Combat & Expedition V1.6.2. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1, le §38 l'overhaul Combat & Expedition V1.6.2 et le §39 l'overhaul Inventory, Merchant & Blacksmith V1.6.3. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -72,6 +72,7 @@ Le rôle du joueur évoluera d'explorateur indépendant vers fondateur, puis ma�
 | V1.6.0 | UI Foundation — migration SCSS, design system, navbar fixe, navigation drawer et composants partagés | Implémentée (§36) |
 | V1.6.1 | Town & Exploration Overhaul — dashboard Town, catalogue de donjons filtrable et drawer d'automatisation | Implémentée (§37) |
 | V1.6.2 | Combat & Expedition Overhaul — cartes de combat, piste de salles, intermission, résumé et panneau de session automatique | Implémentée (§38) |
+| V1.6.3 | Inventory, Merchant & Blacksmith Overhaul — vues partagées, filtres et présentation responsive | Implémentée (§39) |
 
 Hors périmètre de V1.4 : progression personnelle hors ligne, automatisation de la première victoire d'un donjon, équipement et simulation de combat des employés, nouveaux donjons, nouveaux objets, crafting, classes et enchantements.
 
@@ -2636,3 +2637,33 @@ Roboto est la famille unique utilisée dans toutes les zones du jeu, y compris p
 Les écrans inter-salles suivent cet ordre : en-tête du donjon et piste des salles, résultat de salle, ressources, prochaine rencontre révélée, butin de la salle, sac de butin cumulatif repliable, consommables, puis barre fixe. Les deux actions restent accessibles et l’espace inférieur empêche leur recouvrement du contenu. Les cartes de butin emploient le même composant illustré dans le butin de salle, le sac d’expédition ouvert et le bilan.
 
 Le bilan centre verticalement l’icône de résultat et son titre, puis affiche uniquement Gold, XP et valeur du butin dans la grille principale. Le nombre de salles, monstres vaincus et durée restent secondaires. Le butin est présenté en cartes partagées avec le reste de l’expédition. Les règlements automatiques sont des lignes structurées avec leurs montants et détails consultables. Aucune donnée ni transaction ne sont recalculées par les composants.
+
+## 39. V1.6.3 — Inventory, Merchant & Blacksmith Overhaul
+
+Cette version réorganise les écrans d'inventaire, du marchand et du forgeron autour de composants visuels d'objets réutilisables. Les règles de jeu, prix de base, formules, progression et format de sauvegarde restent ceux des systèmes existants.
+
+### 39.1. Composants communs
+
+Les vues partagent les composants `ItemVisual`, `ItemCard`, `ItemDetailsPanel`, `ItemQuantityBadge`, `EquipmentComparison`, `ItemPrice`, `ItemFilters` et `QuantitySelector`, situés dans `src/components/items/`. Les illustrations restent des icônes de remplacement. Les données affichées viennent des définitions et stores existants ; aucune rareté, description ou provenance n'est inventée. Les styles responsives sont définis dans `src/styles/features/_items.scss`, `_inventory.scss`, `_merchant.scss` et `_blacksmith.scss`, chargés par `src/styles/main.scss`.
+
+### 39.2. Inventaire
+
+L'inventaire présente Loot, Equipment et Consumables. La recherche insensible à la casse, les filtres par catégorie et le tri du butin par nom, quantité, valeur unitaire ou valeur totale ne modifient que l'affichage.
+
+Loot distingue les objets ordinaires des trophées de boss et indique quantité, valeur unitaire, valeur totale et éventuel prix de vente ajusté par les talents. L'inventaire ne vend pas directement le butin. Equipment conserve les cartes d'arme et d'armure équipées visibles malgré les filtres et n'affiche que les équipements possédés. Les détails montrent les statistiques de base et effectives, le rang de forge, la comparaison avec l'objet porté et la valeur de revente définie par le prix d'achat initial. Équiper un objet exige une action explicite ; vendre un équipement amélioré avertit de la perte permanente de son rang, sans remboursement des coûts de forge. Consumables n'affiche que les quantités possédées, les effets réels, la maîtrise de potion applicable et les restrictions d'utilisation existantes ; aucune consommation en ville n'est ajoutée.
+
+### 39.3. Marchand
+
+Le marchand conserve ses catégories Weapons, Armor, Potions et Sell Loot, ainsi que l'ordre de progression du catalogue. Les filtres d'équipement distinguent All, Unlocked, Affordable et Owned ; la recherche ne change pas l'état des objets. Les niveaux de progression restent repliables avec leur accessibilité et leurs conditions réelles. L'équipement de départ sans prix d'achat n'est pas présenté comme achetable.
+
+L'achat de potions accepte une quantité entière positive, initialisée à un, modifiable par saisie ou raccourcis. Le prix unitaire reprend le calcul de réduction existant et le coût total exact est affiché avant l'achat. Le store effectue l'achat en une transaction : quantité, or et inventaire sont validés ensemble ; un achat non finançable est refusé sans achat partiel et les clics concurrents sur le même objet sont bloqués pendant l'opération. La promesse de persistance existante est attendue. Le réapprovisionnement automatique continue d'utiliser son chemin existant et ses règles ne changent pas.
+
+Sell Loot distingue le butin ordinaire des trophées/matériaux de forge. La vente individuelle et la vente de tout le butin ordinaire réutilisent les règles de vente et d'arrondi existantes. Sell All Ordinary exclut les trophées et tous les objets protégés par `autoSellPolicy`. La vente manuelle d'un trophée demande confirmation. Les politiques de vente automatique ne sont pas modifiées.
+
+### 39.4. Forgeron
+
+Le forgeron présente les armes et armures réellement possédées, avec les objets équipés mis en évidence. Le filtre Upgrade Available ne conserve que les objets ayant un prochain rang valide, non maximal et dont l'or et le trophée requis sont possédés, lorsque le forgeron est disponible. Les détails affichent rang actuel et prochain rang, aperçu calculé par les formules existantes, coûts exacts, quantité possédée/requise, trophée et donjon source. Les ressources manquantes sont listées. Le rang maximal est affiché sans action d'amélioration disponible ; les équipements sans voie d'amélioration sont identifiés.
+
+### 39.5. Responsive et version
+
+Les catalogues d'équipement du marchand utilisent trois colonnes sur grand écran, deux sur tablette et une sur mobile. L'inventaire et le forgeron réorganisent leurs zones de détails et leurs listes pour les petits écrans. La version d'application est `1.6.3` dans `package.json` et `package-lock.json`.

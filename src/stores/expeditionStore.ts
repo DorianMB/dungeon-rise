@@ -62,9 +62,9 @@ interface ExpeditionStore {
   hydrated: boolean; saveStatus: 'idle' | 'saving' | 'success' | 'error'; saveError: string | null;
   hydrate: () => Promise<void>; persist: () => Promise<boolean>; exportSave: () => Promise<string>; importSave: (serialized: string) => Promise<void>;
   resetProgress: () => Promise<void>; setCombatSpeed: (speed: CombatSpeed) => boolean; dismissExpeditionAbandoned: () => void;
-  buyEquipment: (itemId: string) => boolean; upgradeEquipment: (itemId: string, targetRank: number) => boolean; unlockTalent: (talentId: string) => boolean; buyConsumable: (itemId: string) => boolean;
+  buyEquipment: (itemId: string) => boolean; upgradeEquipment: (itemId: string, targetRank: number) => boolean; unlockTalent: (talentId: string) => boolean; buyConsumable: (itemId: string, quantity: number) => Promise<boolean>;
   useConsumable: (itemId: string) => ConsumableUseResult; useAutomationConsumable: (itemId: string) => Promise<ConsumableUseResult>; equipEquipment: (itemId: string) => boolean; sellEquipment: (itemId: string) => boolean;
-  sellLoot: (itemId: string, quantity: number) => boolean; sellAllLoot: () => boolean;
+  sellLoot: (itemId: string, quantity: number) => boolean; sellAllLoot: () => boolean; sellAllOrdinaryLoot: () => boolean;
   startExpedition: (dungeonId: string, random?: () => number, automated?: boolean) => Promise<void>;
   finalizeAutoExpeditionResult: (expedition: ExpeditionState, outcome: 'victory' | 'retreat' | 'defeat') => Promise<void>;
   startAutoExpeditionSession: (dungeonId: string) => Promise<void>; runAutoExpeditionRestart: (sessionId: string) => Promise<void>; stopAutoExpeditionSession: (reason?: string) => void; dismissAutoExpeditionSession: () => void;
@@ -144,6 +144,7 @@ let hydrationPromise: Promise<void> | null = null;
 let latestPersistRequest = 0;
 const guildUpgradePurchasesInFlight = new Set<GuildUpgradeId>();
 let recruitmentSlotPurchaseInFlight = false;
+const consumablePurchasesInFlight = new Set<string>();
 const markerFromExpedition = (expedition: ExpeditionState): ActiveExpeditionSave => ({ id: expedition.id, dungeonId: expedition.dungeonId, completedRooms: expedition.completedRooms, temporaryGold: expedition.temporaryGold, loot: expedition.loot, earnedXp: expedition.earnedXp, activeElapsedMs: expedition.activeElapsedMs });
 const markerFromState = (state: ExpeditionStore): ActiveExpeditionSave | null => state.expedition && state.expedition.phase !== 'result' ? markerFromExpedition(state.expedition) : state.activeExpeditionMarker;
 const initialRoomState = (id: string, dungeonId: string, rooms: RoomDefinition[], currentHp: number): ExpeditionState => ({ id, dungeonId, rooms, currentRoomIndex: 0, completedRooms: 0, defeatedMonsters: 0, temporaryGold: 0, earnedXp: 0, startedAt: Date.now(), activeElapsedMs: 0, currentHp, phase: 'room', securedGold: 0, lostGold: 0, loot: [], currentRoomLoot: [], roomHealingMessages: [], currentRoomGoldReward: 0, currentRoomXpReward: 0, temporaryAttackBonus: 0, temporaryDefenseBonus: 0, goldRemainder: 0, incomeAttribution: { personalManual: { directGold: 0, loot: [] }, personalAuto: { directGold: 0, loot: [] } } });
@@ -680,8 +681,19 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     set({ unlockedTalents, level, availableTalentPoints: remainingPoints });
     void get().persist(); return true;
   },
-  buyConsumable: (itemId) => { const state = get(); if (state.economySettlementInFlight) return false; const purchase = purchaseConsumableQuantity(state, itemId, 1); if (!purchase) return false; set({ gold: purchase.gold, consumables: purchase.consumables }); void get().persist(); return true; },
-  useConsumable: (itemId) => {
+  buyConsumable: async (itemId, quantity) => {
+    if (consumablePurchasesInFlight.has(itemId)) return false;
+    consumablePurchasesInFlight.add(itemId);
+    try {
+      const state = get();
+      const currentQuantity = state.consumables.find((entry) => entry.itemId === itemId)?.quantity ?? 0;
+      if (!state.hydrated || state.economySettlementInFlight || !Number.isSafeInteger(quantity) || quantity <= 0 || !Number.isSafeInteger(currentQuantity + quantity)) return false;
+      const purchase = purchaseConsumableQuantity(state, itemId, quantity);
+      if (!purchase) return false;
+      set({ gold: purchase.gold, consumables: purchase.consumables });
+      return await get().persist();
+    } finally { consumablePurchasesInFlight.delete(itemId); }
+  },  useConsumable: (itemId) => {
     const state = get();
     if (state.automationTransitionInFlight) return { ok: false, reason: 'unavailable' };
     const mutation = prepareConsumableUse(state, itemId);
@@ -720,6 +732,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     set({ inventory, gold: state.gold + value }); void get().persist(); return true;
   },
   sellAllLoot: () => { const state = get(); if (state.economySettlementInFlight || !state.inventory.length || hasActiveExpedition(state)) return false; const value = adjustedLootSale(inventoryValue(state.inventory, LOOT_ITEMS), bonusesFor(state).lootSaleIncrease); set({ inventory: [], gold: state.gold + value }); void get().persist(); return true; },
+  sellAllOrdinaryLoot: () => { const state = get(); if (state.economySettlementInFlight || hasActiveExpedition(state)) return false; const ordinary = state.inventory.filter((entry) => { const definition = LOOT_ITEMS.find((item) => item.id === entry.itemId); return definition && definition.lootType !== 'boss-trophy' && definition.autoSellPolicy !== 'protected'; }); if (ordinary.length === 0) return false; const ordinaryIds = new Set(ordinary.map((entry) => entry.itemId)); const value = adjustedLootSale(inventoryValue(ordinary, LOOT_ITEMS), bonusesFor(state).lootSaleIncrease); set({ inventory: state.inventory.filter((entry) => !ordinaryIds.has(entry.itemId)), gold: state.gold + value }); void get().persist(); return true; },
   setGuildWriterActive: (active) => set({ guildWriterActive: active }),
   prepareGuildLeadership: async () => {
     const current = get();

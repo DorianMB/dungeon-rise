@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Anvil, ArrowRight, CheckCircle2, Coins, Hammer, Lock, Shield, Sparkles, Sword } from 'lucide-react';
+﻿import { useMemo, useState } from 'react';
+import { Anvil, ArrowRight, CheckCircle2, Coins, Hammer, Lock, Shield, Sparkles, Sword, Trophy } from 'lucide-react';
 import { DUNGEONS } from '../data/dungeons';
 import { EQUIPMENT } from '../data/equipment';
 import { LOOT_ITEMS } from '../data/loot';
@@ -7,45 +7,63 @@ import { BLACKSMITH_MAX_RANK } from '../data/blacksmith';
 import type { Inventory } from '../game/models/item';
 import type { OwnedEquipment } from '../game/models/player';
 import { formatEquipmentName, getEffectiveEquipmentStat, getEquipmentTrophyRequirement, getEquipmentUpgradeCost, getEquipmentUpgradeRank, getEquipmentUpgradeStatDetails, isUpgradeableEquipment } from '../game/systems/blacksmith/blacksmith';
-import { PageHeader } from './ui';
+import { PageHeader, Tabs } from './ui';
+import { ItemFilters, ItemVisual } from './items/ItemComponents';
 
 const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
+type BlacksmithFilter = 'All' | 'Upgrade Available';
 export function BlacksmithView({ gold, owned, ranks, inventory, weaponId, armorId, canUse, onUpgrade, onBack }: {
   gold: number; owned: OwnedEquipment[]; ranks: Readonly<Record<string, number>>; inventory: Inventory; weaponId: string; armorId: string;
   canUse: boolean; onUpgrade: (itemId: string, targetRank: number) => boolean; onBack: () => void;
 }) {
   const [tab, setTab] = useState<'weapon' | 'armor'>('weapon');
+  const [filter, setFilter] = useState<BlacksmithFilter>('All');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const items = useMemo(() => owned.map((entry) => EQUIPMENT.find((item) => item.id === entry.itemId)).filter((item): item is (typeof EQUIPMENT)[number] => Boolean(item && item.slot === tab && isUpgradeableEquipment(item))).sort((a, b) => Number(b.id === weaponId || b.id === armorId) - Number(a.id === weaponId || a.id === armorId)), [owned, tab, weaponId, armorId]);
-  const selected = items.find((item) => item?.id === selectedId) ?? items[0];
+  const allItems = useMemo(() => owned.flatMap((entry) => { const item = EQUIPMENT.find((definition) => definition.id === entry.itemId); return item && item.slot === tab ? [item] : []; }).sort((a, b) => Number(b.id === weaponId || b.id === armorId) - Number(a.id === weaponId || a.id === armorId)), [owned, tab, weaponId, armorId]);
+  const equippedId = tab === 'weapon' ? weaponId : armorId;
+  const isActuallyUpgradable = (item: (typeof EQUIPMENT)[number]) => {
+    const rank = getEquipmentUpgradeRank(ranks, item.id); const nextCost = getEquipmentUpgradeCost(item, rank + 1); const requirement = getEquipmentTrophyRequirement(item.id);
+    const trophyOwned = requirement ? inventory.find((entry) => entry.itemId === requirement.trophyId)?.quantity ?? 0 : 0;
+    return canUse && isUpgradeableEquipment(item) && rank < BLACKSMITH_MAX_RANK && nextCost !== null && gold >= nextCost.gold && trophyOwned >= nextCost.trophyCount;
+  };
+  const items = filter === 'All' ? allItems : allItems.filter(isActuallyUpgradable);
+  const selected = items.find((item) => item.id === selectedId) ?? items[0];
   const rank = selected ? getEquipmentUpgradeRank(ranks, selected.id) : 0;
   const nextRank = rank + 1;
-  const cost = selected && nextRank <= BLACKSMITH_MAX_RANK ? getEquipmentUpgradeCost(selected, nextRank) : null;
+  const upgradeable = selected ? isUpgradeableEquipment(selected) : false;
+  const cost = selected && upgradeable && rank < BLACKSMITH_MAX_RANK ? getEquipmentUpgradeCost(selected, nextRank) : null;
   const requirement = selected ? getEquipmentTrophyRequirement(selected.id) : null;
   const trophy = requirement ? LOOT_ITEMS.find((item) => item.id === requirement.trophyId) : undefined;
   const trophyOwned = requirement ? inventory.find((entry) => entry.itemId === requirement.trophyId)?.quantity ?? 0 : 0;
   const dungeonName = requirement ? DUNGEONS.find((item) => item.id === requirement.sourceDungeonId)?.name ?? requirement.sourceDungeonId : '';
   const currentStat = selected ? getEffectiveEquipmentStat(selected.statBonus, rank) : 0;
-  const nextDetails = selected && rank < BLACKSMITH_MAX_RANK ? getEquipmentUpgradeStatDetails(selected.statBonus, nextRank) : null;
+  const nextDetails = selected && cost ? getEquipmentUpgradeStatDetails(selected.statBonus, nextRank) : null;
   const nextStat = nextDetails?.effectiveStat ?? currentStat;
-  const equippedId = selected?.slot === 'weapon' ? weaponId : armorId;
-  const canUpgrade = Boolean(selected && cost && canUse && gold >= cost.gold && trophyOwned >= cost.trophyCount);
-  const missingResources = cost ? [
-    ...(gold < cost.gold ? [`Missing ${number(cost.gold - gold)} Gold`] : []),
-    ...(trophyOwned < cost.trophyCount ? [`Missing ${number(cost.trophyCount - trophyOwned)} ${trophy?.name ?? 'trophy'}`] : []),
-  ] : [];
   const statName = selected?.slot === 'weapon' ? 'Attack' : 'Defense';
-  const nextBonus = nextDetails?.nominalBonusPercent ?? 0;
-
-  return <main className="blacksmith-page">
-    <PageHeader icon={Anvil} title="Blacksmith" description="Temper your equipment with trophies from conquered dungeons." context="TOWN WORKSHOP" onBack={onBack} />
-    <div className="blacksmith-layout">
-      <section className="blacksmith-equipment-list"><div className="blacksmith-tabs"><button className={tab === 'weapon' ? 'active' : ''} onClick={() => { setTab('weapon'); setSelectedId(null); }}><Sword size={17}/>Weapons</button><button className={tab === 'armor' ? 'active' : ''} onClick={() => { setTab('armor'); setSelectedId(null); }}><Shield size={17}/>Armor</button></div>
-        {items.length ? <div className="blacksmith-item-list">{items.map((item) => { if (!item) return null; const itemRank = getEquipmentUpgradeRank(ranks, item.id); const active = selected?.id === item.id; return <button key={item.id} className={`blacksmith-item ${active ? 'selected' : ''}`} onClick={() => setSelectedId(item.id)}><span className="blacksmith-item-icon">{item.slot === 'weapon' ? <Sword/> : <Shield/>}</span><span className="blacksmith-item-copy"><strong>{formatEquipmentName(item, ranks)}</strong><small>{getEffectiveEquipmentStat(item.statBonus, itemRank)} {item.slot === 'weapon' ? 'Attack' : 'Defense'}{item.id === equippedId ? ' · Equipped' : ''}</small></span><b>+{itemRank}</b></button>; })}</div> : <div className="blacksmith-empty">No owned {tab === 'weapon' ? 'weapons' : 'armor'} can be upgraded yet.</div>}
+  const canUpgrade = Boolean(selected && cost && canUse && gold >= cost.gold && trophyOwned >= cost.trophyCount);
+  const missingResources = selected && upgradeable && rank < BLACKSMITH_MAX_RANK ? [
+    ...(!canUse ? ['Blacksmith is unavailable during an expedition or automated run'] : []),
+    ...(gold < (cost?.gold ?? 0) ? [`Missing ${number((cost?.gold ?? 0) - gold)} Gold`] : []),
+    ...(trophyOwned < (cost?.trophyCount ?? 0) ? [`Missing ${number((cost?.trophyCount ?? 0) - trophyOwned)} ${trophy?.name ?? 'trophy'}`] : []),
+  ] : [];
+  const tabs = [{ id: 'weapon', label: 'Weapons', icon: Sword }, { id: 'armor', label: 'Armor', icon: Shield }];
+  return <main className="blacksmith-v163">
+    <PageHeader icon={Anvil} title="Blacksmith" description="Temper your equipment with trophies from conquered dungeons." onBack={onBack} />
+    <div className="blacksmith-layout-v163">
+      <section className="blacksmith-list-panel"><header><h2>Owned Equipment</h2><span>{items.length} {tab === 'weapon' ? 'weapons' : 'armor pieces'}</span></header><Tabs label="Equipment type" items={tabs} value={tab} onChange={(value) => { setTab(value as 'weapon' | 'armor'); setSelectedId(null); }} /><ItemFilters label="Blacksmith equipment filter" value={filter} options={['All', 'Upgrade Available']} onChange={(value) => { setFilter(value); setSelectedId(null); }} />
+        <div className="blacksmith-item-list-v163">{items.map((item) => { const itemRank = getEquipmentUpgradeRank(ranks, item.id); const active = selected?.id === item.id; const isEquipped = item.id === equippedId; const Icon = item.slot === 'weapon' ? Sword : Shield; return <button type="button" key={item.id} className={`blacksmith-item-v163${active ? ' selected' : ''}${isEquipped ? ' equipped' : ''}`} aria-pressed={active} onClick={() => setSelectedId(item.id)}><ItemVisual icon={Icon} color={item.slot === 'weapon' ? '#9db4c9' : '#c4a47a'} background={item.slot === 'weapon' ? '#29323d' : '#393027'} size={23} /><span><strong>{formatEquipmentName(item, ranks)}</strong><small>{number(getEffectiveEquipmentStat(item.statBonus, itemRank))} {item.slot === 'weapon' ? 'ATK' : 'DEF'}</small></span><b className="forge-rank">+{itemRank}</b>{isEquipped && <span className="equipped-label"><CheckCircle2 size={13} />Equipped</span>}</button>; })}</div>
+        {items.length === 0 && <div className="blacksmith-list-empty"><Anvil size={27} /><strong>{filter === 'Upgrade Available' ? 'No upgrades available' : `No owned ${tab === 'weapon' ? 'weapons' : 'armor'}`}</strong><span>{filter === 'Upgrade Available' ? 'Items must have a valid next rank and all required materials.' : 'Purchase equipment at the Merchant to add it here.'}</span></div>}
       </section>
-      <section className={`blacksmith-detail ${rank >= BLACKSMITH_MAX_RANK ? 'max-rank-panel' : ''}`}>{selected ? <><div className="blacksmith-item-hero"><span>{selected.slot === 'weapon' ? <Sword/> : <Shield/>}</span><div><small>{selected.slot === 'weapon' ? 'WEAPON' : 'ARMOR'}{selected.id === equippedId ? ' · EQUIPPED' : ''}</small><h2>{formatEquipmentName(selected, ranks)}</h2></div></div><div className="blacksmith-rank-heading"><span>Upgrade Rank</span><strong>+{rank} {rank < BLACKSMITH_MAX_RANK && <><ArrowRight size={15}/> +{nextRank}</>}</strong>{rank >= BLACKSMITH_MAX_RANK && <b className="blacksmith-max-rank-badge"><CheckCircle2 size={15}/>Max Rank</b>}</div><div className="blacksmith-rank-track" aria-label={`Upgrade rank ${rank} of ${BLACKSMITH_MAX_RANK}`}>{Array.from({ length: BLACKSMITH_MAX_RANK }, (_, index) => { const segmentRank = index + 1; const isFinal = segmentRank === BLACKSMITH_MAX_RANK; const stateClass = rank >= segmentRank ? 'filled' : isFinal && rank === BLACKSMITH_MAX_RANK - 1 ? 'available' : isFinal ? 'locked' : ''; return <span className={`blacksmith-rank-segment ${stateClass} ${isFinal ? 'final-rank-segment' : ''}`} key={segmentRank} title={`Rank +${segmentRank}`}>{isFinal && (rank >= segmentRank ? <CheckCircle2 size={14}/> : rank === segmentRank - 1 ? <Sparkles size={14}/> : <Lock size={12}/>) }<small>+{segmentRank}</small></span>; })}</div>
-        {rank < BLACKSMITH_MAX_RANK ? <div className={`blacksmith-stat-preview ${rank === BLACKSMITH_MAX_RANK - 1 ? 'final-upgrade-banner' : ''}`}>{rank === BLACKSMITH_MAX_RANK - 1 && <div className="blacksmith-final-label"><Sparkles size={20}/>Final Upgrade</div>}<div><small>Current {statName}</small><strong>{number(currentStat)}</strong></div><ArrowRight/><div><small>After Upgrade</small><strong>{number(nextStat)}</strong></div><b className="blacksmith-stat-gain">+{number(nextStat - currentStat)} {statName === 'Attack' ? 'ATK' : 'DEF'}</b><span className="blacksmith-nominal-bonus">Nominal Upgrade Bonus: +{nextBonus}%</span>{nextDetails?.minimumApplied && <span className="blacksmith-minimum-note">Minimum stat increase applied.</span>}</div> : <div className="blacksmith-final-stat"><small>Final {statName}</small><strong>{number(currentStat)} {statName}</strong></div>}
-        {rank >= BLACKSMITH_MAX_RANK ? <div className="blacksmith-max"><CheckCircle2/>Maximum rank reached</div> : <><div className="blacksmith-costs"><h3>{rank === BLACKSMITH_MAX_RANK - 1 ? 'Final Upgrade Cost' : 'Upgrade Materials'}</h3><div><span><Coins/>Gold</span><strong className={gold < (cost?.gold ?? 0) ? 'missing' : ''}>{number(cost?.gold ?? 0)} <small>/ {number(gold)}</small></strong></div><div><span><Anvil/>{trophy?.name ?? 'Boss Trophy'}</span><strong className={trophyOwned < (cost?.trophyCount ?? 0) ? 'missing' : ''}>{cost?.trophyCount ?? 0} <small>/ {trophyOwned}</small></strong></div><p>Earn this trophy in <b>{dungeonName}</b>.</p></div>{!canUse && <p className="blacksmith-blocked">The Blacksmith is unavailable during an expedition or automated run.</p>}<button className={`blacksmith-upgrade-button ${rank === BLACKSMITH_MAX_RANK - 1 ? 'final-upgrade-button' : ''}`} disabled={!canUpgrade} onClick={() => onUpgrade(selected.id, nextRank)}><Hammer size={18}/>{gold < (cost?.gold ?? 0) ? 'Not Enough Gold' : trophyOwned < (cost?.trophyCount ?? 0) ? `Need ${cost?.trophyCount ?? 0} ${trophy?.name ?? 'trophy'}` : `Upgrade to +${nextRank}`}</button>{missingResources.length > 0 && <p className="blacksmith-missing-reasons">{missingResources.join(' · ')}</p>}</>}</> : <div className="blacksmith-empty detail-empty"><Anvil size={36}/><strong>Select equipment to inspect its upgrade.</strong></div>}</section>
+      <section className={`blacksmith-detail-panel${rank >= BLACKSMITH_MAX_RANK ? ' max-rank-panel' : ''}`}>{selected ? <>
+        <div className="blacksmith-item-hero-v163"><ItemVisual icon={selected.slot === 'weapon' ? Sword : Shield} color={selected.slot === 'weapon' ? '#9db4c9' : '#c4a47a'} background={selected.slot === 'weapon' ? '#29323d' : '#393027'} size={56} className="blacksmith-detail-art" /><div><small>{selected.slot === 'weapon' ? 'WEAPON' : 'ARMOR'}{selected.id === equippedId ? ' · EQUIPPED' : ''}</small><h2>{formatEquipmentName(selected, ranks)}</h2><span>{isUpgradeableEquipment(selected) ? 'Blacksmith equipment' : 'Starting equipment'}</span></div></div>
+        {!upgradeable ? <div className="blacksmith-not-upgradeable"><Lock size={19} /><span><strong>No upgrade path</strong>This equipment is not eligible for Blacksmith upgrades.</span></div> : <>
+          <div className="blacksmith-rank-heading-v163"><span>Upgrade Rank</span><strong>+{rank} {rank < BLACKSMITH_MAX_RANK && <><ArrowRight size={15} /> +{nextRank}</>}</strong>{rank >= BLACKSMITH_MAX_RANK && <b className="blacksmith-max-rank-badge"><CheckCircle2 size={15} />Max Rank</b>}</div>
+          <div className="blacksmith-rank-track-v163" aria-label={`Upgrade rank ${rank} of ${BLACKSMITH_MAX_RANK}`}>{Array.from({ length: BLACKSMITH_MAX_RANK }, (_, index) => { const value = index + 1; const final = value === BLACKSMITH_MAX_RANK; const state = rank >= value ? 'filled' : value === rank + 1 ? 'available' : ''; return <span className={`${state}${final ? ' final' : ''}`} key={value}>{final && (rank >= value ? <CheckCircle2 size={14} /> : <Sparkles size={14} />)}<small>+{value}</small></span>; })}</div>
+          {rank < BLACKSMITH_MAX_RANK ? <div className="blacksmith-stat-preview-v163"><div><small>Current {statName}</small><strong>{number(currentStat)}</strong></div><ArrowRight size={21} /><div><small>After Upgrade</small><strong>{number(nextStat)}</strong></div>{nextDetails && <b>+{number(nextStat - currentStat)} {selected.slot === 'weapon' ? 'ATK' : 'DEF'}</b>}{nextDetails?.minimumApplied && <small className="blacksmith-minimum-note">Minimum stat increase applied.</small>}</div> : <div className="blacksmith-final-stat-v163"><Sparkles size={21} /><span><small>Final {statName}</small><strong>{number(currentStat)} {statName}</strong></span><b>MAX RANK</b></div>}
+          {rank < BLACKSMITH_MAX_RANK && <section className="blacksmith-materials-v163"><h3>Required Materials</h3><div className={gold >= (cost?.gold ?? 0) ? 'enough' : 'missing'}><span><Coins size={18} />Gold</span><strong>{number(gold)} / {number(cost?.gold ?? 0)}</strong></div><div className={trophyOwned >= (cost?.trophyCount ?? 0) ? 'enough' : 'missing'}><span><Trophy size={18} />{trophy?.name ?? 'Boss Trophy'}</span><strong>{number(trophyOwned)} / {number(cost?.trophyCount ?? 0)}</strong></div>{dungeonName && <small>Earn the required trophy in {dungeonName}.</small>}{!canUse && <small className="blacksmith-blocked">Blacksmith transactions are unavailable during an expedition or automated run.</small>}</section>}
+          {rank >= BLACKSMITH_MAX_RANK ? <div className="blacksmith-max-state"><CheckCircle2 size={19} />Maximum rank reached</div> : <><button type="button" className={`blacksmith-upgrade-button-v163${rank === BLACKSMITH_MAX_RANK - 1 ? ' final' : ''}`} disabled={!canUpgrade} onClick={() => { if (selected) onUpgrade(selected.id, nextRank); }}><Hammer size={19} />{gold < (cost?.gold ?? 0) ? 'Not Enough Gold' : trophyOwned < (cost?.trophyCount ?? 0) ? `Need ${cost?.trophyCount ?? 0} ${trophy?.name ?? 'trophy'}` : `Upgrade to +${nextRank}`}{cost && <small>{number(cost.gold)} Gold</small>}</button>{missingResources.length > 0 && <p className="blacksmith-missing-reasons">{missingResources.join(' · ')}</p>}</>}
+        </>}
+      </> : <div className="blacksmith-list-empty detail-empty"><Anvil size={36} /><strong>Select equipment to inspect its upgrade.</strong></div>}</section>
     </div>
   </main>;
 }
