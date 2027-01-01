@@ -1,5 +1,6 @@
-import { ArrowLeft, Bot, Coins, Package, Swords, Users, Sparkles, ChartColumn } from 'lucide-react';
+import { Bot, Coins, Package, Swords, Users, Sparkles, ChartColumn } from 'lucide-react';
 import type { IncomeStatistics, IncomeSourceId, IncomeTotals } from '../game/models/incomeStatistics';
+import { PageHeader } from './ui';
 
 const numberFormat = new Intl.NumberFormat('en-US');
 const SOURCES: Array<{ id: IncomeSourceId; label: string; icon: typeof Swords }> = [
@@ -14,7 +15,7 @@ function sum(statistics: IncomeStatistics, key: keyof IncomeTotals): number {
 
 export function IncomeStatisticsView({ statistics, onBack }: { statistics: IncomeStatistics; onBack: () => void }) {
   return <main className="income-statistics-view">
-    <header className="income-statistics-header"><div><ChartColumn size={28} /><h2>Income Statistics</h2></div><button className="secondary-button" onClick={onBack}><ArrowLeft size={17} />Back</button></header>
+    <PageHeader icon={ChartColumn} title="Income Statistics" backLabel="Back" onBack={onBack} />
     <section className="income-total-grid" aria-label="Total income statistics">
       <TotalCard icon={Coins} label="Total Direct Gold" value={sum(statistics, 'directGold')} tone="gold" />
       <TotalCard icon={Package} label="Total Loot Value" value={sum(statistics, 'lootValue')} tone="loot" />

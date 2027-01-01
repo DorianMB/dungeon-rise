@@ -1,6 +1,7 @@
-import { Anvil, Backpack, Mountain, Sparkles, Store, Users } from 'lucide-react';
+import { Anvil, Backpack, House, Mountain, Sparkles, Store, Users } from 'lucide-react';
 import { TownNavigationCard } from './TownNavigationCard';
 import { GUILD_CREATION_COST } from '../data/guild';
+import { PageHeader } from './ui';
 
 export type TownDestination = 'town' | 'exploration' | 'inventory' | 'merchant' | 'talents' | 'guild' | 'blacksmith';
 
@@ -16,7 +17,7 @@ export function TownView({ completedDungeonCount, dungeonCount, talentPoints, go
   onNavigate: (destination: TownDestination) => void;
 }) {
   return <main className="town-hub">
-    <header className="town-hub-heading"><span>WELCOME BACK</span><h2>Town</h2><p>Choose your next step, Explorer.</p></header>
+    <PageHeader icon={House} title="Town" description="Choose your next step, Explorer." context="WELCOME BACK" />
     <section className="town-navigation-grid" aria-label="Town destinations">
       <TownNavigationCard featured icon={Mountain} title="Exploration" description="Explore dungeons, defeat monsters and collect loot." tone="gold" metric={`${completedDungeonCount} / ${dungeonCount} dungeons completed`} onClick={() => onNavigate('exploration')} />
       <TownNavigationCard icon={Backpack} title="Inventory" description="Manage your loot and equipment." tone="blue" onClick={() => onNavigate('inventory')} />

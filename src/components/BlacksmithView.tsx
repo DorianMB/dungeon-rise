@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Anvil, ArrowLeft, ArrowRight, CheckCircle2, Coins, Hammer, Lock, Shield, Sparkles, Sword } from 'lucide-react';
+import { Anvil, ArrowRight, CheckCircle2, Coins, Hammer, Lock, Shield, Sparkles, Sword } from 'lucide-react';
 import { DUNGEONS } from '../data/dungeons';
 import { EQUIPMENT } from '../data/equipment';
 import { LOOT_ITEMS } from '../data/loot';
@@ -7,6 +7,7 @@ import { BLACKSMITH_MAX_RANK } from '../data/blacksmith';
 import type { Inventory } from '../game/models/item';
 import type { OwnedEquipment } from '../game/models/player';
 import { formatEquipmentName, getEffectiveEquipmentStat, getEquipmentTrophyRequirement, getEquipmentUpgradeCost, getEquipmentUpgradeRank, getEquipmentUpgradeStatDetails, isUpgradeableEquipment } from '../game/systems/blacksmith/blacksmith';
+import { PageHeader } from './ui';
 
 const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
 export function BlacksmithView({ gold, owned, ranks, inventory, weaponId, armorId, canUse, onUpgrade, onBack }: {
@@ -37,7 +38,7 @@ export function BlacksmithView({ gold, owned, ranks, inventory, weaponId, armorI
   const nextBonus = nextDetails?.nominalBonusPercent ?? 0;
 
   return <main className="blacksmith-page">
-    <header className="blacksmith-header"><div><span className="blacksmith-eyebrow"><Anvil size={16}/>TOWN WORKSHOP</span><h1>Blacksmith</h1><p>Temper your equipment with trophies from conquered dungeons.</p></div><button className="blacksmith-back" onClick={onBack}><ArrowLeft size={17}/>Back to Town</button></header>
+    <PageHeader icon={Anvil} title="Blacksmith" description="Temper your equipment with trophies from conquered dungeons." context="TOWN WORKSHOP" onBack={onBack} />
     <div className="blacksmith-layout">
       <section className="blacksmith-equipment-list"><div className="blacksmith-tabs"><button className={tab === 'weapon' ? 'active' : ''} onClick={() => { setTab('weapon'); setSelectedId(null); }}><Sword size={17}/>Weapons</button><button className={tab === 'armor' ? 'active' : ''} onClick={() => { setTab('armor'); setSelectedId(null); }}><Shield size={17}/>Armor</button></div>
         {items.length ? <div className="blacksmith-item-list">{items.map((item) => { if (!item) return null; const itemRank = getEquipmentUpgradeRank(ranks, item.id); const active = selected?.id === item.id; return <button key={item.id} className={`blacksmith-item ${active ? 'selected' : ''}`} onClick={() => setSelectedId(item.id)}><span className="blacksmith-item-icon">{item.slot === 'weapon' ? <Sword/> : <Shield/>}</span><span className="blacksmith-item-copy"><strong>{formatEquipmentName(item, ranks)}</strong><small>{getEffectiveEquipmentStat(item.statBonus, itemRank)} {item.slot === 'weapon' ? 'Attack' : 'Defense'}{item.id === equippedId ? ' · Equipped' : ''}</small></span><b>+{itemRank}</b></button>; })}</div> : <div className="blacksmith-empty">No owned {tab === 'weapon' ? 'weapons' : 'armor'} can be upgraded yet.</div>}

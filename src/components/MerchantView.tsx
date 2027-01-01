@@ -1,5 +1,5 @@
 ﻿import { useMemo, useState } from 'react';
-import { ArrowLeft, Coins, FlaskConical, Lock, Package, Shield, ShoppingCart, Store, Sword, Swords } from 'lucide-react';
+import { Coins, FlaskConical, Lock, Package, Shield, ShoppingCart, Store, Sword, Swords } from 'lucide-react';
 import { CONSUMABLES, EQUIPMENT } from '../data/equipment';
 import { DUNGEONS } from '../data/dungeons';
 import { TALENTS } from '../data/talents';
@@ -14,6 +14,7 @@ import { LootItemCard } from './LootItemCardView';
 import { EquipmentCard } from './EquipmentCard';
 import { formatEquipmentName, getEffectiveEquipmentStat, getEquipmentUpgradeRank } from '../game/systems/blacksmith/blacksmith';
 import { ConfirmationModal } from './ConfirmationModal';
+import { PageHeader } from './ui';
 
 type MerchantTab = 'Weapons' | 'Armor' | 'Potions' | 'Sell Loot';
 type CatalogFilter = 'All' | 'Available' | 'Owned';
@@ -48,7 +49,7 @@ export function MerchantView({ gold, owned, weaponId, armorId, inventory, consum
   const EquippedIcon = slot === 'weapon' ? Sword : Shield;
   const equippedValue = equippedItem ? getEffectiveEquipmentStat(equippedItem.statBonus, getEquipmentUpgradeRank(equipmentUpgradeRanks, equippedItem.id)) : 0;
   return <main className="merchant-view merchant-v152">
-    <header className="merchant-page-header"><h2><Store size={28} />Merchant</h2><div className="merchant-header-actions"><div className="merchant-gold"><Coins size={19} /><strong>{formatGold(gold)}</strong><span>Gold</span></div><button className="merchant-back" onClick={onBack}><ArrowLeft size={17} />Back to Town</button></div></header>
+    <PageHeader icon={Store} title="Merchant" actions={<div className="merchant-gold"><Coins size={19} /><strong>{formatGold(gold)}</strong><span>Gold</span></div>} onBack={onBack} />
     <nav className="merchant-tabs" aria-label="Merchant categories">{(['Weapons', 'Armor', 'Potions', 'Sell Loot'] as const).map((name) => { const Icon = name === 'Weapons' ? Swords : name === 'Armor' ? Shield : name === 'Potions' ? FlaskConical : Package; return <button className={tab === name ? 'active' : ''} onClick={() => setTab(name)} key={name}><Icon size={17} />{name}</button>; })}</nav>
     {tab === 'Sell Loot' ? <>
       <button className="combat-button" disabled={!inventory.length} onClick={() => inventory.some((entry) => LOOT_ITEMS.find((item) => item.id === entry.itemId)?.lootType === 'boss-trophy') ? setPendingTrophySale({ all: true, title: 'Sell boss trophies?', message: 'This will sell all loot, including protected boss trophies needed for Blacksmith upgrades.', label: 'Sell all loot' }) : sellAll()}>Sell All Loot - {formatGold(adjustedLootSale(inventoryValue(inventory, LOOT_ITEMS), talents.lootSaleIncrease))} Gold</button>

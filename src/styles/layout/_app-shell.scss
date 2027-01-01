@@ -1,0 +1,14 @@
+.app-frame { min-height: 100vh; padding-top: var(--navbar-height); background: var(--color-background); }
+
+.app-content { min-height: calc(100vh - var(--navbar-height)); }
+
+.app-content > .town-hub,
+.app-content > .exploration-view,
+.app-content > .merchant-view,
+.app-content > .blacksmith-page,
+.app-content > .guild-view,
+.app-content > .settings-view,
+.app-content > .income-statistics-view,
+.app-content > .talent-tree-view,
+.app-content > .inventory-screen,
+.app-content > .expedition-summary-page { scroll-margin-top: calc(var(--navbar-height) + 16px); }

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { AlertCircle, ChartColumn, Download, Info, Settings as SettingsIcon, Trash2, Upload } from 'lucide-react';
 import project from '../../package.json';
+import { ConfirmDialog, PageHeader } from './ui';
 
 type SettingsDialog = 'import' | 'reset' | null;
 
@@ -95,7 +96,7 @@ export function SettingsView({ lastSavedAt, onExportSave, validateImport, onImpo
   };
 
   return <main className="settings-view">
-    <header className="settings-header"><h2><SettingsIcon size={24} />Settings</h2><button className="secondary-button" onClick={onBack}>Back to Town</button></header>
+    <PageHeader icon={SettingsIcon} title="Settings" onBack={onBack} />
     <section className="settings-section income-statistics-link"><div><h3><ChartColumn size={19} />Income Statistics</h3><p>Review secured personal and guild income by source.</p></div><button onClick={onIncomeStatistics}><ChartColumn size={17} />Open Income Statistics</button></section>
     <section className="settings-section save-management"><h3>Save Management</h3>
       <article className="settings-action-row"><div><h4>Export Save</h4><p>Download an encrypted copy of your current progress.</p></div><button disabled={busy !== null} onClick={() => void handleExport()}><Download size={18} />{busy === 'export' ? 'Exporting...' : 'Export Save'}</button></article>
@@ -104,10 +105,6 @@ export function SettingsView({ lastSavedAt, onExportSave, validateImport, onImpo
     <section className="settings-section danger-zone"><h3><Trash2 size={19} />Danger Zone</h3><article className="settings-action-row"><div><h4>Reset Progress</h4><p>Permanently delete your current progression and start a new adventure.</p></div><button onClick={() => setDialog('reset')}><Trash2 size={17} />Reset Progress</button></article></section>
     <section className="settings-section game-information"><h3><Info size={19} />Game Information</h3><div className="settings-info-row"><span>Game version</span><strong>{project.version}</strong></div><div className="settings-info-row"><span>Last saved</span><strong>{lastSavedAt ? new Date(lastSavedAt).toLocaleString() : 'No save yet'}</strong></div></section>
     {message && <p className={`settings-message ${message.error ? 'error' : 'success'}`}>{message.error && <AlertCircle size={17} />}{message.text}</p>}
-    {dialog && <div className="settings-modal-backdrop"><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-confirm-title">
-      <h3 id="settings-confirm-title">{dialog === 'import' ? 'Import Save' : 'Reset Progress'}</h3>
-      <p>{dialog === 'import' ? 'Importing this save will overwrite your current progress. Are you sure?' : 'Are you sure you want to reset your progress? This action cannot be undone.'}</p>
-      <div><button className="modal-cancel" disabled={busy !== null} onClick={() => { setDialog(null); setCandidate(null); }}>Cancel</button><button className={dialog === 'reset' ? 'modal-danger' : 'modal-confirm'} disabled={busy !== null} onClick={() => void (dialog === 'import' ? confirmImport() : confirmReset())}>{busy === 'import' ? 'Importing...' : busy === 'reset' ? 'Resetting...' : dialog === 'import' ? 'Import Save' : 'Reset Progress'}</button></div>
-    </section></div>}
+    <ConfirmDialog open={dialog !== null} title={dialog === 'import' ? 'Import Save' : 'Reset Progress'} message={dialog === 'import' ? 'Importing this save will overwrite your current progress. Are you sure?' : 'Are you sure you want to reset your progress? This action cannot be undone.'} confirmLabel={busy === 'import' ? 'Importing...' : busy === 'reset' ? 'Resetting...' : dialog === 'import' ? 'Import Save' : 'Reset Progress'} danger={dialog === 'reset'} busy={busy !== null} onCancel={() => { setDialog(null); setCandidate(null); }} onConfirm={() => { if (dialog === 'import') void confirmImport(); else if (dialog === 'reset') void confirmReset(); }} />
   </main>;
 }

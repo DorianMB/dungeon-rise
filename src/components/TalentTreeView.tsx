@@ -7,6 +7,7 @@ import type { LucideIcon } from 'lucide-react';
 import { TALENTS, TALENT_COUNT, TALENT_TOTAL_COST } from '../data/talents';
 import type { TalentBranch, TalentDefinition } from '../game/models/player';
 import { getTalentBonuses } from '../game/systems/progression/progression';
+import { PageHeader } from './ui';
 
 const BRANCHES: readonly { id: TalentBranch; name: string; icon: LucideIcon; color: string; tint: string }[] = [
   { id: 'offense', name: 'Offense', icon: Swords, color: '#DC7474', tint: '#342123' },
@@ -159,8 +160,8 @@ export function TalentTreeView({ level, availablePoints, unlocked, onUnlock, onB
   const changeBranch = (next: TalentBranch) => { setSelected(next); setMobilePath('stats'); };
 
   return <main className="talent-v153" style={{ '--branch-color': branch.color, '--branch-tint': branch.tint } as React.CSSProperties}>
+    <PageHeader icon={Sparkles} title="Talent Tree" description={`Level ${level} · ${allAcquired} / ${TALENT_COUNT} talents purchased`} onBack={onBack} />
     <header className="talent-v153-header">
-      <div className="talent-v153-title"><Sparkles aria-hidden="true" /><div><h2>Talent Tree</h2><p>Level {level} · {allAcquired} / {TALENT_COUNT} talents purchased</p></div></div>
       <div className="talent-v153-available"><strong>{availablePoints}</strong><span>Available Talent Points</span></div>
     </header>
 
@@ -187,7 +188,7 @@ export function TalentTreeView({ level, availablePoints, unlocked, onUnlock, onB
     </section>
 
     <section className="talent-v153-tree">
-      <div className="talent-v153-tree-heading"><h3><BranchIcon />{branch.name} Pathways</h3><button className="secondary-button talent-v153-back" onClick={onBack}>Back to Town</button></div>
+      <div className="talent-v153-tree-heading"><h3><BranchIcon />{branch.name} Pathways</h3></div>
       {root && <div className="talent-v153-root"><span>Shared Root</span><TalentNode talent={root} unlocked={unlocked} availablePoints={availablePoints} branchColor={branch.color} onUnlock={onUnlock} /></div>}
       <nav className={`talent-v153-path-tabs ${exploration ? 'three-path-tabs' : ''}`} aria-label={`${branch.name} talent paths`}>
         {mobileChoices.map((choice) => <button key={choice.id} type="button" className={mobilePath === choice.id ? 'active' : ''} aria-pressed={mobilePath === choice.id} onClick={() => setMobilePath(choice.id)}>{choice.label}</button>)}

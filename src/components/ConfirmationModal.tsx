@@ -1,4 +1,4 @@
-import { AlertCircle, X } from 'lucide-react';
+import { ConfirmDialog } from './ui';
 export function ConfirmationModal({ title, message, confirmLabel, onConfirm, onCancel }: { title: string; message: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void }) {
-  return <div className="confirmation-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}><section className="confirmation-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title"><button className="confirmation-close" aria-label="Close" onClick={onCancel}><X size={18}/></button><AlertCircle size={25}/><h2 id="confirmation-title">{title}</h2><p>{message}</p><div><button className="secondary-button" onClick={onCancel}>Cancel</button><button className="confirm-danger" onClick={onConfirm}>{confirmLabel}</button></div></section></div>;
+  return <ConfirmDialog open title={title} message={message} confirmLabel={confirmLabel} danger onConfirm={onConfirm} onCancel={onCancel} />;
 }

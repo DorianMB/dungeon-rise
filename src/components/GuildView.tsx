@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowDown, ArrowLeft, BookOpen, Castle, ChartColumn, Check, CheckCircle, Clock, Coins, Compass, Crown, Lock, Package, PackageCheck, PackageOpen, Pencil, Plus, Shield, Sparkles, Swords, Timer, UserMinus, UserRound, UserPlus, Users, X, Zap } from 'lucide-react';
+import { ArrowDown, BookOpen, Castle, ChartColumn, Check, CheckCircle, Clock, Coins, Compass, Crown, Lock, Package, PackageCheck, PackageOpen, Pencil, Plus, Shield, Sparkles, Swords, Timer, UserMinus, UserRound, UserPlus, Users, X, Zap } from 'lucide-react';
 import { GUILD_CREATION_COST, GUILD_CREATION_DUNGEON_ID, GUILD_DUNGEONS, GUILD_PLAYER_GOLD_SHARE, GUILD_PLAYER_LOOT_SHARE, GUILD_PLAYER_XP_SHARE, GUILD_UPGRADES, RECRUITMENT_REFRESH_COST_PER_RANK, getRecruitmentSlotPrice } from '../data/guild';
 import { DUNGEONS } from '../data/dungeons';
 import { LOOT_ITEMS } from '../data/loot';
 import type { ExplorerState, GuildState, GuildUpgradeId, GuildUpgradeRanks, RecruitmentCandidate } from '../game/models/guild';
 import { canAssignExplorer, getExplorerProgression, getExplorerRank, getGuildCapacity, getOpenGuildCapacity, getMissionDurationMs, getDungeonProgression } from '../game/systems/guild/guild';
 import { getDungeonVisual } from './dungeonVisuals';
+import { PageHeader } from './ui';
 
 const RANK_COLORS = { Recruit: '#72BD96', Trained: '#83ADDB', Veteran: '#D4B46A' } as const;
 const RANK_ICONS = { Recruit: Compass, Trained: Shield, Veteran: Crown } as const;
@@ -69,7 +70,7 @@ export function GuildView({ guild, guildWriterActive, gold, completedDungeonIds,
     return { ...entry, name: item?.name ?? entry.itemId, unitValue: item?.sellPrice ?? 0, totalValue: (item?.sellPrice ?? 0) * entry.quantity };
   });
   return <main className="guild-view">
-    <header className="guild-page-header"><div><h2><Castle size={28} />Explorer's Guild</h2></div><button className="guild-income-button" onClick={onIncomeStatistics}><ChartColumn size={17} />Income Statistics</button></header>
+    <PageHeader icon={Castle} title="Explorer's Guild" actions={<button className="guild-income-button" onClick={onIncomeStatistics}><ChartColumn size={17} />Income Statistics</button>} onBack={onBack} />
     {!guildWriterActive && <p className="guild-writer-notice">Another open game tab is managing guild missions. Close it to make guild changes here.</p>}
     {!guild.founded && !completedDungeonIds.includes(GUILD_CREATION_DUNGEON_ID) ? <section className="guild-gate-card locked"><div className="guild-gate-icon"><Castle size={30} /></div><h3>Guild Locked</h3><p>Complete {DUNGEONS.find((dungeon) => dungeon.id === GUILD_CREATION_DUNGEON_ID)?.name ?? GUILD_CREATION_DUNGEON_ID} to unlock.</p><button disabled><Lock size={17} />Locked</button></section> : !guild.founded ? <section className="guild-gate-card available"><div className="guild-gate-icon"><Castle size={30} /></div><h3>Found Your Guild</h3><p>Recruit explorers and send them on missions while you continue your own adventures.</p><div className="guild-found-cost"><Coins size={19} /><strong>{GUILD_CREATION_COST} Gold</strong><span>Your balance: {gold} Gold</span></div><button className="guild-found-button" disabled={!guildWriterActive || gold < GUILD_CREATION_COST} onClick={onFound}><Check size={18} />{gold < GUILD_CREATION_COST ? 'Not Enough Gold' : 'Found Guild'}</button></section> : <>
       <section className="guild-overview-grid">
@@ -95,7 +96,6 @@ export function GuildView({ guild, guildWriterActive, gold, completedDungeonIds,
       <section className="guild-player-share"><header><h3>Player Reward Share</h3><p>Player shares are calculated from each mission's results.</p></header><div className="guild-share-grid"><ShareCard icon={Coins} label="Gold" value={GUILD_PLAYER_GOLD_SHARE} tone="gold" /><ShareCard icon={Package} label="Loot" value={GUILD_PLAYER_LOOT_SHARE} tone="loot" /><ShareCard icon={Sparkles} label="Player XP" value={GUILD_PLAYER_XP_SHARE} tone="xp" /></div><small><Clock size={14} />Offline progression is capped at 24 hours.</small></section>
     </>}
     {recruitmentOpen && guild.recruitmentSelection && <RecruitmentModal selection={guild.recruitmentSelection} gold={gold} capacity={capacity} occupied={guild.explorers.length} guildWriterActive={guildWriterActive} onRecruit={(candidateId) => { if (onRecruit(candidateId)) setRecruitmentOpen(false); }} onRefresh={onRefreshOffers} onCancel={() => setRecruitmentOpen(false)} />}
-    <button className="secondary-button guild-return-bottom" onClick={onBack}><ArrowLeft size={17} />Back to Town</button>
   </main>;
 }
 

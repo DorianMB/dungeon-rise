@@ -1,0 +1,7 @@
+@use 'abstracts';
+@use 'base';
+// Historical styles are kept as one explicit transition layer until each screen is migrated.
+@use 'legacy';
+@use 'layout';
+@use 'components';
+@use 'utilities';

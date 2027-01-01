@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.5.5
+- **Version du document :** 1.6.0
 - **Dernière mise à jour :** 1 janvier 2027
-- **Version du jeu validée :** V1.5.4 (World Expansion, en attente de validation finale de V1.5.5)
-- **Version du jeu ciblée :** V1.5.5 — Progression Rebalance (§33–§35)
-- **Statut :** V1.5.0 à V1.5.4 implémentées et validées ; V1.5.5 implémentée, en attente de validation finale du joueur
+- **Version du jeu validée :** V1.5.5 — Progression Rebalance
+- **Version du jeu ciblée :** V1.6.0 — UI Foundation (§36)
+- **Statut :** V1.5.0 à V1.5.5 implémentées et validées ; V1.6.0 UI Foundation implémentée et compilée (§36)
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre du §35. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5 et le §36 définit la fondation UI V1.6.0. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -68,7 +68,8 @@ Le rôle du joueur évoluera d'explorateur indépendant vers fondateur, puis ma�
 | V1.4.2 | Repeat Expedition et suivi de session | Implémentée et validée (§26) |
 | V1.4.3 | Auto Sell, Auto Restock, Auto Claim | Implémentée et validée (§27) |
 | V1.5.0–V1.5.4 | Économie, 10 donjons, 40 équipements, 11 consommables, 128 talents, forge | Implémentées et validées (§29–33) |
-| V1.5.5 | Rééquilibrage de forge et vérification de progression | Implémentée, en attente de validation finale du joueur (§34) |
+| V1.5.5 | Rééquilibrage de forge et vérification de progression | Implémentée et validée (§34) |
+| V1.6.0 | UI Foundation — migration SCSS, design system, navbar fixe, navigation drawer et composants partagés | Implémentée (§36) |
 
 Hors périmètre de V1.4 : progression personnelle hors ligne, automatisation de la première victoire d'un donjon, équipement et simulation de combat des employés, nouveaux donjons, nouveaux objets, crafting, classes et enchantements.
 
@@ -82,8 +83,9 @@ Hors périmètre de V1.4 : progression personnelle hors ligne, automatisation de
 |---|---|
 | React | Interface utilisateur |
 | TypeScript (strict) | Moteur de jeu, modèles et logique |
+| SCSS | Styles personnalisés et architecture graphique |
 | Vite | Développement et compilation |
-| Tailwind CSS | Style de l'interface |
+| Tailwind CSS | Utilitaires CSS, conservés dans une entrée CSS distincte |
 | Lucide React | Icônes |
 | Zustand | État du jeu |
 | Zod | Validation des données persistées |
@@ -2481,7 +2483,7 @@ Ces configurations ne confirment pas de mur de difficulté sans forge pour les p
 | V1.5.3 | Talent Expansion (§32) | Implémentée et validée |
 | V1.5.4 | Blacksmith (§33) | Implémentée et validée |
 | V1.5.5 | Progression Rebalance (§34) | Implémentée ; en attente de validation finale du joueur |
-| V1.6 | Visual & UX Overhaul | proposition future : UI, visuels, animations, responsive |
+| V1.6.1+ | Visual & UX Overhaul — refonte progressive des écrans | Planifiée (§36.8) |
 | V2.0 | Late Game | gestion avancée, objets légendaires uniques, progression long terme |
 
 ### 35.1. Réserve V2.0 — objets légendaires
@@ -2491,3 +2493,63 @@ Idée du joueur à conserver, strictement hors V1.5 : un nouvel emplacement d'é
 ### 35.2. Consignes transversales
 
 Le GDD est source de vérité cible pour chaque lot. Comparer les fichiers réels et les modifications locales éventuelles avant de patcher. Respecter les modèles et les systèmes existants (React/Vite/TS/Zustand/Zod, chiffrement et persistance existants). Ne pas coder dans App.tsx une deuxième implémentation d'une formule métier. Centraliser les définitions et adapter les vues à leurs données. Aucune nouvelle dépendance, aucun backend, pas de commit/push automatique. Ne pas écraser les saves, ne pas ajouter de tests automatisés demandés. Après toute édition, ouvrir les fichiers et vérifier les changements ; si un patch échoue, relire la version réelle et appliquer un patch adapté, ne pas annoncer un résultat sans modification. Exécuter npm.cmd run build sous Windows et corriger les erreurs. Rapporter les fichiers créés/modifiés, résultats, éventuels points incomplets. Ne pas lancer le lot suivant sans validation du joueur.
+
+---
+
+## 36. V1.6.0 — UI Foundation
+
+La V1.6.0 établit une fondation de présentation partagée sans changer les règles, les données, les identifiants, les transactions, le combat, les expéditions, les automatismes ou les sauvegardes. Elle ne constitue pas la refonte finale de chaque écran.
+
+### 36.1. Direction artistique et tokens
+
+La direction cible est Dark Fantasy semi-réaliste, avec illustrations originales prévues dans les lots ultérieurs, identité sombre et dorée conservée et interface desktop-first utilisable sur mobile. Cinzel sert au nom du jeu et aux titres importants ; Roboto sert aux textes, statistiques et contrôles, avec des polices système de secours. Les nombres de statistiques et de ressources utilisent des chiffres tabulaires.
+
+Le design system expose les couleurs `--color-background`, `--color-surface`, `--color-surface-elevated`, `--color-surface-inset`, `--color-navbar`, `--color-border`, `--color-primary`, `--color-primary-hover`, `--color-primary-background`, `--color-text`, `--color-text-secondary`, `--color-text-muted`, `--color-success`, `--color-danger`, `--color-defense`, `--color-experience` et `--color-forge`, avec leurs fonds sémantiques. La grille d'espacement est de 4 px ; contrôles compacts/standards/principaux de 36/42/48 px ; rayons de 6/8/12/16 px pour petits composants, boutons, cartes et modales. Les conteneurs partagés sont limités à 1280 px. Les breakpoints de référence sont 576, 768, 1024 et 1280 px.
+
+### 36.2. Architecture SCSS
+
+Les styles personnalisés sont compilés depuis `src/styles/main.scss`. Sass `@use`/`@forward` charge les abstractions (tokens, mixins et breakpoints), la base, la mise en page, les composants et les utilitaires. Tailwind reste dans `src/tailwind.css`, séparé de l'entrée SCSS.
+
+Les règles historiques encore utilisées sont conservées dans une seule couche identifiée `src/styles/_legacy.scss`. L'ordre de cette couche est gardé avant les styles de fondation pour préserver les écrans non refondus. Cette couche sera réduite au fur et à mesure des lots UI suivants ; elle n'est pas une seconde copie de la feuille d'origine.
+
+### 36.3. Composants communs
+
+La bibliothèque `src/components/ui` expose Button, IconButton, Card, Badge, Tabs, ProgressBar, Modal, ConfirmDialog, Tooltip, EmptyState, IllustrationFrame, SectionHeader, PageHeader, PageContainer, ResourceDisplay et SaveStatusIndicator. Les composants partagés ont des styles SCSS, états désactivés et focus-visible cohérents. Les cartes interactives ont un retour discret ; les badges combinent libellé et couleur ; ProgressBar borne le remplissage de 0 à 100 % et publie ses valeurs ARIA. IllustrationFrame garde le ratio des futurs portraits et accepte une image ou un placeholder Lucide. Les modales partagées verrouillent le focus et le défilement d'arrière-plan, ferment par Escape ou overlay lorsque cela est autorisé, restaurent le focus et ignorent la fermeture pendant une opération `busy`. Les dialogues de confirmation existants s'appuient sur cette base.
+
+`formatCompactNumber` est un utilitaire de présentation avec suffixes K/M/B/T et deux décimales au maximum ; `formatExactNumber` expose la valeur exacte en anglais. Le formatage ne participe jamais aux calculs ou à la persistance. ResourceDisplay rend la valeur exacte consultable au focus et au survol.
+
+### 36.4. Navbar fixe et ressources
+
+La navbar fixe mesure environ 72 px sur desktop et réserve son espace au contenu. Elle présente, de gauche à droite, le bouton menu accessible, l'icône Swords et Dungeonrise en Cinzel ; niveau et progression XP ; Gold, XP totale et points de talent ; statut de sauvegarde ; Settings. Les ressources gardent une largeur compacte grâce au formatage abrégé et au tooltip de valeur exacte. La zone de sauvegarde est réservée pour éviter le déplacement des ressources et conserve une erreur identifiable. Sur mobile, la navbar passe sur deux lignes et le contenu tient compte de sa hauteur réelle. Le document HTML déclare `lang="en"`.
+
+### 36.5. Navigation drawer et restrictions
+
+Le drawer latéral est disponible depuis la navbar, avec overlay, fermeture par Close, clic overlay ou Escape, état actif, version provenant de `package.json` et indicateurs de points de talent/récompenses en attente lorsqu'ils existent. Il expose Town, Exploration, Inventory, Merchant, Blacksmith, Talents, Explorer's Guild, Income Statistics et Settings.
+
+Les déblocages Blacksmith et Explorer's Guild utilisent les IDs de donjon déjà définis dans les données ; leur libellé est résolu depuis les définitions de donjons. En expédition ou session automatique active, les destinations restent visibles mais désactivées et expliquent qu'il faut rentrer en ville. À l'écran de résultat, le menu est fermé et désactivé : seul le bouton Return to Town existant rétablit la navigation. Une navigation autorisée ferme le drawer et fait défiler la nouvelle page en haut sans toucher à la sauvegarde. Income Statistics garde son retour contextuel.
+
+### 36.6. En-têtes et adaptations
+
+PageHeader est appliqué aux écrans Town, Exploration, Inventory, Merchant, Blacksmith, Explorer's Guild, Talents, Settings et Income Statistics, sans refonte de leur contenu. Les boutons de retour sont placés en haut ; les sous-pages conservent leur destination de retour contextuelle. Les combats actifs n'ont pas de bouton de sortie dans l'en-tête. Les règles mobiles évitent une barre horizontale générale et conservent des cibles tactiles accessibles.
+
+### 36.7. Version et périmètre implémenté
+
+La version affichée est synchronisée sur `1.6.0` dans les métadonnées de `package.json` et `package-lock.json`; le drawer l'affiche comme V1.6.0. Les composants partagés, la migration d'entrée SCSS, la navbar, le drawer, le formatage de ressources et les en-têtes communs sont le périmètre livré par ce lot. Aucun nouvel état métier ni aucune mécanique de jeu n'est introduit.
+
+### 36.8. Lots UI suivants — non inclus en V1.6.0
+
+Les travaux suivants sont prévus séparément et ne doivent pas être considérés comme livrés par la fondation :
+
+- Hub Town dynamique avec grandes cartes illustrées.
+- Grille de donjons illustrée avec filtres.
+- Panneau dédié aux automatisations.
+- Écrans de combat illustrés et animés.
+- Interface inter-salles compacte et retour automatique en haut au lancement du combat suivant.
+- Inventaire illustré avec filtres, recherche et panneau de détails.
+- Marchand illustré et achat de potions en quantité.
+- Arbre de talents compact à nœuds connectés.
+- Guilde organisée en onglets.
+- Forge avec panneau de comparaison.
+- Graphiques de répartition des revenus.
+
+Ces lots peuvent réutiliser les composants communs et les conteneurs d'illustration prévus. Ils ne doivent pas changer les règles métier existantes sans lot de gameplay distinct.

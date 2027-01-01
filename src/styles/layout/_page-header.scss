@@ -1,0 +1,35 @@
+.ui-page-header { width: 100%; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.ui-page-heading { min-width: 0; display: flex; align-items: center; gap: 12px; }
+.ui-page-icon { width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center; color: var(--color-primary); background: var(--color-primary-background); border: 1px solid rgb(212 180 106 / 32%); border-radius: 10px; }
+.ui-page-heading h1 { margin: 0; color: var(--color-primary); font-size: 26px; line-height: 1.2; }
+.ui-page-heading p { margin: 4px 0 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.45; }
+.ui-page-context { margin-top: 7px; color: var(--color-text-secondary); font-size: 12px; }
+.ui-page-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
+.ui-page-container { width: calc(100% - var(--page-gutter) * 2); margin: 24px auto 40px; }
+.ui-page-container-narrow { max-width: 860px; }
+.ui-page-container-standard { max-width: 1120px; }
+.ui-page-container-wide { max-width: 1280px; }
+
+.app-content main > .ui-page-header {
+  width: 100%;
+  min-height: 0;
+  margin: 0 0 20px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.app-content .inventory-screen > .ui-page-header { width: 100%; margin: 0 0 20px; padding: 0; background: transparent; border: 0; box-shadow: none; }
+
+@media (max-width: 576px) {
+  .ui-page-header { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .ui-page-actions { width: 100%; }
+  .ui-page-heading h1 { font-size: 23px; }
+}

@@ -1,0 +1,9 @@
+html, body, #root { min-height: 100%; }
+
+body { overflow-x: clip; background: var(--color-background); color: var(--color-text); }
+
+button, a, input, select, textarea, [tabindex]:not([tabindex='-1']) { -webkit-tap-highlight-color: transparent; }
+
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+
+::selection { color: var(--color-surface-inset); background: var(--color-primary); }
