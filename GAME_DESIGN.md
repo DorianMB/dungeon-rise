@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.6.4
+- **Version du document :** 1.6.5
 - **Dernière mise à jour :** 1 janvier 2027
 - **Version du jeu validée :** V1.5.5 — Progression Rebalance
-- **Version du jeu ciblée :** V1.6.4 — Talent Tree Overhaul (§40)
-- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul compilée (§37) ; V1.6.2 Combat & Expedition Overhaul compilée (§38) ; V1.6.3 Inventory, Merchant & Blacksmith Overhaul compilée (§39) ; V1.6.4 Talent Tree Overhaul compilée (§40)
+- **Version du jeu ciblée :** V1.6.5 — Explorer’s Guild Overhaul (§41)
+- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul compilée (§37) ; V1.6.2 Combat & Expedition Overhaul compilée (§38) ; V1.6.3 Inventory, Merchant & Blacksmith Overhaul compilée (§39) ; V1.6.4 Talent Tree Overhaul compilée (§40) ; V1.6.5 Explorer’s Guild Overhaul compilée (§41)
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1, le §38 l'overhaul Combat & Expedition V1.6.2, le §39 l'overhaul Inventory, Merchant & Blacksmith V1.6.3 et le §40 l'overhaul Talent Tree V1.6.4. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1, le §38 l'overhaul Combat & Expedition V1.6.2, le §39 l'overhaul Inventory, Merchant & Blacksmith V1.6.3, le §40 l'overhaul Talent Tree V1.6.4, et le §41 l'overhaul Explorer's Guild V1.6.5. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -74,6 +74,7 @@ Le rôle du joueur évoluera d'explorateur indépendant vers fondateur, puis ma�
 | V1.6.2 | Combat & Expedition Overhaul — cartes de combat, piste de salles, intermission, résumé et panneau de session automatique | Implémentée (§38) |
 | V1.6.3 | Inventory, Merchant & Blacksmith Overhaul — vues partagées, filtres et présentation responsive | Implémentée (§39) |
 | V1.6.4 | Talent Tree Overhaul — arbre compact basé sur les prérequis, sélection et panneau de détails séparé | Implémentée (§40) |
+| V1.6.5 | Explorer’s Guild Overhaul — dashboard persistant, gestion par onglets et interfaces de roster, recrutement, améliorations et récompenses | Implémentée (§41) |
 
 Hors périmètre de V1.4 : progression personnelle hors ligne, automatisation de la première victoire d'un donjon, équipement et simulation de combat des employés, nouveaux donjons, nouveaux objets, crafting, classes et enchantements.
 
@@ -2698,3 +2699,31 @@ Seul le bouton explicite `Purchase Talent` appelle la transaction `unlockTalent`
 L'en-tête affiche niveau et points disponibles, la progression globale compte les talents et leurs coûts depuis les données et le sélecteur conserve quatre cartes de branche. Le résumé utilise les bonus réels de la branche, avec les détails complémentaires repliables. Les nœuds statistiques mesurent environ 45–50 px sur mobile et 50–52 px sur desktop ; les talents spéciaux utilisent des cartes horizontales compactes. Le panneau de détail de 320 px reste à droite sur grand écran puis passe sous l'arbre. Sur mobile, les branches tiennent sur deux colonnes et des sélecteurs de chemins évitent de comprimer l'arbre.
 
 Les styles sont centralisés dans `src/styles/features/_talents.scss`. Les anciennes règles de l'arbre V1.5.3 et les anciens sélecteurs d'arbre inutilisés sont retirés de `_legacy.scss`. La typographie demeure Roboto et les animations respectent `prefers-reduced-motion`.
+
+## 41. V1.6.5 — Explorer’s Guild Overhaul
+
+Cette version restructure exclusivement la présentation de l’Explorer’s Guild. Les règles de progression, de mission, d’économie, de recrutement, de sauvegarde et d’automatisation restent celles des versions précédentes.
+
+### 41.1. Structure de la guilde
+
+La page utilise `PageContainer`, `PageHeader` et les onglets du design system. Le tableau de bord reste visible au-dessus de quatre onglets : Explorers, Recruitment, Upgrades et Rewards. L’onglet Explorers est sélectionné à l’entrée. Le changement d’onglet et les filtres locaux ne modifient pas l’état persistant et ne génèrent pas de nouvelles offres.
+
+Le dashboard affiche les explorateurs recrutés par rapport aux places ouvertes, les explorateurs actifs par rapport au roster, le Gold réellement réclamable et le Player XP réellement réclamable. Les ressources compactes exposent leur montant exact au survol. Une barre Claim All reste immédiatement sous ces indicateurs ; elle utilise la transaction globale existante, est désactivée en lecture seule ou lorsqu’aucune récompense n’attend, et distingue la valeur du loot du Gold récupérable.
+
+### 41.2. Explorers
+
+Le roster présente des entrées compactes sélectionnables, filtrables par All, Exploring et Idle, avec recherche insensible à la casse et tri par nom, niveau, puissance, vitesse, durée restante de mission ou Gold en attente. Le tri n’altère jamais l’ordre métier sauvegardé. Une seule fiche de détail est affichée à côté du roster sur écran large et sous celui-ci sur écran étroit. La sélection est conservée pendant les mises à jour du scheduler et bascule vers un explorateur restant si le sélectionné est renvoyé.
+
+La fiche détaille le rang, le niveau, la progression personnelle d’Explorer XP, les statistiques effectives fournies par les fonctions de progression, les bonus de niveau et de guilde, la mission active ou l’état inactif, les récompenses déjà obtenues et les commandes de gestion. Le sélecteur d’affectation affiche les donjons, les durées calculées et les conditions réelles d’éligibilité. Les missions actives exigent une confirmation lors d’un changement ou rappel ; le renvoi utilise une confirmation qui explique les pertes et la récupération des récompenses terminées. Le renommage conserve sa validation existante dans une modale du design system.
+
+### 41.3. Recrutement, améliorations et récompenses
+
+Recruitment sépare la gestion des places et l’embauche. Les capacités, coûts, conditions et candidats proviennent des données et actions existantes. La sélection de candidats n’est créée que par l’action de recrutement lorsqu’aucune sélection n’existe ; ouvrir l’onglet ne renouvelle pas les propositions. La modale compare les candidats et expose leur coût et leurs valeurs réelles.
+
+Upgrades affiche uniquement les améliorations collectives existantes, leurs prix, rangs et bonus. Le rang maximal est dérivé de la définition des prix. Rewards distingue Gold, Player XP, valeur et quantité du butin, missions achevées et parts joueur. Les totaux globaux ou individuels appellent les actions de réclamation existantes ; aucune logique de paiement supplémentaire n’est ajoutée.
+
+### 41.4. Multi-onglet, styles et responsive
+
+Le message de lecture seule dépend toujours de `guildWriterActive`. Les actions restent désactivées hors de l’onglet navigateur gestionnaire et les composants ne démarrent aucun scheduler. Les calculs hors ligne, leur limite, les transactions de récompenses et la compatibilité des sauvegardes ne sont pas modifiés.
+
+Les styles dédiés sont dans `src/styles/features/_guild.scss`, chargé par `src/styles/main.scss`. Les anciens styles GuildView ont été retirés de `_legacy.scss`. La mise en page passe à deux colonnes de dashboard sur tablette/mobile, garde quatre onglets répartis sur deux lignes en petit écran, empile roster et détail sur mobile, et passe les candidats en une colonne. La typographie reste Roboto et les transitions respectent `prefers-reduced-motion`.

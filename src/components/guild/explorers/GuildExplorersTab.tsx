@@ -1,0 +1,110 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
+import { ArrowDownUp, CheckCircle, ChevronDown, Coins, Compass, Package, Pencil, Search, Sparkles, Swords, Timer, UserMinus, UserRound, Users, X } from 'lucide-react';
+import { GUILD_DUNGEONS } from '../../../data/guild';
+import { DUNGEONS } from '../../../data/dungeons';
+import { LOOT_ITEMS } from '../../../data/loot';
+import type { ExplorerState } from '../../../game/models/guild';
+import { canAssignExplorer, getExplorerProgression, getMissionDurationMs } from '../../../game/systems/guild/guild';
+import { getDungeonVisual } from '../../dungeonVisuals';
+import { formatCompactNumber, formatExactNumber } from '../../../utils/formatNumber';
+import { Button, ConfirmDialog, EmptyState, Modal, ProgressBar } from '../../ui';
+import { formatGuildDuration, getExplorerMission, getPendingLootValue, RANK_COLORS } from '../guildPresentation';
+import type { GuildViewProps } from '../types';
+
+type ExplorerFilter = 'all' | 'exploring' | 'idle';
+type ExplorerSort = 'name' | 'level' | 'power' | 'speed' | 'remaining' | 'gold';
+type ConfirmAction = { title: string; message: string; label: string; danger?: boolean; run: () => void } | null;
+
+export function GuildExplorersTab(props: GuildViewProps & { onOpenRecruitment: () => void }) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<ExplorerFilter>('all');
+  const [sort, setSort] = useState<ExplorerSort>('name');
+  const [selectedId, setSelectedId] = useState(props.guild.explorers[0]?.id ?? '');
+  const [confirm, setConfirm] = useState<ConfirmAction>(null);
+  useEffect(() => {
+    if (!selectedId || !props.guild.explorers.some((explorer) => explorer.id === selectedId)) setSelectedId(props.guild.explorers[0]?.id ?? '');
+  }, [props.guild.explorers, selectedId]);
+
+  const visible = useMemo(() => {
+    const list = props.guild.explorers.filter((explorer) => (filter === 'all' || explorer.status === filter) && explorer.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+    const compare = (left: ExplorerState, right: ExplorerState) => {
+      const leftProgress = getExplorerProgression(left, props.guild.upgrades);
+      const rightProgress = getExplorerProgression(right, props.guild.upgrades);
+      if (sort === 'name') return left.name.localeCompare(right.name) || left.id.localeCompare(right.id);
+      if (sort === 'level') return rightProgress.level - leftProgress.level || left.name.localeCompare(right.name);
+      if (sort === 'power') return rightProgress.effectivePower - leftProgress.effectivePower || left.name.localeCompare(right.name);
+      if (sort === 'speed') return rightProgress.effectiveSpeed - leftProgress.effectiveSpeed || left.name.localeCompare(right.name);
+      if (sort === 'gold') return right.pending.netGold - left.pending.netGold || left.name.localeCompare(right.name);
+      const leftRemaining = getExplorerMission(left, props.guild.upgrades).remaining;
+      const rightRemaining = getExplorerMission(right, props.guild.upgrades).remaining;
+      return leftRemaining - rightRemaining || left.name.localeCompare(right.name);
+    };
+    return list.sort(compare);
+  }, [props.guild.explorers, props.guild.upgrades, filter, query, sort]);
+  const selected = props.guild.explorers.find((explorer) => explorer.id === selectedId) ?? null;
+
+  return <div className="guild-v165-explorers-layout">
+    <section className="guild-v165-explorer-roster"><header className="guild-v165-roster-heading"><div><h2>Your Explorers</h2><p>{props.guild.explorers.length} recruited · {props.guild.explorers.filter((explorer) => explorer.status === 'exploring').length} currently exploring</p></div><span className="guild-v165-roster-count"><Users size={15} />{props.guild.explorers.length}</span></header>
+      <div className="guild-v165-explorer-controls"><label className="guild-v165-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search explorers" aria-label="Search explorers" />{query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><X size={14} /></button>}</label><select aria-label="Filter explorers" value={filter} onChange={(event) => setFilter(event.target.value as ExplorerFilter)}><option value="all">All explorers</option><option value="exploring">Exploring</option><option value="idle">Idle</option></select><label className="guild-v165-sort"><ArrowDownUp size={15} /><select aria-label="Sort explorers" value={sort} onChange={(event) => setSort(event.target.value as ExplorerSort)}><option value="name">Name</option><option value="level">Level</option><option value="power">Power</option><option value="speed">Speed</option><option value="remaining">Remaining Mission Time</option><option value="gold">Pending Gold</option></select></label></div>
+      {props.guild.explorers.length === 0 ? <EmptyState icon={Users} title="No explorers recruited" description="Open Recruitment to hire your first explorer." action={<Button onClick={props.onOpenRecruitment}>View Recruitment</Button>} /> : visible.length === 0 ? <EmptyState icon={Search} title="No matching explorers" description="Try another name or filter." /> : <div className="guild-v165-explorer-list">{visible.map((explorer) => <ExplorerListItem key={explorer.id} explorer={explorer} upgrades={props.guild.upgrades} selected={selectedId === explorer.id} onSelect={() => setSelectedId(explorer.id)} />)}</div>}
+    </section>
+    {selected && <ExplorerDetails key={selected.id} explorer={selected} {...props} onRequestConfirm={setConfirm} />}
+    {confirm && <ConfirmDialog open title={confirm.title} message={confirm.message} confirmLabel={confirm.label} danger={confirm.danger} onCancel={() => setConfirm(null)} onConfirm={() => { confirm.run(); setConfirm(null); }} />}
+  </div>;
+}
+
+function ExplorerListItem({ explorer, upgrades, selected, onSelect }: { explorer: ExplorerState; upgrades: GuildViewProps['guild']['upgrades']; selected: boolean; onSelect: () => void }) {
+  const progression = getExplorerProgression(explorer, upgrades);
+  const mission = getExplorerMission(explorer, upgrades);
+  const hasPending = explorer.pending.netGold > 0 || explorer.pending.xp > 0 || explorer.pending.loot.length > 0;
+  return <button type="button" className={`guild-v165-explorer-row${selected ? ' selected' : ''}`} onClick={onSelect} aria-pressed={selected} style={{ '--rank-color': RANK_COLORS[explorer.rank] } as CSSProperties}>
+    <span className="guild-v165-row-portrait"><UserRound size={25} /></span><span className="guild-v165-row-main"><span className="guild-v165-row-identity"><strong>{explorer.name}</strong><small>Level {progression.level} · {explorer.rank}</small></span><span className={`guild-v165-status ${explorer.status}`}>{explorer.status === 'exploring' ? 'Exploring' : 'Idle'}</span>
+      {explorer.status === 'exploring' && mission.definition ? <><span className="guild-v165-row-mission">{mission.definition.name}<small>{formatGuildDuration(mission.remaining)} left</small></span><span className="guild-v165-row-progress"><i style={{ width: `${mission.progress * 100}%` }} /></span></> : <span className="guild-v165-row-mission idle">No active expedition</span>}
+      <span className="guild-v165-row-rewards">{hasPending ? <>Pending: {formatCompactNumber(explorer.pending.netGold)} Gold · {formatCompactNumber(explorer.pending.xp)} Player XP{explorer.pending.loot.length > 0 && ` · ${explorer.pending.loot.reduce((sum, item) => sum + item.quantity, 0)} loot`}</> : 'No pending rewards'}</span>
+    </span>
+  </button>;
+}
+
+function ExplorerDetails({ explorer, guild, completedDungeonIds, guildWriterActive, onAssign, onRecall, onRename, onDismiss, onClaim, onRequestConfirm }: GuildViewProps & { explorer: ExplorerState; onRequestConfirm: (action: ConfirmAction) => void }) {
+  const progression = getExplorerProgression(explorer, guild.upgrades);
+  const mission = getExplorerMission(explorer, guild.upgrades);
+  const [dungeonId, setDungeonId] = useState(explorer.dungeonId ?? '');
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState(explorer.name);
+  const [renameError, setRenameError] = useState('');
+  const hasPending = explorer.pending.netGold > 0 || explorer.pending.xp > 0 || explorer.pending.loot.length > 0;
+  const canChange = dungeonId !== '' && dungeonId !== explorer.dungeonId;
+  const selectedDungeon = GUILD_DUNGEONS.find((dungeon) => dungeon.id === dungeonId);
+  const selectedEligibility = selectedDungeon ? canAssignExplorer({ explorationPower: progression.effectivePower }, dungeonId, completedDungeonIds) : null;
+  const submitRename = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (onRename(explorer.id, renameValue)) { setRenameOpen(false); setRenameError(''); } else setRenameError('Enter a name from 1 to 30 characters without control characters.'); };
+  const assign = () => {
+    const changing = explorer.status === 'exploring';
+    const run = () => { onAssign(explorer.id, dungeonId); };
+    if (changing) onRequestConfirm({ title: 'Change Dungeon?', message: 'The unfinished mission will be stopped with no partial reward. Rewards from completed missions will be kept.', label: 'Change Dungeon', run });
+    else run();
+  };
+  const recall = () => onRequestConfirm({ title: 'Recall Explorer?', message: 'The unfinished mission will end without partial rewards. Rewards from completed missions will be kept.', label: 'Recall Explorer', run: () => { onRecall(explorer.id); } });
+  const dismiss = () => onRequestConfirm({ title: `Dismiss ${explorer.name}?`, message: `This permanently removes ${explorer.name} and their explorer progression. Any unfinished mission is lost. Completed rewards will be claimed and kept. The recruitment cost will not be refunded.`, label: 'Dismiss Explorer', danger: true, run: () => { onDismiss(explorer.id); } });
+  const lootValue = getPendingLootValue(explorer.pending.loot);
+
+  return <aside className="guild-v165-explorer-details"><header className="guild-v165-detail-identity"><span className="guild-v165-detail-portrait" style={{ '--rank-color': RANK_COLORS[explorer.rank] } as CSSProperties}><UserRound size={42} /></span><div><h2>{explorer.name}</h2><p>Level {progression.level} · {explorer.rank}</p><span className={`guild-v165-status ${explorer.status}`}>{explorer.status === 'exploring' ? 'Exploring' : 'Idle'}</span></div><Button variant="ghost" className="guild-v165-icon-action" aria-label="Rename explorer" onClick={() => { setRenameValue(explorer.name); setRenameError(''); setRenameOpen(true); }}><Pencil size={16} /></Button></header>
+    <section className="guild-v165-detail-section guild-v165-xp-section"><div className="guild-v165-detail-section-heading"><h3><Sparkles size={16} />Explorer XP</h3><strong>{progression.maxLevel ? `${formatExactNumber(progression.explorerXp)} XP` : `${formatExactNumber(progression.xpIntoLevel)} / ${formatExactNumber(progression.xpToNextLevel)} XP`}</strong></div><ProgressBar value={progression.maxLevel ? 1 : progression.xpIntoLevel} max={progression.maxLevel ? 1 : progression.xpToNextLevel || 1} variant="experience" label="Explorer XP progress" /><div className="guild-v165-xp-foot"><span>Total {formatExactNumber(progression.explorerXp)} XP</span><strong>{progression.maxLevel ? 'Max Level' : `${formatExactNumber(progression.xpToNextLevel - progression.xpIntoLevel)} XP to Level ${progression.level + 1}`}</strong></div>{explorer.lastLevelUpMissionCycle === explorer.missionCycle && <span className="guild-v165-level-up">Level up this mission</span>}</section>
+    <section className="guild-v165-detail-section"><div className="guild-v165-detail-section-heading"><h3>Effective Statistics</h3><span>Current mission bonuses included</span></div><div className="guild-v165-detail-stats"><Stat icon={Swords} label="Power" value={formatExactNumber(progression.effectivePower)} tone="gold" /><Stat icon={Timer} label="Speed" value={`×${progression.effectiveSpeed.toFixed(2)}`} tone="defense" /><Stat icon={Sparkles} label="Rewards" value={`+${progression.rewardsBonusPercent}%`} tone="xp" /></div><details className="guild-v165-stat-details"><summary>View bonus breakdown <ChevronDown size={14} /></summary><div><span>Base Power <b>{explorer.explorationPower}</b></span><span>Level Power <b>+{progression.powerBonus}</b></span><span>Base Speed <b>×{explorer.speed.toFixed(2)}</b></span><span>Level Speed <b>+{progression.speedBonusPercent}%</b></span><span>Guild Speed <b>+{progression.guildSpeedBonusPercent}%</b></span><span>Effective Speed <b>×{progression.effectiveSpeed.toFixed(2)}</b></span><span>Gold bonus <b>+{progression.goldBonusPercent}%</b></span><span>Player XP bonus <b>+{progression.playerXpBonusPercent}%</b></span><span>Loot bonus <b>+{progression.lootBonusPercent}%</b></span></div></details></section>
+    <MissionPanel explorer={explorer} mission={mission} />
+    <section className="guild-v165-detail-section guild-v165-pending-section"><div className="guild-v165-detail-section-heading"><h3>Pending Rewards</h3><span>{explorer.pending.completedMissions} missions completed</span></div><div className="guild-v165-pending-metrics"><span><Coins size={15} />Gold<b>{formatExactNumber(explorer.pending.netGold)}</b></span><span><Sparkles size={15} />Player XP<b>{formatExactNumber(explorer.pending.xp)}</b></span><span><Package size={15} />Loot Value<b>{formatExactNumber(lootValue)}</b></span></div>{explorer.pending.loot.length > 0 && <details className="guild-v165-stat-details"><summary>Loot details <ChevronDown size={14} /></summary><div className="guild-v165-pending-loot">{explorer.pending.loot.map((entry) => <span key={entry.itemId}>{LOOT_ITEMS.find((item) => item.id === entry.itemId)?.name ?? entry.itemId} ×{entry.quantity}</span>)}</div></details>}<Button variant="success" className="guild-v165-full-button" disabled={!guildWriterActive || !hasPending} onClick={() => onClaim(explorer.id)}><CheckCircle size={16} />Claim Rewards</Button></section>
+    <section className="guild-v165-detail-section guild-v165-mission-selector"><label htmlFor={`guild-dungeon-${explorer.id}`}>Assign Dungeon</label><select id={`guild-dungeon-${explorer.id}`} value={dungeonId} onChange={(event) => setDungeonId(event.target.value)}><option value="">Choose a dungeon</option>{GUILD_DUNGEONS.map((dungeon) => { const name = DUNGEONS.find((entry) => entry.id === dungeon.id)?.name ?? dungeon.id; const eligible = canAssignExplorer({ explorationPower: progression.effectivePower }, dungeon.id, completedDungeonIds); const reason = eligible.ok ? 'Available' : eligible.reason === 'complete-dungeon-first' ? 'Dungeon not completed' : 'Insufficient Exploration Power'; const duration = getMissionDurationMs({ speed: progression.effectiveSpeed }, dungeon); return <option key={dungeon.id} value={dungeon.id} disabled={!eligible.ok}>{name} · Rank {dungeon.rank} · {formatGuildDuration(duration)} · {reason}</option>; })}</select><small>{selectedEligibility && !selectedEligibility.ok ? selectedEligibility.reason === 'complete-dungeon-first' ? 'Complete this dungeon personally before assigning an explorer.' : 'This explorer needs more effective Exploration Power.' : 'Only personally completed dungeons with sufficient power are available.'}</small><div className="guild-v165-assignment-actions"><Button disabled={!guildWriterActive || !canChange || !selectedEligibility?.ok} onClick={assign}>{explorer.status === 'exploring' ? 'Change Dungeon' : 'Assign Dungeon'}</Button>{explorer.status === 'exploring' && <Button variant="secondary" disabled={!guildWriterActive} onClick={recall}><Compass size={15} />Recall</Button>}</div></section>
+    <footer className="guild-v165-detail-danger"><span>Explorer management</span><Button variant="danger" disabled={!guildWriterActive} onClick={dismiss}><UserMinus size={15} />Dismiss Explorer</Button></footer>
+    {renameOpen && <Modal open title="Rename Explorer" onClose={() => setRenameOpen(false)} className="guild-v165-rename-modal"><form onSubmit={submitRename}><label htmlFor={`rename-${explorer.id}`}>Displayed name</label><input id={`rename-${explorer.id}`} autoFocus maxLength={30} value={renameValue} onChange={(event) => setRenameValue(event.target.value)} />{renameError && <p role="alert">{renameError}</p>}<footer><Button variant="secondary" onClick={() => setRenameOpen(false)}>Cancel</Button><Button type="submit" disabled={!guildWriterActive}>Save Name</Button></footer></form></Modal>}
+  </aside>;
+}
+
+function Stat({ icon: Icon, label, value, tone }: { icon: typeof Swords; label: string; value: string; tone: string }) { return <article className={`guild-v165-stat tone-${tone}`}><Icon size={16} /><span>{label}</span><strong>{value}</strong></article>; }
+
+function MissionPanel({ explorer, mission }: { explorer: ExplorerState; mission: ReturnType<typeof getExplorerMission> }) {
+  const dungeonVisual = mission.dungeon ? getDungeonVisual(mission.dungeon.id) : null;
+  const visual = dungeonVisual ? { icon: dungeonVisual.icon, background: dungeonVisual.background, color: dungeonVisual.accent } : null;
+  const Icon = visual?.icon ?? Compass;
+  if (!mission.dungeon || !mission.definition) return <section className="guild-v165-detail-section guild-v165-mission-card idle"><div className="guild-v165-detail-section-heading"><h3><Compass size={16} />Current Mission</h3><span className="guild-v165-status idle">Idle</span></div><div className="guild-v165-idle-mission"><span><Compass size={21} /></span><div><strong>No active expedition</strong><small>Assign a dungeon to begin exploring.</small></div></div></section>;
+  return <section className="guild-v165-detail-section guild-v165-mission-card"><div className="guild-v165-detail-section-heading"><h3><Compass size={16} />Current Mission</h3><span className="guild-v165-status exploring">Exploring</span></div><div className="guild-v165-mission-heading"><span style={{ color: visual?.color, background: visual?.background }}><Icon size={22} /></span><div><strong>{mission.definition.name}</strong><small>Mission {explorer.missionCycle + 1} · {explorer.missionCycle} completed</small></div><b>{formatGuildDuration(mission.remaining)} left</b></div><div className="guild-v165-row-progress large"><i style={{ width: `${mission.progress * 100}%` }} /></div><small className="guild-v165-mission-percent">{Math.round(mission.progress * 100)}% complete</small></section>;
+}
