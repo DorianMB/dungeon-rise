@@ -1,10 +1,10 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.5
-- **Dernière mise à jour :** 31 décembre 2026
-- **Version du jeu validée :** V1.4.3 (Advanced Automation complète, validée manuellement par le joueur)
-- **Version du jeu ciblée :** V1.5 — World Expansion (§29 à §35)
-- **Statut :** V1.4.3 fonctionnelle selon les retours du joueur ; V1.5 spécifiée, pas encore développée
+- **Version du document :** 1.5.5
+- **Dernière mise à jour :** 1 janvier 2027
+- **Version du jeu validée :** V1.5.4 (World Expansion, en attente de validation finale de V1.5.5)
+- **Version du jeu ciblée :** V1.5.5 — Progression Rebalance (§33–§35)
+- **Statut :** V1.5.0 à V1.5.4 implémentées et validées ; V1.5.5 implémentée, en attente de validation finale du joueur
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
@@ -67,7 +67,8 @@ Le rôle du joueur évoluera d'explorateur indépendant vers fondateur, puis ma�
 | V1.4.1 | Auto Healing et Auto Buff Potions | Implémentée et validée (§25) |
 | V1.4.2 | Repeat Expedition et suivi de session | Implémentée et validée (§26) |
 | V1.4.3 | Auto Sell, Auto Restock, Auto Claim | Implémentée et validée (§27) |
-| V1.5 | Économie, 10 donjons, 40 équipements, 11 consommables, 128 talents, forge | Spécifiée (§29–35) |
+| V1.5.0–V1.5.4 | Économie, 10 donjons, 40 équipements, 11 consommables, 128 talents, forge | Implémentées et validées (§29–33) |
+| V1.5.5 | Rééquilibrage de forge et vérification de progression | Implémentée, en attente de validation finale du joueur (§34) |
 
 Hors périmètre de V1.4 : progression personnelle hors ligne, automatisation de la première victoire d'un donjon, équipement et simulation de combat des employés, nouveaux donjons, nouveaux objets, crafting, classes et enchantements.
 
@@ -2371,7 +2372,7 @@ L'arbre actuel garde ses couleurs et ses racines ; chemins longs scrollables et 
 
 ---
 
-## 33. V1.5.4 — Blacksmith
+## 33. V1.5.4 — Blacksmith (formules rééquilibrées en V1.5.5)
 
 ### 33.1. Déblocage et transaction
 
@@ -2380,14 +2381,23 @@ Ajouter la Forge « Blacksmith » dans le hub Town, accessible uniquement après
 
 | Rang suivant | Bonus cumulé de stat de base | Prix du rang (% prix d’achat de base) | Trophées consommés |
 | --- | --- | --- | --- |
-| 1 | +5 % | 25 % | 1 |
-| 2 | +10 % | 50 % | 1 |
-| 3 | +15 % | 100 % | 2 |
-| 4 | +20 % | 150 % | 3 |
-| 5 | +25 % | 200 % | 5 |
+| 1 | +5 % nominal | 25 % | 1 |
+| 2 | +10 % nominal | 50 % | 1 |
+| 3 | +15 % nominal | 100 % | 2 |
+| 4 | +20 % nominal | 150 % | 3 |
+| 5 | +40 % nominal | 400 % | 5 |
 
 
-Coût total +5 = 525 % du prix de base (avec planchers par rang) et 12 trophées. Prix Gold de chaque rang = floor(prix base × taux/100), sans Appraiser/Herbalist. Stat effective de pièce = floor(stat base × (100 + 5 × rang)/100). Le gain parfois nul pour une petite pièce est affiché avant confirmation, sans minimum artificiel. Arrondir sur la base de la pièce, jamais sur sa stat déjà forgée (pas de cumul multiplicatif). Exemple Obsidian Sword à +2 : floor(56 × 1.10)=61 ATQ ; passer +3 coûte 3 400 Gold + 2 Deepstone Heart ; résultat floor(56 × 1.15)=64.
+Coût total +5 = 725 % du prix de base (avec planchers par rang) et toujours 12 trophées. Prix Gold de chaque rang = floor(prix de base × taux/100), sans Appraiser/Herbalist. Le bonus nominal de chaque rang est calculé à partir de la statistique de base, jamais de la statistique déjà forgée. Pour chaque rang 1–4, la statistique effective vaut le maximum entre la statistique nominale floor(base × (100 + bonus)/100) et la statistique effective précédente +1. Au rang 5, le gain minimal est +2 par rapport au rang 4. Le résultat est déterministe et strictement croissant ; le minimum n'intervient que si le nominal ne garantit pas le gain demandé. La statistique effective, et non le seul pourcentage nominal, est utilisée dans les calculs du jeu.
+
+| Équipement | +0 | +1 | +2 | +3 | +4 | +5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Leather Armor (3 DEF) | 3 | 4 | 5 | 6 | 7 | 9 |
+| Obsidian Sword (56 ATQ) | 56 | 58 | 61 | 64 | 67 | 78 |
+| Sovereign Greatsword (520 ATQ) | 520 | 546 | 572 | 598 | 624 | 728 |
+| Sovereign Plate (295 DEF) | 295 | 309 | 324 | 339 | 354 | 413 |
+
+Chaque amélioration apporte donc au moins +1 statistique aux rangs 1–4 et au moins +2 au rang 5. Aucun rang payé ne peut être sans gain effectif. Exemple Obsidian Sword à +2 : floor(56 × 1.10)=61 ATQ ; passer +3 coûte 3 400 Gold + 2 Deepstone Heart ; résultat floor(56 × 1.15)=64.
 
 Chaque action valide la ville, le déblocage, la possession (hors équipement initial), le rang actuel, le solde de Gold et le stock sécurisé de trophées spécifiques. Vérifier un rang ciblé strictement égal à rang courant+1, appliquer Gold, trophées et rang en une seule action atomique et sauver avec le mécanisme existant. Double clic ou action obsolète ne paie ni n'améliore deux fois. Pas de consommations depuis le sac d'expédition. Si portée, l'amélioration met à jour immédiatement la stat, les cartes, l'aperçu de combat et la comparaison dans la boutique ; préserver le moteur de stats et la prédiction communs. Pas d'amélioration en combat ou pendant expedition auto active.
 
@@ -2415,7 +2425,7 @@ Revente de la pièce uniquement si non équipée, à 50 % du prix d'achat **de b
 
 ### 33.4. Sauvegarde et validation
 
-Migration : ajouter map de rangs vide aux saves héritées ; anciennes pièces restent +0, aucun changement de leurs IDs ni inventaire. Valider rangs entiers 0–5 et correspondance à une pièce possédée, exclure starters ; ne pas effacer d'autres données d'une sauvegarde invalide. Vérifier la vitesse et les dégâts de combat issus d'un équipement amélioré dans le moteur réel et Safe Passage. Tester achat rang 1–5, manque de Gold/trophée, succès atomique, équipé vs non équipé, changement d'équipement, revente/réachat, protection des trophées, rechargement, build.
+Compatibilité des sauvegardes : conserver intégralement les sauvegardes, rangs, équipements possédés et trophées. Les équipements existants gardent leur rang et utilisent immédiatement la nouvelle formule au prochain calcul, sans paiement, déduction, remboursement, trophée supplémentaire ni réinitialisation. La structure de sauvegarde existante suffit ; aucune migration de rang n'est requise. Les nouveaux upgrades utilisent les nouveaux coûts. Les rangs restent entiers 0–5, associés à une pièce possédée, starters exclus. Vérifier les statistiques après rechargement, dans les combats et Safe Passage.
 
 ---
 
@@ -2423,7 +2433,7 @@ Migration : ajouter map de rangs vide aux saves héritées ; anciennes pièces r
 
 ### 34.1. Mesures et objectifs
 
-La courbe de difficulté, les statistiques, prix des nouveaux contenus et prix de potions sont un calibrage de départ ; ne pas les présenter comme validés par un playtest avant usage réel. La progression visée : Rat Nest reste une introduction rapide ; quatre donjons historiques sans guilde nouvelle ; cinquième donjon puis coût de fondation 5 000 ; deux recrues au départ, achat progressif des autres places ; approfondissement du contenu jusqu'au dixième. L'exploitation de donjons déjà terminés permet une montée en puissance, mais ne doit pas à elle seule vider tout le contenu au premier retour de nuit.
+La courbe de difficulté, les statistiques, prix des nouveaux contenus et prix de potions sont un calibrage de départ ; ne pas les présenter comme validés par un playtest humain avant usage réel. Décisions validées pour V1.5.5 : conserver l'économie actuelle de la guilde et la courbe d'expérience ; maintenir une progression possible sans forge obligatoire ; garantir un gain de statistique à chaque rang de forge, avec un rang +5 renforcé et plus coûteux. La progression visée : Rat Nest reste une introduction rapide ; quatre donjons historiques sans guilde nouvelle ; cinquième donjon puis coût de fondation 5 000 ; deux recrues au départ, achat progressif des autres places ; approfondissement du contenu jusqu'au dixième. L'exploitation de donjons déjà terminés permet une montée en puissance, mais ne doit pas à elle seule vider tout le contenu au premier retour de nuit.
 
 | Cas à mesurer | Méthode | Critère directionnel |
 |---|---|---|
@@ -2437,9 +2447,24 @@ La courbe de difficulté, les statistiques, prix des nouveaux contenus et prix d
 
 Pour rapporter le rendement, noter rang du donjon, nombre d'employés, niveaux, rangs de guilde, durée, temps actif/PC éteint, achats/ventes, Gold sécurisé, loot base, XP joueur (et TP obtenus). Comparer les différences des compteurs sur la fenêtre, pas uniquement le portefeuille. Les gains hérités en attente et dépenses faussent une comparaison naïve.
 
-### 34.2. Ajustements autorisés dans le lot
+### 34.2. Vérification du calibrage V1.5.5
 
-- Mesurer et proposer des changements de données (PV/ATQ/DEF/intervalle, récompenses de monstre/trésor/guilde, prix et prérequis dans le cadre de la progression, consommables, rareté des jets ordinaires) à partir des retours. Ne pas modifier silencieusement les taux 20/20/10, les durées historiques ×3, la capacité validée, la règle de première victoire, ou le système d'automatisation et ses gains. Demander validation pour un changement de règles ou de progression.
+La simulation ci-dessous appelle le moteur de combat déterministe implémenté, conserve les PV entre salles, applique tous les passifs, les soins de victoire et de trésor, et tire les salles selon les tables réelles. Chaque profil utilise l'équipement premium du palier au rang +0, répartit les talents de combat dans les chaînes légales de l'arbre jusqu'au budget de référence, et dispose des buffs d'attaque/défense ainsi que des potions de soin déverrouillés à ce stade. Le soin est limité à cinq à huit potions par parcours selon le nombre de salles. 500 parcours déterministes à salles aléatoires ont été exécutés pour chaque donjon ; les nombres sont des résultats de simulation, pas des mesures de playtest.
+
+| Donjon | Budget TP | Équipement | Stats joueur simulées (HP/ATQ/DEF, avant buffs) | Parcours complets gagnés |
+| --- | ---: | --- | --- | ---: |
+| Emberfall Keep | 35 | Embersteel Sword / Plate +0 | 100 / 97 / 59 | 500 / 500 |
+| Venomroot Burrows | 50 | Venomsteel Saber / Plate +0 | 115 / 140 / 85 | 500 / 500 |
+| Stormglass Sanctum | 70 | Thunderforged Sword / Plate +0 | 130 / 198 / 119 | 500 / 500 |
+| The Hollow Citadel | 95 | Voidforged Greatsword / Plate +0 | 140 / 279 / 165 | 500 / 500 |
+| Frostveil Bastion | 120 | Glacierforged Sword / Plate +0 | 150 / 390 / 232 | 500 / 500 |
+| Duskspire Vault | 160 | Sovereign Greatsword / Plate +0 | 170 / 540 / 319 | 500 / 500 |
+
+Ces configurations ne confirment pas de mur de difficulté sans forge pour les profils et consommables simulés. Aucune statistique de monstre ni récompense n'est donc modifiée dans cette livraison. Le test ne démontre pas qu'aucun joueur ne rencontrera de difficulté : l'ordre d'achat des talents, l'équipement intermédiaire, le stock et l'usage des potions ou les choix de progression peuvent différer. Une validation par playtest humain reste nécessaire.
+
+### 34.3. Ajustements autorisés dans le lot
+
+- Dans V1.5.5, ne modifier que les statistiques de rencontres dont un mur de difficulté est confirmé avec un profil réaliste ; ajuster progressivement le paramètre responsable, conserver les passifs et les récompenses. Ici, les parcours simulés n'ont confirmé aucun mur dans les six derniers donjons, donc aucune rencontre n'est changée. La guilde, ses parts 20/20/10, ses durées, sa limite hors ligne de 24 h, ses coûts, améliorations et revenus, la courbe XP, les coûts des talents, prix des équipements/consommables, récompenses de donjons et récompenses d'explorations personnelles automatisées restent inchangés.
 - Les objets de boss garanti restent nécessaires à la forge ; les trophées de tiers anciens motivent les retours actifs/auto personnels. Les six nouveaux donjons offrent des prix progressifs et de nouveaux défis. Les upgrades de guilde historiques sont conservés.
 - Pas de plafond XP joueur, prestige, mécanique de loot légendaire, nouveau slot, équipement salarié, backend, télémétrie, refonte globale ni progression personnelle jeu fermé.
 - Vérification manuelle et build standard, pas d'ajout de suite de tests automatisés demandé. Aucune sauvegarde de joueur réelle écrasée ; les playtests sur une nouvelle partie ne doivent pas effacer des acquis non consentis.
@@ -2450,12 +2475,12 @@ Pour rapporter le rendement, noter rang du donjon, nombre d'employés, niveaux, 
 
 | Lot | Périmètre | Dépendance / validation |
 |---|---|---|
-| V1.5.0 | Economy Rebalance (§29) | partage, temps, places, talents historiques %, statistiques, migration ; seuil de fondation historique temporaire |
-| V1.5.1 | Dungeon Expansion (§30) | six donjons, rencontres, passifs, loot, guild tables ; travail conjoint avec §31 |
-| V1.5.2 | Equipment & Consumable Expansion (§31) | 24 équipements, 6 potions, prix, automate ; rendre disponible la paire §30–31 et activer fondation après Emberfall Keep pour 5 000 |
-| V1.5.3 | Talent Expansion (§32) | 128 talents, effets et coûts |
-| V1.5.4 | Blacksmith (§33) | forge Gold + trophées à cinq rangs |
-| V1.5.5 | Progression Rebalance (§34) | playtests et calibrage selon décisions joueur |
+| V1.5.0 | Economy Rebalance (§29) | Implémentée et validée |
+| V1.5.1 | Dungeon Expansion (§30) | Implémentée et validée |
+| V1.5.2 | Equipment & Consumable Expansion (§31) | Implémentée et validée |
+| V1.5.3 | Talent Expansion (§32) | Implémentée et validée |
+| V1.5.4 | Blacksmith (§33) | Implémentée et validée |
+| V1.5.5 | Progression Rebalance (§34) | Implémentée ; en attente de validation finale du joueur |
 | V1.6 | Visual & UX Overhaul | proposition future : UI, visuels, animations, responsive |
 | V2.0 | Late Game | gestion avancée, objets légendaires uniques, progression long terme |
 

@@ -4742,3 +4742,53 @@ body {
 .confirmation-close { position: absolute; top: 12px; right: 12px; color: #9CA3AF; background: none; border: 0; cursor: pointer; }
 @media (max-width: 760px) { .blacksmith-page { padding: 16px; } .blacksmith-layout { grid-template-columns: 1fr; } .blacksmith-item-list { max-height: none; } }
 @media (max-width: 450px) { .blacksmith-header { align-items: flex-start; flex-direction: column; } .blacksmith-header h1 { font-size: 25px; } .blacksmith-detail, .blacksmith-equipment-list { padding: 13px; } .blacksmith-stat-preview { gap: 7px; padding: 11px; } .blacksmith-stat-preview strong { font-size: 12px; } .blacksmith-stat-preview > b { padding: 4px 6px; } }
+
+/* V1.5.5 forge progression and final-rank presentation */
+.blacksmith-page { color: #EAE6DB; }
+.blacksmith-equipment-list, .blacksmith-detail { background: #171C28; border-color: #303644; }
+.blacksmith-tabs button, .blacksmith-item, .blacksmith-costs, .blacksmith-stat-preview { background: #121620; border-color: #303644; }
+.blacksmith-tabs button.active { color: #D4B46A; background: #30291B; border-color: #D4B46A; }
+.blacksmith-header h1, .blacksmith-eyebrow, .blacksmith-rank-heading strong { color: #D4B46A; }
+.blacksmith-header p, .blacksmith-item-copy small, .blacksmith-item-hero small, .blacksmith-stat-preview small, .blacksmith-costs p { color: #9CA8B8; }
+.blacksmith-item.selected { color: #EAE6DB; background: #30291B; border-color: #D4B46A; }
+.blacksmith-item-icon, .blacksmith-item-hero > span { color: #D4B46A; background: #30291B; border-color: #D4B46A; }
+.blacksmith-max { color: #4DAE7B; background: #183423; border-color: #315540; }
+.blacksmith-rank-track { gap: 7px; }
+.blacksmith-rank-segment { min-width: 0; height: 26px; display: flex; align-items: center; justify-content: center; gap: 4px; color: #9CA8B8; background: #252B36; border: 1px solid #303644; border-radius: 6px; }
+.blacksmith-rank-segment small { font-size: 10px; font-weight: 750; line-height: 1; }
+.blacksmith-rank-segment.filled { color: #121620; background: #D4B46A; border-color: #D4B46A; box-shadow: none; }
+.blacksmith-rank-segment.final-rank-segment.locked { color: #9CA8B8; background: #252B36; border-color: #303644; }
+.blacksmith-rank-segment.final-rank-segment.available { color: #F1CC7A; background: #30291B; border-color: #D4B46A; }
+.blacksmith-rank-segment.final-rank-segment.filled { color: #121620; background: #D4B46A; border-color: #D4B46A; }
+.blacksmith-stat-preview { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.blacksmith-stat-preview strong { color: #EAE6DB; font-size: 26px; line-height: 1.1; }
+.blacksmith-stat-preview > div { gap: 8px; }
+.blacksmith-stat-preview > b.blacksmith-stat-gain { color: #4DAE7B; background: #183423; font-size: 14px; white-space: nowrap; }
+.blacksmith-final-label { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; margin: -3px -3px 2px; padding: 12px; color: #F1CC7A; background: #30291B; border: 1px solid #D4B46A; border-radius: 8px; font-weight: 800; }
+.blacksmith-nominal-bonus, .blacksmith-minimum-note { grid-column: 1 / -1; color: #9CA8B8; font-size: 12px; }
+.blacksmith-minimum-note { color: #4DAE7B; }
+.blacksmith-costs { border-radius: 9px; }
+.blacksmith-costs .missing, .blacksmith-missing-reasons { color: #DC7474; }
+.blacksmith-upgrade-button { color: #121620; background: #D4B46A; }
+.blacksmith-upgrade-button.final-upgrade-button { color: #121620; background: #F1CC7A; }
+.blacksmith-upgrade-button:disabled { color: #9CA8B8; background: #303644; }
+.blacksmith-max-rank-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; color: #121620; background: #D4B46A; border-radius: 6px; font-size: 12px; }
+.blacksmith-final-stat { display: grid; gap: 7px; margin-top: 20px; padding: 16px; background: #121620; border: 1px solid #303644; border-radius: 9px; }
+.blacksmith-final-stat small { color: #9CA8B8; }
+.blacksmith-final-stat strong { color: #F1CC7A; font-size: 28px; }
+.blacksmith-detail.max-rank-panel { border-color: #D4B46A; box-shadow: inset 0 0 0 1px #D4B46A20; }
+.blacksmith-missing-reasons { margin: 8px 0 0; font-size: 12px; text-align: center; }
+@media (max-width: 900px) { .blacksmith-layout { grid-template-columns: minmax(0, 1fr); } .blacksmith-item-list { max-height: 420px; } }
+@media (max-width: 450px) {
+  .blacksmith-rank-track { gap: 4px; }
+  .blacksmith-rank-segment { height: 24px; gap: 2px; }
+  .blacksmith-rank-segment small { font-size: 9px; }
+  .blacksmith-stat-preview { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
+  .blacksmith-stat-preview > b.blacksmith-stat-gain { grid-column: 1 / -1; justify-self: start; }
+  .blacksmith-stat-preview strong { font-size: 24px; }
+  .blacksmith-nominal-bonus, .blacksmith-minimum-note { overflow-wrap: anywhere; }
+  .blacksmith-rank-heading { flex-wrap: wrap; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blacksmith-page *, .blacksmith-page *::before, .blacksmith-page *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

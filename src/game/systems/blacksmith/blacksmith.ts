@@ -19,8 +19,27 @@ export function getEquipmentUpgradeRank(ranks: Readonly<Record<string, number>>,
 }
 
 export function getEffectiveEquipmentStat(baseStat: number, rank: number): number {
+  return getEquipmentUpgradeStatDetails(baseStat, rank).effectiveStat;
+}
+
+export function getEquipmentUpgradeStatDetails(baseStat: number, rank: number): { effectiveStat: number; nominalStat: number; nominalBonusPercent: number; minimumApplied: boolean } {
   const safeRank = Number.isInteger(rank) ? Math.min(BLACKSMITH_MAX_RANK, Math.max(0, rank)) : 0;
-  return Math.floor(baseStat * (100 + BLACKSMITH_RANK_BONUS_PERCENT * safeRank) / 100);
+  let effectiveStat = baseStat;
+  let nominalStat = baseStat;
+  let minimumApplied = false;
+  for (let currentRank = 1; currentRank <= safeRank; currentRank += 1) {
+    nominalStat = Math.floor(baseStat * (100 + BLACKSMITH_RANK_BONUS_PERCENT[currentRank]) / 100);
+    const minimumGain = currentRank === BLACKSMITH_MAX_RANK ? 2 : 1;
+    const minimumStat = effectiveStat + minimumGain;
+    minimumApplied = nominalStat < minimumStat;
+    effectiveStat = Math.max(nominalStat, minimumStat);
+  }
+  return {
+    effectiveStat,
+    nominalStat,
+    nominalBonusPercent: BLACKSMITH_RANK_BONUS_PERCENT[safeRank],
+    minimumApplied,
+  };
 }
 
 export function formatEquipmentName(item: EquipmentDefinition, ranks: Readonly<Record<string, number>>): string {

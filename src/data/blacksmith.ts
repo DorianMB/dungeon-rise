@@ -5,8 +5,8 @@ export interface BlacksmithTrophyRequirement {
 
 export const BLACKSMITH_UNLOCK_DUNGEON_ID = 'forgotten-caverns';
 export const BLACKSMITH_MAX_RANK = 5;
-export const BLACKSMITH_RANK_BONUS_PERCENT = 5;
-export const BLACKSMITH_UPGRADE_COST_PERCENT: readonly number[] = [0, 25, 50, 100, 150, 200];
+export const BLACKSMITH_RANK_BONUS_PERCENT: readonly number[] = [0, 5, 10, 15, 20, 40];
+export const BLACKSMITH_UPGRADE_COST_PERCENT: readonly number[] = [0, 25, 50, 100, 150, 400];
 export const BLACKSMITH_TROPHY_COST: readonly number[] = [0, 1, 1, 2, 3, 5];
 
 const matriarch = { trophyId: 'matriarch-fang', sourceDungeonId: 'rat-nest' } as const;
