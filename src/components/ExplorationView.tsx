@@ -5,7 +5,7 @@ import type { AutomationSettings, AutomationSettingsUpdate } from '../game/model
 import type { CombatPrediction } from '../game/models/automation';
 import type { Inventory } from '../game/models/item';
 import { isDungeonUnlocked } from '../game/models/dungeon';
-import { Button, EmptyState, PageContainer, PageHeader, ProgressBar, Tabs } from './ui';
+import { ArtImage, Button, EmptyState, PageContainer, PageHeader, ProgressBar, Tabs } from './ui';
 import { AutomationSettingsDrawer } from './AutomationSettingsDrawer';
 import { getDungeonVisual } from './dungeonVisuals';
 
@@ -56,7 +56,7 @@ export function ExplorationView({ completedDungeonIds, consumables, automationSe
         const automatedReason = !hasAutomation ? 'Requires Auto Advance talent.' : !automationSettings.autoAdvance ? 'Enable Auto Advance in Automation Settings first.' : null;
         const repeatReason = !unlockedTalents.includes('endless-expeditions') ? 'Requires Endless Expeditions.' : !hasAutomation ? 'Requires Auto Advance.' : !automationSettings.autoAdvance ? 'Enable Auto Advance in Automation Settings first.' : !automationSettings.repeatExpedition ? 'Enable Repeat Expedition in Automation Settings first.' : null;
         return <article className={`dungeon-card dungeon-rank-${dungeon.rank} ${unlocked ? '' : 'is-locked'} ${isCompleted ? 'is-completed' : ''} ${isNext ? 'is-next' : ''}`} key={dungeon.id}>
-          <div className="dungeon-card-art" style={{ color: visual.accent, background: visual.background }}><visual.icon size={38} strokeWidth={1.4} /><span className="dungeon-rank-badge">Rank {dungeon.rank}</span>{isNext && <span className="dungeon-next-badge">Next</span>}</div>
+          <div className="dungeon-card-art"><ArtImage category="dungeons" assetId={dungeon.id} icon={visual.icon} iconSize={38} alt="" className="dungeon-card-art-image" style={{ color: visual.accent, background: visual.background }} /><span className="dungeon-rank-badge">Rank {dungeon.rank}</span>{isNext && <span className="dungeon-next-badge">Next</span>}</div>
           <div className="dungeon-card-body"><div className="dungeon-card-title"><h3>{dungeon.name}</h3><span className={`dungeon-state-badge ${isCompleted ? 'is-completed' : unlocked ? 'is-available' : 'is-locked'}`}>{isCompleted ? <><CheckCircle2 size={14} />Completed</> : unlocked ? 'Available' : <><Lock size={13} />Locked</>}</span></div>
             <p className="dungeon-card-description">{dungeon.description}</p><div className="dungeon-card-meta"><span>{dungeon.difficulty}</span><span>{dungeon.roomCount} rooms</span>{dungeon.minibossRoomIndex !== undefined && <span className="dungeon-miniboss"><Swords size={14} />Miniboss</span>}</div>
             {!unlocked && <p className="dungeon-requirement"><Lock size={14} />Requires {missing.join(', ')}</p>}

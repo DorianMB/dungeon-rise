@@ -1,17 +1,19 @@
 ﻿import { useId, type ChangeEvent, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import type { ArtAssetCategory } from '../../data/artAssets';
+import { ArtImage } from '../ui/ArtImage';
 
-export function ItemVisual({ icon: Icon, color, background, size = 40, className = '' }: { icon: LucideIcon; color: string; background: string; size?: number; className?: string }) {
-  return <span className={`item-visual ${className}`} style={{ color, background }} aria-hidden="true"><Icon size={size} /></span>;
+export function ItemVisual({ icon, color, background, size = 40, className = '', artCategory, assetId, alt = '' }: { icon: LucideIcon; color: string; background: string; size?: number; className?: string; artCategory?: ArtAssetCategory; assetId?: string; alt?: string }) {
+  return <span className={`item-visual ${className}`} style={{ color, background }} aria-hidden="true"><ArtImage category={artCategory ?? 'loot'} assetId={assetId ?? ''} icon={icon} alt={alt} iconSize={size} /></span>;
 }
 
 export function ItemQuantityBadge({ quantity, className = '' }: { quantity: number; className?: string }) {
   return <b className={`item-quantity-badge${className ? ` ${className}` : ''}`}>×{quantity}</b>;
 }
 
-export function ItemCard({ title, icon, color, background, quantity, selected = false, onSelect, children, className = '' }: { title: string; icon: LucideIcon; color: string; background: string; quantity?: number; selected?: boolean; onSelect: () => void; children: ReactNode; className?: string }) {
+export function ItemCard({ title, icon, color, background, quantity, selected = false, onSelect, children, className = '', artCategory, assetId }: { title: string; icon: LucideIcon; color: string; background: string; quantity?: number; selected?: boolean; onSelect: () => void; children: ReactNode; className?: string; artCategory?: ArtAssetCategory; assetId?: string }) {
   return <button type="button" className={`item-card${selected ? ' is-selected' : ''}${className ? ` ${className}` : ''}`} aria-pressed={selected} onClick={onSelect}>
-    <span className="item-card-art"><ItemVisual icon={icon} color={color} background={background} size={42} />{quantity !== undefined && <ItemQuantityBadge quantity={quantity} />}</span>
+    <span className="item-card-art"><ItemVisual icon={icon} color={color} background={background} size={42} artCategory={artCategory} assetId={assetId} />{quantity !== undefined && <ItemQuantityBadge quantity={quantity} />}</span>
     <span className="item-card-body"><strong>{title}</strong>{children}</span>
   </button>;
 }

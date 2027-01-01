@@ -3,6 +3,8 @@
 .town-dashboard-eyebrow { color: var(--color-text-muted); font-size: 11px; font-weight: 750; letter-spacing: .14em; }
 .town-dashboard-header h1 { margin: 3px 0 4px; color: var(--color-primary); font-size: clamp(26px, 3vw, 34px); }
 .town-dashboard-header p { margin: 0; color: var(--color-text-secondary); }
+.town-overview-banner { width: 100%; height: clamp(220px, 25vw, 280px); margin: 0 0 18px; display: block; overflow: hidden; color: var(--color-text-secondary); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
+.town-overview-banner .art-image > svg { width: 42px; height: 42px; }
 .town-dashboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .town-card { min-width: 0; min-height: 192px; padding: 0; display: grid; grid-template-columns: minmax(110px, 26%) minmax(0, 1fr); overflow: hidden; color: var(--color-text); text-align: left; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease; }
 .town-card:hover:not(:disabled) { background: var(--color-surface-elevated); border-color: #596477; transform: translateY(-1px); }
@@ -10,7 +12,7 @@
 .town-card:disabled { cursor: not-allowed; opacity: .76; }
 .town-card.is-wide { grid-column: 1 / -1; min-height: 164px; grid-template-columns: minmax(150px, 24%) minmax(0, 1fr); }
 .town-card-art.ui-illustration-frame { min-height: 100%; border: 0; border-right: 1px solid var(--color-border); border-radius: 0; }
-.town-card-art > svg { width: 42px; height: 42px; }
+.town-card-art .art-image > svg { width: 42px; height: 42px; }
 .town-card-content { min-width: 0; padding: 17px 19px; display: flex; flex-direction: column; gap: 11px; }
 .town-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--color-primary); font-size: 19px; }
 .town-card-chevron { flex: 0 0 auto; color: var(--color-text-muted); transition: transform 150ms ease; }
@@ -52,8 +54,10 @@
 .dungeon-card { min-width: 0; display: flex; flex-direction: column; overflow: hidden; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
 .dungeon-card.is-next { border-color: var(--color-primary); box-shadow: 0 0 0 1px rgb(212 180 106 / 12%); }
 .dungeon-card.is-locked { background: #141923; }
-.dungeon-card-art { position: relative; min-height: 126px; display: grid; place-items: center; border-bottom: 1px solid var(--color-border); }
-.dungeon-card-art > svg { filter: drop-shadow(0 3px 8px rgb(0 0 0 / 28%)); }
+.dungeon-card-art { position: relative; min-height: 126px; overflow: hidden; display: grid; place-items: center; border-bottom: 1px solid var(--color-border); }
+.dungeon-card-art-image { position: absolute; inset: 0; }
+.dungeon-card-art-image > svg { filter: drop-shadow(0 3px 8px rgb(0 0 0 / 28%)); }
+.dungeon-rank-badge, .dungeon-next-badge { z-index: 1; }
 .dungeon-rank-badge, .dungeon-next-badge { position: absolute; top: 10px; padding: 4px 7px; color: var(--color-text-secondary); background: rgb(12 16 23 / 78%); border: 1px solid rgb(255 255 255 / 10%); border-radius: 5px; font-size: 10px; font-weight: 700; }
 .dungeon-rank-badge { left: 10px; }
 .dungeon-next-badge { right: 10px; color: var(--color-primary); border-color: rgb(212 180 106 / 45%); }
@@ -150,6 +154,7 @@
 }
 @media (max-width: 760px) {
   .town-dashboard { padding-top: 14px; }
+  .town-overview-banner { height: clamp(150px, 34vw, 210px); margin-bottom: 14px; }
   .town-dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .town-card, .town-card.is-wide { min-height: 150px; grid-column: auto; grid-template-columns: 100px minmax(0, 1fr); }
   .town-card-content { padding: 14px; gap: 8px; }

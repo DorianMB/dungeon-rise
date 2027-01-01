@@ -7,6 +7,8 @@ import type { RecruitmentCandidate } from '../../../game/models/guild';
 import { formatExactNumber } from '../../../utils/formatNumber';
 import { Button, EmptyState, Modal } from '../../ui';
 import { RANK_COLORS } from '../guildPresentation';
+import { getGuildPortraitId } from '../../../data/artAssets';
+import { ArtImage } from '../../ui/ArtImage';
 import type { GuildViewProps } from '../types';
 
 export function GuildRecruitmentTab(props: GuildViewProps) {
@@ -54,7 +56,7 @@ function CandidateCard({ candidate, gold, canRecruit, onRecruit }: { candidate: 
   const canAfford = gold >= candidate.recruitmentCost;
   const progression = getExplorerProgression({ ...candidate, explorerXp: 0 });
   return <article className="guild-v165-candidate-card" style={{ '--rank-color': RANK_COLORS[rank] } as React.CSSProperties}>
-    <div className="guild-v165-candidate-portrait"><UserRound size={52} strokeWidth={1.45} /><span><RankIcon size={17} />{rank}</span></div>
+    <div className="guild-v165-candidate-portrait"><ArtImage category="portraits" assetId={getGuildPortraitId(candidate.id)} icon={UserRound} alt={`${candidate.name} portrait`} iconSize={52} /><span><RankIcon size={17} />{rank}</span></div>
     <div className="guild-v165-candidate-identity"><span>Level {progression.level}</span><h3>{candidate.name}</h3></div>
     <div className="guild-v165-candidate-stats"><div><Swords size={16} /><span>Power</span><strong>{candidate.explorationPower}</strong></div><div><Timer size={16} /><span>Speed</span><strong>×{candidate.speed.toFixed(2)}</strong></div></div>
     <div className="guild-v165-candidate-cost"><Coins size={16} /><span>Recruitment cost</span><strong>{formatExactNumber(candidate.recruitmentCost)} Gold</strong></div>

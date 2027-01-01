@@ -3,14 +3,15 @@ import { Heart, Shield, Swords, Timer, Crown } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { CombatSpeed } from '../../game/models/combat';
 import type { MonsterCategory } from '../../game/models/monster';
+import type { ArtAssetCategory } from '../../data/artAssets';
 import { CombatantPortrait, type CombatVisualEffect } from './CombatantPortrait';
 
 function CombatStat({ icon: Icon, label, value, tone }: { icon: LucideIcon; label: string; value: string; tone: string }) {
   return <article className="combat-stat"><Icon className={tone} size={19} strokeWidth={1.8} aria-hidden="true" /><strong>{value}</strong><span>{label}</span></article>;
 }
 
-export function CombatantCard({ title, subtitle, category, icon, portraitColor, variant, health, maxHealth, attack, defense, interval, progress, remainingMs, effect, defeated, speed, passive, children, attackTone, intervalTone }: {
-  title: string; subtitle?: string; category?: MonsterCategory; icon: LucideIcon; portraitColor?: string; variant: 'player' | 'enemy'; health: number; maxHealth: number;
+export function CombatantCard({ title, subtitle, category, icon, artCategory, artAssetId, portraitColor, variant, health, maxHealth, attack, defense, interval, progress, remainingMs, effect, defeated, speed, passive, children, attackTone, intervalTone }: {
+  title: string; subtitle?: string; category?: MonsterCategory; icon: LucideIcon; artCategory: ArtAssetCategory; artAssetId: string; portraitColor?: string; variant: 'player' | 'enemy'; health: number; maxHealth: number;
   attack: number; defense: number; interval: number; progress: number; remainingMs: number; effect: CombatVisualEffect | null; defeated: boolean; speed: CombatSpeed;
   passive?: ReactNode; children: ReactNode; attackTone?: string; intervalTone?: string;
 }) {
@@ -20,7 +21,7 @@ export function CombatantCard({ title, subtitle, category, icon, portraitColor, 
   const attackPercent = Math.min(100, Math.max(0, progress * 100));
   const intervalLabel = `${(interval / speed / 1000).toFixed(1)}s`;
   return <article className={`combatant-card combatant-${variant}`}>
-    <CombatantPortrait icon={icon} variant={variant} color={portraitColor} effect={effect} defeated={defeated} speed={speed} />
+    <CombatantPortrait icon={icon} artCategory={artCategory} artAssetId={artAssetId} variant={variant} color={portraitColor} effect={effect} defeated={defeated} speed={speed} />
     <header className="combatant-identity"><h2>{title}{category === 'miniboss' && <b className="combat-category miniboss"><Swords size={13} />Miniboss</b>}{category === 'boss' && <b className="combat-category boss"><Crown size={13} />Boss</b>}</h2>{subtitle && <p>{subtitle}</p>}</header>
     <section className="combat-health" aria-label={`${title} health`}><div><span><Heart size={15} aria-hidden="true" />Health</span><strong>{health} / {maxHealth} HP</strong></div><div className="combat-health-track" role="progressbar" aria-label={`${title} health`} aria-valuemin={0} aria-valuemax={maxHealth} aria-valuenow={Math.max(0, Math.min(maxHealth, health))}><span className={`combat-health-fill health-${healthTone}`} style={{ width: `${hpPercent}%` }} /></div></section>
     <section className="combat-next-attack"><div><span>Next Attack</span><strong>{(remainingMs / speed / 1000).toFixed(1)}s</strong></div><div className="combat-attack-track" role="progressbar" aria-label={`${title} next attack progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(attackPercent)}><span style={{ width: `${attackPercent}%` }} /></div><small>Real-time interval at current combat speed</small></section>

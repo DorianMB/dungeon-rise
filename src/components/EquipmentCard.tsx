@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Check, CheckCircle, Coins, Lock, Shield, ShoppingCart, Sword } from 'lucide-react';
 import type { EquipmentDefinition } from '../game/models/item';
 import type { DungeonVisual } from './dungeonVisuals';
+import { ArtImage } from './ui/ArtImage';
 
 export type EquipmentCardStatus = 'available' | 'locked' | 'owned' | 'equipped';
 export function EquipmentCard({ item, visual, status, price, showPrice = true, canAfford = false, comparison, lockRequirement, sellPrice, displayName, displayedStat, onBuy, onEquip, onSell }: {
@@ -12,7 +13,7 @@ export function EquipmentCard({ item, visual, status, price, showPrice = true, c
   const statName = item.slot === 'weapon' ? 'ATK' : 'DEF';
   const itemPrice = price === undefined ? item.purchasePrice : price;
   return <article className={`merchant-card gear-card equipment-card-v152 ${status === 'equipped' ? 'gear-equipped' : ''}`}>
-    <div className={`merchant-art ${item.slot}`} style={{ color: visual?.accent, background: visual?.background }}><Icon /></div>
+    <div className={`merchant-art ${item.slot}`} style={{ color: visual?.accent, background: visual?.background }}><ArtImage category="equipment" assetId={item.id} icon={Icon} alt={`${item.name} equipment artwork`} iconSize={48} /></div>
     <div className="gear-card-body">
       <h3>{displayName ?? item.name}</h3>
       <strong className={`gear-primary-stat ${item.slot}`}><Icon size={20} />{new Intl.NumberFormat('en-US').format(displayedStat ?? item.statBonus)} {statName}</strong>

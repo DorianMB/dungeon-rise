@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef } from 'react';
 import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
-import { AlertCircle, ArrowLeft, Check, CheckCircle2, ChevronDown, Info, LoaderCircle, Lock, Sparkles, TriangleAlert, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, CheckCircle2, ChevronDown, Image as ImageIcon, Info, LoaderCircle, Lock, Sparkles, TriangleAlert, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { formatCompactNumber, formatExactNumber } from '../../utils/formatNumber';
+import type { ArtAssetCategory } from '../../data/artAssets';
+import { ArtImage } from './ArtImage';
+export { ArtImage } from './ArtImage';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'success' | 'danger' | 'ghost';
 export function Button({ variant = 'primary', size = 'standard', loading = false, disabled, className = '', children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: 'compact' | 'standard' | 'large'; loading?: boolean }) {
@@ -102,10 +105,8 @@ export function EmptyState({ icon: Icon, title, description, action }: { icon?: 
   return <section className="ui-empty-state"><span>{Icon && <Icon size={28} aria-hidden="true" />}</span><h3>{title}</h3>{description && <p>{description}</p>}{action}</section>;
 }
 
-export function IllustrationFrame({ alt, src, icon: Icon, tone = 'neutral', className = '' }: { alt: string; src?: string; icon?: LucideIcon; tone?: 'neutral' | 'weapon' | 'armor' | 'enemy' | 'gold' | 'experience' | 'success' | 'defense' | 'forge'; className?: string }) {
-  return <div className={`ui-illustration-frame ui-illustration-frame-${tone}${className ? ` ${className}` : ''}`} role="img" aria-label={alt}>
-    {src ? <img src={src} alt="" /> : Icon ? <Icon size={48} strokeWidth={1.5} aria-hidden="true" /> : <span className="ui-illustration-placeholder" aria-hidden="true" />}
-  </div>;
+export function IllustrationFrame({ alt, src, icon: Icon, tone = 'neutral', className = '', category = 'town', assetId = '', loading = 'lazy', fetchPriority = 'auto' }: { alt: string; src?: string; icon?: LucideIcon; tone?: 'neutral' | 'weapon' | 'armor' | 'enemy' | 'gold' | 'experience' | 'success' | 'defense' | 'forge'; className?: string; category?: ArtAssetCategory; assetId?: string; loading?: 'eager' | 'lazy'; fetchPriority?: 'high' | 'low' | 'auto' }) {
+  return <ArtImage className={`ui-illustration-frame ui-illustration-frame-${tone}${className ? ` ${className}` : ''}`} category={category} assetId={assetId} src={src} icon={Icon ?? ImageIcon} iconSize={48} alt={alt} loading={loading} fetchPriority={fetchPriority} />;
 }
 
 export function SectionHeader({ icon: Icon, title, description, action, className = '' }: { icon?: LucideIcon; title: string; description?: string; action?: ReactNode; className?: string }) {

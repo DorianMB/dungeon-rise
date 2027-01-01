@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.6.6
+- **Version du document :** 1.6.7.0
 - **Dernière mise à jour :** 1 janvier 2027
 - **Version du jeu validée :** V1.5.5 — Progression Rebalance
-- **Version du jeu ciblée :** V1.6.6 — UX/UI Finalization (§42)
-- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul compilée (§37) ; V1.6.2 Combat & Expedition Overhaul compilée (§38) ; V1.6.3 Inventory, Merchant & Blacksmith Overhaul compilée (§39) ; V1.6.4 Talent Tree Overhaul compilée (§40) ; V1.6.5 Explorer’s Guild Overhaul compilée (§41) ; V1.6.6 UX/UI Finalization compilée (§42)
+- **Version cible du jeu :** V1.6.7.0 — Art Asset Foundation (§43)
+- **Statut :** V1.6.7.0 Art Asset Foundation documentée et compilée (§43) ; versions précédentes conservées dans l’historique de ce document.
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1, le §38 l'overhaul Combat & Expedition V1.6.2, le §39 l'overhaul Inventory, Merchant & Blacksmith V1.6.3, le §40 l'overhaul Talent Tree V1.6.4, et le §41 l'overhaul Explorer's Guild V1.6.5. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen. Le chapitre 42 couvre la finalisation UX/UI V1.6.6.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1, le §38 l'overhaul Combat & Expedition V1.6.2, le §39 l'overhaul Inventory, Merchant & Blacksmith V1.6.3, le §40 l'overhaul Talent Tree V1.6.4, et le §41 l'overhaul Explorer's Guild V1.6.5. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen. Le chapitre 42 couvre la finalisation UX/UI V1.6.6. Le chapitre 43 définit la fondation des assets artistiques V1.6.7.0.
 ---
 
 ## 1. Vision du jeu
@@ -2749,3 +2749,20 @@ Le récapitulatif hors ligne utilise la modale partagée, avec la durée réelle
 ### 42.4. Presentation, responsive et accessibilite
 
 Les vues utilisent les composants de page, de modale et de confirmation partagés ainsi que des styles SCSS de fonctionnalité. Les listes, distributions, cartes de statistiques et modales se réorganisent selon les largeurs disponibles, avec défilement interne pour le résumé hors ligne. Les informations de distribution sont disponibles au clavier et exposées avec des libellés, les actions occupées sont désactivées, et les animations ajoutées respectent prefers-reduced-motion. La police demeure Roboto. Le titre et la langue HTML restent Dungeonrise et anglais ; un favicon SVG local remplace l'icône Vite inutilisée. Les versions de package.json et package-lock.json sont 1.6.6.
+
+
+## 43. V1.6.7.0 — Art Asset Foundation
+
+Cette version prepare l’integration des illustrations sans inclure ni generer d’images. Les assets utilisent la convention `{prefixe-de-categorie}-{id-reel}.webp`, dans le dossier centralise de leur categorie. Par exemple, `public/assets/art/monsters/monster-giant-rat.webp` correspond a l’ID metier `giant-rat`. Les prefixes et dossiers sont declares une seule fois dans `src/data/artAssetConfig.ts`; les IDs ne sont jamais derives des noms affiches.
+
+### 43.1. Decouverte Vite et resolution
+
+Le plugin local `build/artAssetDiscovery.ts` parcourt `public/assets/art/` au demarrage du serveur et lors du build, puis genere le module virtuel `virtual:dungeonrise-art-assets`. Il ne garde que les fichiers WebP dont le prefixe correspond a la categorie et dont l’ID respecte la forme kebab-case. Aucun import, JSON ou registre par item n’est maintenu a la main. Le module virtuel utilise les memes dossiers/prefixes centralises et les chemins sont prefixes par Vite `BASE_URL`.
+
+En developpement, les ajouts, changements et suppressions de WebP invalident uniquement le module virtuel. `src/data/artAssets.ts` accepte cette mise a jour HMR et notifie les composants d’illustration ; la page et l’expedition active ne sont pas rechargees. Une revision de fichier modifie l’URL pour eviter de reutiliser une image en cache. Les assets sont demandes a l’affichage, les catalogues sont differes et les portraits de combat eager. Aucun prechargement global n’est effectue.
+
+`ArtImage` utilise l’illustration decouverte, sinon conserve l’icone Lucide, son fond et son conteneur. Une image illisible retourne au fallback. L’etat d’erreur est lie a la categorie, l’ID et la revision de l’URL, donc un ID change ou une image remplacee peut etre charge sans boucle. Les images ne sont pas stockees dans les sauvegardes. La banniere panoramique Town utilise l’asset `town-overview.webp` (ID `overview`) seulement s’il est present ; sinon l’entete Town actuel reste visible sans zone vide.
+
+### 43.2. Manifeste et livraison
+
+`ART_ASSETS.md` liste tous les IDs existants pour les six destinations Town, dix donjons, cinquante monstres, quarante equipements, onze consommables, quarante-sept loots, le portrait du joueur et trois portraits generiques de guilde, plus la banniere Town. Le manifeste indique chemin, dimensions recommandees, description disponible et etat de disponibilite. Dans cette livraison, l?illustration Town overview est disponible et les autres illustrations absentes restent marquees Pending ; les fallbacks Lucide continuent de fonctionner. Les versions `package.json` et `package-lock.json` sont `1.6.7.0`.
