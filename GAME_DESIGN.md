@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.6.3
+- **Version du document :** 1.6.4
 - **Dernière mise à jour :** 1 janvier 2027
 - **Version du jeu validée :** V1.5.5 — Progression Rebalance
-- **Version du jeu ciblée :** V1.6.3 — Inventory, Merchant & Blacksmith Overhaul (§39)
-- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul compilée (§37) ; V1.6.2 Combat & Expedition Overhaul compilée (§38) ; V1.6.3 Inventory, Merchant & Blacksmith Overhaul compilée (§39)
+- **Version du jeu ciblée :** V1.6.4 — Talent Tree Overhaul (§40)
+- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul compilée (§37) ; V1.6.2 Combat & Expedition Overhaul compilée (§38) ; V1.6.3 Inventory, Merchant & Blacksmith Overhaul compilée (§39) ; V1.6.4 Talent Tree Overhaul compilée (§40)
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1, le §38 l'overhaul Combat & Expedition V1.6.2 et le §39 l'overhaul Inventory, Merchant & Blacksmith V1.6.3. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1, le §38 l'overhaul Combat & Expedition V1.6.2, le §39 l'overhaul Inventory, Merchant & Blacksmith V1.6.3 et le §40 l'overhaul Talent Tree V1.6.4. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -73,6 +73,7 @@ Le rôle du joueur évoluera d'explorateur indépendant vers fondateur, puis ma�
 | V1.6.1 | Town & Exploration Overhaul — dashboard Town, catalogue de donjons filtrable et drawer d'automatisation | Implémentée (§37) |
 | V1.6.2 | Combat & Expedition Overhaul — cartes de combat, piste de salles, intermission, résumé et panneau de session automatique | Implémentée (§38) |
 | V1.6.3 | Inventory, Merchant & Blacksmith Overhaul — vues partagées, filtres et présentation responsive | Implémentée (§39) |
+| V1.6.4 | Talent Tree Overhaul — arbre compact basé sur les prérequis, sélection et panneau de détails séparé | Implémentée (§40) |
 
 Hors périmètre de V1.4 : progression personnelle hors ligne, automatisation de la première victoire d'un donjon, équipement et simulation de combat des employés, nouveaux donjons, nouveaux objets, crafting, classes et enchantements.
 
@@ -2667,3 +2668,33 @@ Le forgeron présente les armes et armures réellement possédées, avec les obj
 ### 39.5. Responsive et version
 
 Les catalogues d'équipement du marchand utilisent trois colonnes sur grand écran, deux sur tablette et une sur mobile. L'inventaire et le forgeron réorganisent leurs zones de détails et leurs listes pour les petits écrans. La version d'application est `1.6.3` dans `package.json` et `package-lock.json`.
+
+## 40. V1.6.4 — Talent Tree Overhaul
+
+Cette version remplace la présentation en grandes cartes du talent tree par un arbre interactif compact. Elle ne modifie ni les données historiques des 128 talents, ni leurs IDs, coûts, effets, prérequis, ordre métier, points, règles d'achat ou sauvegardes.
+
+### 40.1. Composants et sources
+
+L'écran s'appuie sur `PageContainer`, `PageHeader` et le bouton du design system. Les composants sous `src/components/talents/` séparent les nœuds, le graphe, le panneau de détails, les progressions et le modèle de présentation. `src/components/TalentTreeView.tsx` reste un point d'entrée de compatibilité pour l'orchestration existante. Aucune bibliothèque de graphe n'est ajoutée.
+
+Les quatre branches conservent leurs couleurs et icônes de branche. Les bonus de résumé et les aperçus d'effet proviennent de `getTalentBonuses` et des définitions de `src/data/talents.ts`. L'écran ne réimplémente pas les règles métier.
+
+### 40.2. Graphe de prérequis
+
+Les chemins sont dérivés des liens `prerequisites` réels. Chaque branche expose son véritable talent racine, son chemin de rangs statistiques et ses talents spéciaux. Une chaîne statistique linéaire est disposée en serpentin compact ; une arête n'est affichée qu'entre deux talents qui se référencent effectivement comme prérequis. Les chaînes de talents spéciaux sont construites de la même façon.
+
+La branche Exploration conserve les chemins statistiques Prosperity/Wisdom et spéciaux. Le point de bifurcation est découvert à partir des dépendances réelles de Swift Expeditions II ; les chemins Rewards et Automation suivent chacun leurs propres chaînes de prérequis. Les sélecteurs mobile affichent Stats, Special, Rewards et Automation lorsque ces chemins existent, sans supprimer ni filtrer les autres talents.
+
+### 40.3. Sélection, état et achat
+
+Un nœud est toujours sélectionnable, y compris si son talent est verrouillé ou coûte plus de points que le solde disponible. Le nœud ne déclenche jamais d'achat. Le panneau de détails présente le coût, la description, l'effet, l'état, chaque prérequis et les points disponibles. Un prérequis peut être sélectionné depuis ce panneau, sans achat automatique.
+
+Seul le bouton explicite `Purchase Talent` appelle la transaction `unlockTalent` existante. Le store reste responsable de la validation des points, prérequis, restrictions de ville et sauvegarde. L'interface conserve la sélection après achat et rend le nouvel état, les bonus, les points et les nœuds accessibles à partir des données restaurées. Les talents achetés affichent `Purchased · Effect Active` sans bouton d'achat ; les achats indisponibles restent désactivés.
+
+`Next Available Talent` apparaît uniquement lorsqu'un talent de la branche est achetable avec les points et prérequis présents. Il sélectionne et amène au nœud, sans l'acheter. La légende différencie Purchased, Available, Locked et Not Enough Points avec texte et icône.
+
+### 40.4. Présentation et responsive
+
+L'en-tête affiche niveau et points disponibles, la progression globale compte les talents et leurs coûts depuis les données et le sélecteur conserve quatre cartes de branche. Le résumé utilise les bonus réels de la branche, avec les détails complémentaires repliables. Les nœuds statistiques mesurent environ 45–50 px sur mobile et 50–52 px sur desktop ; les talents spéciaux utilisent des cartes horizontales compactes. Le panneau de détail de 320 px reste à droite sur grand écran puis passe sous l'arbre. Sur mobile, les branches tiennent sur deux colonnes et des sélecteurs de chemins évitent de comprimer l'arbre.
+
+Les styles sont centralisés dans `src/styles/features/_talents.scss`. Les anciennes règles de l'arbre V1.5.3 et les anciens sélecteurs d'arbre inutilisés sont retirés de `_legacy.scss`. La typographie demeure Roboto et les animations respectent `prefers-reduced-motion`.
