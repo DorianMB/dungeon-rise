@@ -148,15 +148,17 @@
 .guild-v165-roster-heading h2 { margin: 0; font-size: 18px; }
 .guild-v165-roster-heading p { margin: 4px 0 0; color: var(--guild-muted); font-size: 12px; }
 .guild-v165-roster-count { min-width: 35px; height: 30px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--guild-gold); background: #352D1B; border-radius: 7px; font-size: 12px; }
-.guild-v165-explorer-controls { margin: 13px 0 10px; display: grid; grid-template-columns: minmax(150px, 1fr) auto minmax(165px, auto); gap: 7px; }
-.guild-v165-search, .guild-v165-explorer-controls > select, .guild-v165-sort { min-width: 0; height: 38px; padding: 0 9px; display: flex; align-items: center; gap: 7px; color: var(--guild-muted); background: var(--guild-inset); border: 1px solid var(--guild-border); border-radius: 7px; }
-.guild-v165-search input, .guild-v165-sort select { min-width: 0; width: 100%; color: var(--guild-text); background: transparent; border: 0; outline: 0; font: inherit; font-size: 12px; }
+.guild-v165-explorer-controls { margin: 13px 0 10px; display: grid; grid-template-columns: minmax(150px, 1fr) minmax(132px, auto) minmax(165px, auto); gap: 7px; }
+.guild-v165-search { min-width: 0; height: 38px; padding: 0 9px; display: flex; align-items: center; gap: 7px; color: var(--guild-muted); background: var(--guild-inset); border: 1px solid var(--guild-border); border-radius: 7px; }
+.guild-v165-search input { min-width: 0; width: 100%; color: var(--guild-text); background: transparent; border: 0; outline: 0; font: inherit; font-size: 12px; }
 .guild-v165-search input::placeholder { color: #7E8998; }
 .guild-v165-search button { padding: 2px; display: grid; color: var(--guild-muted); background: transparent; border: 0; cursor: pointer; }
-.guild-v165-explorer-controls > select { max-width: 132px; color: var(--guild-text); font: inherit; font-size: 12px; }
-.guild-v165-sort { padding-right: 5px; }
-.guild-v165-sort select { font-size: 11px; }
-.guild-v165-explorer-list { max-height: 670px; padding-right: 2px; display: grid; align-content: start; gap: 7px; overflow-y: auto; }
+.guild-v165-explorer-controls > .ui-select { height: 38px; min-height: 38px; }
+.guild-v165-filter-select { max-width: 132px; }
+.guild-v165-filter-select .ui-select-control { font-size: 12px; }
+.guild-v165-sort-select { min-width: 165px; }
+.guild-v165-sort-select .ui-select-control { font-size: 11px; }
+.guild-v165-explorer-list { max-height: 670px; padding-right: 2px; display: grid; align-content: start; gap: 7px; overflow-y: auto; scrollbar-gutter: stable; }
 .guild-v165-explorer-row { width: 100%; min-width: 0; min-height: 91px; padding: 10px; display: flex; align-items: flex-start; gap: 10px; color: var(--guild-text); text-align: left; background: var(--guild-inset); border: 1px solid var(--guild-border); border-left: 2px solid var(--rank-color); border-radius: 9px; cursor: pointer; transition: background 130ms ease, border-color 130ms ease; }
 .guild-v165-explorer-row:hover { background: #1A2230; }
 .guild-v165-explorer-row.selected { background: #27251F; border-color: var(--guild-gold); }
@@ -224,7 +226,8 @@
 .guild-v165-pending-loot { display: flex !important; flex-wrap: wrap; gap: 4px !important; }
 .guild-v165-pending-loot > span { padding: 3px 5px; color: var(--guild-text); background: var(--guild-surface); border-radius: 4px; }
 .guild-v165-mission-selector > label { display: block; margin-bottom: 5px; color: var(--guild-text); font-size: 12px; font-weight: 600; }
-.guild-v165-mission-selector > select { width: 100%; min-width: 0; min-height: 37px; padding: 5px 8px; color: var(--guild-text); background: var(--guild-surface); border: 1px solid var(--guild-border); border-radius: 6px; font: inherit; font-size: 11px; }
+.guild-v165-mission-selector > .guild-v165-mission-select { width: 100%; min-width: 0; min-height: 37px; }
+.guild-v165-mission-select .ui-select-control { min-height: 37px; padding-left: 8px; color: var(--guild-text); background: var(--guild-surface); border-color: var(--guild-border); border-radius: 6px; font-size: 11px; }
 .guild-v165-mission-selector > small { display: block; margin-top: 5px; color: var(--guild-muted); font-size: 10px; line-height: 1.4; }
 .guild-v165-assignment-actions { margin-top: 8px; display: flex; gap: 6px; }
 .guild-v165-assignment-actions > button:first-child { flex: 1; }
@@ -240,7 +243,7 @@
   .guild-v165-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .guild-v165-explorers-layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; }
   .guild-v165-explorer-controls { grid-template-columns: minmax(100px, 1fr) auto; }
-  .guild-v165-sort { grid-column: 1 / -1; }
+  .guild-v165-sort-select { grid-column: 1 / -1; }
   .guild-v165-action-card { grid-template-columns: 34px minmax(0, 1fr); }
   .guild-v165-action-card > .ui-button { grid-column: 2; justify-self: start; }
 }
@@ -279,7 +282,7 @@
   .guild-v165-share-grid { grid-template-columns: 1fr; }
   .guild-v165-share-grid > div { min-height: 39px; }
   .guild-v165-explorer-controls { grid-template-columns: minmax(0, 1fr) minmax(110px, auto); }
-  .guild-v165-sort { grid-column: 1 / -1; }
+  .guild-v165-sort-select { grid-column: 1 / -1; }
   .guild-v165-explorer-row { min-height: 93px; padding: 8px; gap: 7px; }
   .guild-v165-row-portrait { width: 37px; height: 37px; flex-basis: 37px; }
   .guild-v165-row-identity { gap: 3px 5px; }

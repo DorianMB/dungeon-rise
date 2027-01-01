@@ -123,7 +123,8 @@
 .automation-drawer-range strong { color: var(--color-text); font-variant-numeric: tabular-nums; }
 .automation-drawer-range input { width: 100%; accent-color: var(--color-primary); }
 .automation-drawer-field { display: grid; gap: 6px; color: var(--color-text-secondary); font-size: 11px; }
-.automation-drawer-field select, .automation-drawer-field input { width: 100%; min-height: 38px; padding: 7px 9px; color: var(--color-text); background: var(--color-surface-inset); border: 1px solid var(--color-border); border-radius: 7px; font: inherit; font-size: 12px; }
+.automation-drawer-field .ui-select { min-height: 38px; }
+.automation-drawer-field .ui-select-control, .automation-drawer-field input { width: 100%; min-height: 38px; padding: 7px 36px 7px 9px; color: var(--color-text); background: var(--color-surface-inset); border: 1px solid var(--color-border); border-radius: 7px; font: inherit; font-size: 12px; }
 .automation-drawer-card { align-items: stretch; flex-direction: column; }
 .automation-drawer-card > header { display: flex; align-items: center; gap: 8px; }
 .automation-drawer-card > header > svg { flex: 0 0 auto; color: var(--color-primary); }

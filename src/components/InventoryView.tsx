@@ -11,7 +11,7 @@ import { TALENTS } from '../data/talents';
 import { inventoryValue } from '../game/systems/inventory/inventory';
 import { formatEquipmentName, getEffectiveEquipmentStat, getEquipmentUpgradeRank } from '../game/systems/blacksmith/blacksmith';
 import { ConfirmationModal } from './ConfirmationModal';
-import { PageHeader } from './ui';
+import { PageHeader, Select } from './ui';
 import { ItemCard, ItemDetailsPanel, ItemFilters, ItemPrice, ItemVisual, EquipmentComparison } from './items/ItemComponents';
 import { lootVisual } from './lootItemCard';
 
@@ -70,7 +70,7 @@ export function InventoryView({ inventory, consumables, stats, unlockedTalents, 
     <section className="inventory-workspace">
       <div className="inventory-browser">
         <div className="item-toolbar"><label className="item-search"><Search size={17} /><input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder={`Search ${tab.toLowerCase()}...`} aria-label={`Search ${tab.toLowerCase()}`} /></label>
-          {tab === 'Loot' && <><ItemFilters label="Loot filters" value={lootFilter} options={['All', 'Ordinary Loot', 'Boss Trophies']} onChange={(value) => { setLootFilter(value); setSelectedId(null); }} /><label className="item-sort-label">Sort<select value={sort} onChange={(event) => setSort(event.currentTarget.value as LootSort)}><option>Name</option><option>Quantity</option><option>Unit Value</option><option>Total Value</option></select></label><button type="button" className="sort-direction" onClick={() => setDescending((value) => !value)} aria-label={descending ? 'Sort ascending' : 'Sort descending'}>{descending ? 'Descending ↓' : 'Ascending ↑'}</button></>}
+          {tab === 'Loot' && <><ItemFilters label="Loot filters" value={lootFilter} options={['All', 'Ordinary Loot', 'Boss Trophies']} onChange={(value) => { setLootFilter(value); setSelectedId(null); }} /><label className="item-sort-label">Sort<Select compact className="inventory-sort-select" value={sort} onChange={(event) => setSort(event.currentTarget.value as LootSort)}><option>Name</option><option>Quantity</option><option>Unit Value</option><option>Total Value</option></Select></label><button type="button" className="sort-direction" onClick={() => setDescending((value) => !value)} aria-label={descending ? 'Sort ascending' : 'Sort descending'}>{descending ? 'Descending ↓' : 'Ascending ↑'}</button></>}
           {tab === 'Equipment' && <ItemFilters label="Equipment filters" value={equipmentFilter} options={['All', 'Weapons', 'Armor', 'Equipped']} onChange={(value) => { setEquipmentFilter(value); setSelectedId(null); }} />}
           {tab === 'Consumables' && <ItemFilters label="Consumable filters" value={consumableFilter} options={['All', 'Health', 'Attack', 'Defense']} onChange={(value) => { setConsumableFilter(value); setSelectedId(null); }} />}
         </div>

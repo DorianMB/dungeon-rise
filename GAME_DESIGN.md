@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.6.5
+- **Version du document :** 1.6.6
 - **Dernière mise à jour :** 1 janvier 2027
 - **Version du jeu validée :** V1.5.5 — Progression Rebalance
-- **Version du jeu ciblée :** V1.6.5 — Explorer’s Guild Overhaul (§41)
-- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul compilée (§37) ; V1.6.2 Combat & Expedition Overhaul compilée (§38) ; V1.6.3 Inventory, Merchant & Blacksmith Overhaul compilée (§39) ; V1.6.4 Talent Tree Overhaul compilée (§40) ; V1.6.5 Explorer’s Guild Overhaul compilée (§41)
+- **Version du jeu ciblée :** V1.6.6 — UX/UI Finalization (§42)
+- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul compilée (§37) ; V1.6.2 Combat & Expedition Overhaul compilée (§38) ; V1.6.3 Inventory, Merchant & Blacksmith Overhaul compilée (§39) ; V1.6.4 Talent Tree Overhaul compilée (§40) ; V1.6.5 Explorer’s Guild Overhaul compilée (§41) ; V1.6.6 UX/UI Finalization compilée (§42)
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1, le §38 l'overhaul Combat & Expedition V1.6.2, le §39 l'overhaul Inventory, Merchant & Blacksmith V1.6.3, le §40 l'overhaul Talent Tree V1.6.4, et le §41 l'overhaul Explorer's Guild V1.6.5. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1, le §38 l'overhaul Combat & Expedition V1.6.2, le §39 l'overhaul Inventory, Merchant & Blacksmith V1.6.3, le §40 l'overhaul Talent Tree V1.6.4, et le §41 l'overhaul Explorer's Guild V1.6.5. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen. Le chapitre 42 couvre la finalisation UX/UI V1.6.6.
 ---
 
 ## 1. Vision du jeu
@@ -75,6 +75,7 @@ Le rôle du joueur évoluera d'explorateur indépendant vers fondateur, puis ma�
 | V1.6.3 | Inventory, Merchant & Blacksmith Overhaul — vues partagées, filtres et présentation responsive | Implémentée (§39) |
 | V1.6.4 | Talent Tree Overhaul — arbre compact basé sur les prérequis, sélection et panneau de détails séparé | Implémentée (§40) |
 | V1.6.5 | Explorer’s Guild Overhaul — dashboard persistant, gestion par onglets et interfaces de roster, recrutement, améliorations et récompenses | Implémentée (§41) |
+| V1.6.6 | UX/UI Finalization — Income Statistics, Settings, offline summary, notifications, responsive and accessibility refinements | Implémentée (§42) |
 
 Hors périmètre de V1.4 : progression personnelle hors ligne, automatisation de la première victoire d'un donjon, équipement et simulation de combat des employés, nouveaux donjons, nouveaux objets, crafting, classes et enchantements.
 
@@ -2727,3 +2728,24 @@ Upgrades affiche uniquement les améliorations collectives existantes, leurs pri
 Le message de lecture seule dépend toujours de `guildWriterActive`. Les actions restent désactivées hors de l’onglet navigateur gestionnaire et les composants ne démarrent aucun scheduler. Les calculs hors ligne, leur limite, les transactions de récompenses et la compatibilité des sauvegardes ne sont pas modifiés.
 
 Les styles dédiés sont dans `src/styles/features/_guild.scss`, chargé par `src/styles/main.scss`. Les anciens styles GuildView ont été retirés de `_legacy.scss`. La mise en page passe à deux colonnes de dashboard sur tablette/mobile, garde quatre onglets répartis sur deux lignes en petit écran, empile roster et détail sur mobile, et passe les candidats en une colonne. La typographie reste Roboto et les transitions respectent `prefers-reduced-motion`.
+
+
+## 42. V1.6.6 — UX/UI Finalization
+
+Cette version finalise la présentation des statistiques de revenus, des paramètres, du récapitulatif de progression hors ligne et des notifications. Elle ne modifie ni les données de progression, ni les calculs, ni les paiements, ni le système de progression hors ligne.
+
+### 42.1. Income Statistics
+
+La page présente les totaux de Gold, d'XP joueur et de valeur de butin, puis la répartition de chaque total entre Personal Manual, Personal Auto et Guild à partir des agrégats déjà stockés. Les barres et leurs détails exposent les montants et parts calculés par source, avec une présentation textuelle accessible et une légende. Les totaux nuls affichent un état vide sans calcul de pourcentage invalide. Le tableau récapitulatif desktop devient une liste de cartes sources sur petit écran. La valeur de butin reste identifiée comme valeur de base estimée et n'est pas assimilée à du Gold versé. Aucune série temporelle ou statistique horaire n'est déduite.
+
+### 42.2. Settings et sauvegarde
+
+Settings regroupe dans cet ordre Save Management, Statistics, Game Information et Danger Zone. L'état de sauvegarde et son erreur viennent du store existant ; l'heure de la dernière écriture réussie est affichée au format local anglais, et l'absence de sauvegarde est explicite. Export et import chiffrés, validation, confirmations et remise à zéro continuent d'utiliser les services et actions existants. Les opérations incompatibles sont désactivées pendant une opération en cours. L'information de stockage indique « Local · Encrypted » sans revendiquer une protection absolue. La version d'application est lue depuis package.json.
+
+### 42.3. Resume hors ligne et notifications
+
+Le récapitulatif hors ligne utilise la modale partagée, avec la durée réelle d'absence et la durée simulée distinguées lorsque la limite de simulation s'applique. Il sépare missions, Gold et XP joueur en attente, valeur du butin et niveaux effectivement gagnés. Les récompenses de guilde restent présentées comme réclamables, sans les compter comme déjà versées. Le bouton Continue to Town conserve son comportement. Les notifications success, error, warning, info et loading sont réutilisables, empilées sans dépasser trois éléments visibles et fermables. Les erreurs persistantes restent visibles jusqu'à résolution/dismissal au lieu de disparaître comme un succès.
+
+### 42.4. Presentation, responsive et accessibilite
+
+Les vues utilisent les composants de page, de modale et de confirmation partagés ainsi que des styles SCSS de fonctionnalité. Les listes, distributions, cartes de statistiques et modales se réorganisent selon les largeurs disponibles, avec défilement interne pour le résumé hors ligne. Les informations de distribution sont disponibles au clavier et exposées avec des libellés, les actions occupées sont désactivées, et les animations ajoutées respectent prefers-reduced-motion. La police demeure Roboto. Le titre et la langue HTML restent Dungeonrise et anglais ; un favicon SVG local remplace l'icône Vite inutilisée. Les versions de package.json et package-lock.json sont 1.6.6.

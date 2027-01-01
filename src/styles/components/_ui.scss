@@ -42,6 +42,24 @@ button.ui-card { width: 100%; padding: 16px; text-align: left; cursor: pointer; 
 .ui-tabs > button.active { color: var(--color-primary); background: var(--color-primary-background); border-color: var(--color-primary); }
 .ui-tabs > button:disabled { opacity: .55; cursor: not-allowed; }
 
+.ui-select { position: relative; min-width: 0; width: 100%; min-height: 42px; display: inline-flex; align-items: center; vertical-align: middle; }
+.ui-select.is-compact { min-height: 36px; }
+.ui-select-control { appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; min-height: inherit; padding: 0 36px 0 12px; color: var(--color-text); color-scheme: dark; background: var(--color-surface-inset); border: 1px solid var(--color-border); border-radius: 8px; font: inherit; font-size: 14px; cursor: pointer; }
+.ui-select-control:hover:not(:disabled) { border-color: #536174; }
+.ui-select-control:focus-visible { border-color: var(--color-primary); outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.ui-select-control:disabled { color: var(--color-text-muted); background: var(--color-surface); cursor: not-allowed; }
+.ui-select-chevron, .ui-select-leading { position: absolute; top: 50%; z-index: 1; flex: 0 0 auto; pointer-events: none; transform: translateY(-50%); }
+.ui-select-chevron { right: 11px; color: var(--color-text-secondary); }
+.ui-select-leading { left: 10px; color: var(--color-text-secondary); }
+.ui-select:focus-within .ui-select-chevron, .ui-select-control:hover:not(:disabled) ~ .ui-select-chevron { color: #c4cfdd; }
+.ui-select.has-leading-icon .ui-select-control { padding-left: 32px; }
+.ui-select-control:disabled ~ .ui-select-chevron { color: var(--color-text-muted); }
+.ui-select-control option { color: var(--color-text); background: var(--color-surface-inset); }
+@media (forced-colors: active) {
+  .ui-select-control { appearance: auto; -webkit-appearance: auto; color: CanvasText; background: Canvas; border-color: ButtonText; }
+  .ui-select-chevron, .ui-select-leading { display: none; }
+}
+
 .ui-progress { min-width: 0; display: grid; gap: 5px; }
 .ui-progress-values { display: flex; justify-content: space-between; color: var(--color-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
 .ui-progress-track { height: 8px; overflow: hidden; display: block; background: var(--color-surface-inset); border: 1px solid var(--color-border); border-radius: 99px; }
@@ -103,4 +121,4 @@ button.ui-card { width: 100%; padding: 16px; text-align: left; cursor: pointer; 
 .ui-modal-content { padding: 20px; }
 .ui-dialog-actions { margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px; }
 
-@media (prefers-reduced-motion: reduce) { .ui-button, .ui-icon-button, .ui-card, .ui-tooltip-content, .ui-progress-fill { transition: none; } .ui-spin { animation-duration: 1.6s; } }
+@media (prefers-reduced-motion: reduce) { .ui-button, .ui-icon-button, .ui-card, .ui-tooltip-content, .ui-progress-fill { transition: none; } .ui-spin { animation: none; } }

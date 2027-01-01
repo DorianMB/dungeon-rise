@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
 import { validateSaveFile } from '../services/save/saveService';
+import { Button, ConfirmDialog } from './ui';
 
 export function SaveRecoveryActions({ onImportSave, onResetProgress, onComplete }: { onImportSave: (serialized: string) => Promise<void>; onResetProgress: () => Promise<void>; onComplete: (action: 'import' | 'reset') => void }) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -44,7 +45,7 @@ export function SaveRecoveryActions({ onImportSave, onResetProgress, onComplete 
     }
   };
 
-  return <section className="save-recovery-actions"><h2>Save Recovery</h2><p>Import a valid encrypted save or reset this game's progress after confirmation.</p><div><button disabled={busy} onClick={() => fileInput.current?.click()}><Upload size={17} />{busy ? 'Checking...' : 'Import Save'}</button><input ref={fileInput} type="file" accept=".json,application/json" onChange={(event) => void readFile(event)} /><button className="recovery-reset" disabled={busy} onClick={() => setDialog('reset')}><Trash2 size={17} />Reset Progress</button></div>{error && <p className="settings-message error">{error}</p>}
-    {dialog && <div className="settings-modal-backdrop"><section className="settings-modal" role="dialog" aria-modal="true"><h3>{dialog === 'import' ? 'Import Save' : 'Reset Progress'}</h3><p>{dialog === 'import' ? 'Importing this save will overwrite your current progress. Are you sure?' : 'Are you sure you want to reset your progress? This action cannot be undone.'}</p><div><button className="modal-cancel" disabled={busy} onClick={() => { setDialog(null); setCandidate(null); }}>Cancel</button><button className={dialog === 'reset' ? 'modal-danger' : 'modal-confirm'} disabled={busy} onClick={() => void confirm()}>{busy ? 'Please wait...' : dialog === 'import' ? 'Import Save' : 'Reset Progress'}</button></div></section></div>}
+  return <section className="save-recovery-actions"><h2>Save Recovery</h2><p>Import a valid encrypted save or reset this game's progress after confirmation.</p><div><Button variant="secondary" disabled={busy} loading={busy} onClick={() => fileInput.current?.click()}><Upload size={17} />{busy ? 'Checking...' : 'Import Save'}</Button><input ref={fileInput} type="file" accept=".json,application/json" onChange={(event) => void readFile(event)} /><Button variant="danger" disabled={busy} onClick={() => setDialog('reset')}><Trash2 size={17} />Reset Progress</Button></div>{error && <p className="settings-message error" role="alert">{error}</p>}
+    <ConfirmDialog open={dialog !== null} title={dialog === 'import' ? 'Import Save' : 'Reset Progress'} message={dialog === 'import' ? 'Importing this save will overwrite your current progress. Are you sure?' : 'Are you sure you want to reset your progress? This action cannot be undone.'} confirmLabel={busy ? 'Please wait...' : dialog === 'import' ? 'Import Save' : 'Reset Progress'} danger={dialog === 'reset'} busy={busy} onCancel={() => { if (!busy) { setDialog(null); setCandidate(null); } }} onConfirm={() => void confirm()} />
   </section>;
 }

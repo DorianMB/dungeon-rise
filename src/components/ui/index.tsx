@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { AlertCircle, ArrowLeft, Check, CheckCircle2, Info, LoaderCircle, Lock, Sparkles, TriangleAlert, X } from 'lucide-react';
+import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
+import { AlertCircle, ArrowLeft, Check, CheckCircle2, ChevronDown, Info, LoaderCircle, Lock, Sparkles, TriangleAlert, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { formatCompactNumber, formatExactNumber } from '../../utils/formatNumber';
 
@@ -29,6 +29,14 @@ export function Badge({ children, variant = 'default', icon, className = '' }: {
 
 export function Tabs({ items, value, onChange, label }: { items: Array<{ id: string; label: string; icon?: LucideIcon; disabled?: boolean }>; value: string; onChange: (id: string) => void; label: string }) {
   return <div className="ui-tabs" role="tablist" aria-label={label}>{items.map(({ id, label: itemLabel, icon: Icon, disabled = false }) => <button key={id} type="button" role="tab" aria-selected={value === id} disabled={disabled} className={value === id ? 'active' : ''} onClick={() => onChange(id)}>{Icon && <Icon size={17} aria-hidden="true" />}{itemLabel}</button>)}</div>;
+}
+
+export function Select({ children, className = '', compact = false, leadingIcon: LeadingIcon, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { compact?: boolean; leadingIcon?: LucideIcon }) {
+  return <span className={`ui-select${compact ? ' is-compact' : ''}${LeadingIcon ? ' has-leading-icon' : ''}${className ? ` ${className}` : ''}`}>
+    {LeadingIcon && <LeadingIcon className="ui-select-leading" size={16} aria-hidden="true" />}
+    <select {...props} className="ui-select-control">{children}</select>
+    <ChevronDown className="ui-select-chevron" size={16} aria-hidden="true" />
+  </span>;
 }
 
 export type ProgressVariant = 'health' | 'enemy-health' | 'experience' | 'attack' | 'generic';
@@ -104,8 +112,8 @@ export function SectionHeader({ icon: Icon, title, description, action, classNam
   return <header className={`ui-section-header${className ? ` ${className}` : ''}`}><div>{Icon && <Icon size={20} aria-hidden="true" />}<div><h2>{title}</h2>{description && <p>{description}</p>}</div></div>{action}</header>;
 }
 
-export function PageHeader({ icon: Icon, title, description, context, onBack, backLabel = 'Back to Town', actions }: { icon?: LucideIcon; title: string; description?: string; context?: ReactNode; onBack?: () => void; backLabel?: string; actions?: ReactNode }) {
-  return <header className="ui-page-header"><div className="ui-page-heading"><span className="ui-page-icon">{Icon && <Icon size={24} aria-hidden="true" />}</span><div><h1>{title}</h1>{description && <p>{description}</p>}{context && <div className="ui-page-context">{context}</div>}</div></div><div className="ui-page-actions">{actions}{onBack && <Button variant="secondary" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" />{backLabel}</Button>}</div></header>;
+export function PageHeader({ icon: Icon, title, description, context, onBack, backLabel = 'Back to Town', backDisabled = false, actions }: { icon?: LucideIcon; title: string; description?: string; context?: ReactNode; onBack?: () => void; backLabel?: string; backDisabled?: boolean; actions?: ReactNode }) {
+  return <header className="ui-page-header"><div className="ui-page-heading"><span className="ui-page-icon">{Icon && <Icon size={24} aria-hidden="true" />}</span><div><h1>{title}</h1>{description && <p>{description}</p>}{context && <div className="ui-page-context">{context}</div>}</div></div><div className="ui-page-actions">{actions}{onBack && <Button variant="secondary" disabled={backDisabled} onClick={onBack}><ArrowLeft size={17} aria-hidden="true" />{backLabel}</Button>}</div></header>;
 }
 
 export function PageContainer({ children, size = 'standard', className = '' }: { children: ReactNode; size?: 'narrow' | 'standard' | 'wide'; className?: string }) {

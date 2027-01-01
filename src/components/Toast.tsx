@@ -20,16 +20,17 @@ export interface ToastProps {
   onClose: () => void;
 }
 
-export function Toast({ variant, title, message, duration = 5000, onClose }: ToastProps) {
+export function Toast({ variant, title, message, duration, onClose, stacked = false }: ToastProps & { stacked?: boolean }) {
   const { icon: Icon, label } = TOAST_VARIANTS[variant];
+  const dismissAfter = duration ?? (variant === 'error' || variant === 'loading' ? 0 : 5000);
 
   useEffect(() => {
-    if (duration <= 0) return;
-    const timer = window.setTimeout(onClose, duration);
+    if (dismissAfter <= 0) return;
+    const timer = window.setTimeout(onClose, dismissAfter);
     return () => window.clearTimeout(timer);
-  }, [duration, onClose]);
+  }, [dismissAfter, onClose]);
 
-  return <section className={`toast toast-${variant}`} role={variant === 'error' ? 'alert' : 'status'} aria-label={`${label} notification`}>
+  return <section className={`toast toast-${variant}${stacked ? ' is-stacked' : ''}`} role={variant === 'error' ? 'alert' : 'status'} aria-label={`${label} notification`}>
     <Icon className="toast-icon" size={21} aria-hidden="true" />
     <div className="toast-copy">
       <strong>{title ?? label}</strong>
