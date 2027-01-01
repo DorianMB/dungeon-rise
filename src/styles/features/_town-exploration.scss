@@ -1,0 +1,179 @@
+.town-dashboard { padding-top: 20px; padding-bottom: 48px; }
+.town-dashboard-header { margin: 0 0 22px; }
+.town-dashboard-eyebrow { color: var(--color-text-muted); font-size: 11px; font-weight: 750; letter-spacing: .14em; }
+.town-dashboard-header h1 { margin: 3px 0 4px; color: var(--color-primary); font-size: clamp(26px, 3vw, 34px); }
+.town-dashboard-header p { margin: 0; color: var(--color-text-secondary); }
+.town-dashboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.town-card { min-width: 0; min-height: 192px; padding: 0; display: grid; grid-template-columns: minmax(110px, 26%) minmax(0, 1fr); overflow: hidden; color: var(--color-text); text-align: left; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease; }
+.town-card:hover:not(:disabled) { background: var(--color-surface-elevated); border-color: #596477; transform: translateY(-1px); }
+.town-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.town-card:disabled { cursor: not-allowed; opacity: .76; }
+.town-card.is-wide { grid-column: 1 / -1; min-height: 164px; grid-template-columns: minmax(150px, 24%) minmax(0, 1fr); }
+.town-card-art.ui-illustration-frame { min-height: 100%; border: 0; border-right: 1px solid var(--color-border); border-radius: 0; }
+.town-card-art > svg { width: 42px; height: 42px; }
+.town-card-content { min-width: 0; padding: 17px 19px; display: flex; flex-direction: column; gap: 11px; }
+.town-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--color-primary); font-size: 19px; }
+.town-card-chevron { flex: 0 0 auto; color: var(--color-text-muted); transition: transform 150ms ease; }
+.town-card:hover:not(:disabled) .town-card-chevron { transform: translateX(3px); }
+.town-card-details { min-width: 0; display: flex; flex-direction: column; gap: 8px; color: var(--color-text-secondary); font-size: 13px; }
+.town-detail-line strong { color: var(--color-text); font-variant-numeric: tabular-nums; }
+.town-detail-muted { color: var(--color-text-muted); font-size: 12px; }
+.town-detail-line, .town-detail-muted { overflow-wrap: anywhere; }
+.town-card .ui-progress { max-width: 360px; }
+.town-resource { min-height: 28px; display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: 11px; }
+.town-resource > svg { flex: 0 0 auto; color: var(--color-primary); }
+.town-resource-experience > svg { color: var(--color-experience); }
+.town-resource-success > svg { color: var(--color-success); }
+.town-resource strong { color: var(--color-text); font-size: 12px; font-variant-numeric: tabular-nums; }
+.town-card-lock { width: fit-content; padding: 5px 8px; display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-secondary); background: var(--color-surface-inset); border: 1px solid var(--color-border); border-radius: 6px; font-size: 11px; }
+.town-guild-pending { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.town-talent-points strong { color: var(--color-experience); }
+
+.exploration-page { padding-top: 16px; padding-bottom: 48px; }
+.exploration-page .ui-page-header { align-items: flex-start; }
+.exploration-page .ui-page-heading { align-items: flex-start; }
+.exploration-page .ui-page-heading > div { min-width: 0; }
+.exploration-page .ui-page-context { width: min(440px, 100%); }
+.exploration-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px 12px; color: var(--color-text-secondary); font-size: 12px; }
+.exploration-summary > span:first-child { font-variant-numeric: tabular-nums; }
+.exploration-summary > span:first-child strong { color: var(--color-text); }
+.exploration-summary .ui-progress { grid-column: 1 / -1; }
+.exploration-automation-status { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-muted); }
+.exploration-automation-status > span { width: 7px; height: 7px; border-radius: 50%; background: var(--color-text-muted); }
+.exploration-automation-status.is-available > span { background: var(--color-success); box-shadow: 0 0 10px rgb(114 189 150 / 40%); }
+.exploration-automation-status.is-locked { color: var(--color-text-secondary); }
+.exploration-automation-trigger { white-space: nowrap; }
+.exploration-notice, .exploration-prediction { margin: 0 0 14px; padding: 10px 12px; color: var(--color-text-secondary); background: var(--color-surface-inset); border: 1px solid var(--color-border); border-radius: 8px; font-size: 13px; }
+.exploration-catalog { margin-top: 12px; }
+.exploration-catalog-heading { margin-bottom: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .75fr); align-items: end; gap: 20px; }
+.exploration-catalog-heading h2 { margin: 0; color: var(--color-text); font-size: 21px; }
+.exploration-catalog-heading p { margin: 4px 0 0; color: var(--color-text-secondary); font-size: 13px; }
+.dungeon-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 16px; }
+.dungeon-card { min-width: 0; display: flex; flex-direction: column; overflow: hidden; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
+.dungeon-card.is-next { border-color: var(--color-primary); box-shadow: 0 0 0 1px rgb(212 180 106 / 12%); }
+.dungeon-card.is-locked { background: #141923; }
+.dungeon-card-art { position: relative; min-height: 126px; display: grid; place-items: center; border-bottom: 1px solid var(--color-border); }
+.dungeon-card-art > svg { filter: drop-shadow(0 3px 8px rgb(0 0 0 / 28%)); }
+.dungeon-rank-badge, .dungeon-next-badge { position: absolute; top: 10px; padding: 4px 7px; color: var(--color-text-secondary); background: rgb(12 16 23 / 78%); border: 1px solid rgb(255 255 255 / 10%); border-radius: 5px; font-size: 10px; font-weight: 700; }
+.dungeon-rank-badge { left: 10px; }
+.dungeon-next-badge { right: 10px; color: var(--color-primary); border-color: rgb(212 180 106 / 45%); }
+.dungeon-card-body { min-width: 0; padding: 15px; flex: 1; display: flex; flex-direction: column; }
+.dungeon-card-title { min-height: 28px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.dungeon-card-title h3 { margin: 0; font-size: 17px; line-height: 1.3; }
+.dungeon-state-badge { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-muted); font-size: 10px; font-weight: 700; }
+.dungeon-state-badge.is-completed { color: var(--color-success); }
+.dungeon-state-badge.is-available { color: var(--color-primary); }
+.dungeon-card-description { min-height: 42px; margin: 8px 0 11px; color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; }
+.dungeon-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dungeon-card-meta > span { padding: 4px 7px; color: var(--color-text-secondary); background: var(--color-surface-inset); border: 1px solid var(--color-border); border-radius: 5px; font-size: 10px; }
+.dungeon-card-meta > .dungeon-miniboss { display: inline-flex; align-items: center; gap: 4px; color: var(--color-forge); }
+.dungeon-requirement { min-height: 34px; margin: 10px 0 0; display: flex; align-items: flex-start; gap: 6px; color: var(--color-text-muted); font-size: 11px; line-height: 1.45; }
+.dungeon-requirement svg { flex: 0 0 auto; margin-top: 1px; }
+.dungeon-card-actions { margin-top: auto; padding-top: 16px; display: flex; align-items: stretch; gap: 8px; }
+.dungeon-card-actions > .ui-button { min-width: 0; flex: 1; }
+.dungeon-automation-menu { position: relative; }
+.dungeon-automation-menu > summary { min-height: 42px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--color-primary); background: var(--color-primary-background); border: 1px solid #675630; border-radius: 8px; font-size: 12px; font-weight: 650; cursor: pointer; list-style: none; }
+.dungeon-automation-menu > summary::-webkit-details-marker { display: none; }
+.dungeon-automation-menu[open] > summary { border-color: var(--color-primary); }
+.dungeon-automation-popover { position: absolute; z-index: 20; right: 0; bottom: calc(100% + 7px); width: max-content; min-width: 220px; max-width: min(280px, calc(100vw - 32px)); padding: 5px; display: grid; background: var(--color-surface-elevated); border: 1px solid var(--color-border); border-radius: 9px; box-shadow: 0 12px 30px rgb(0 0 0 / 35%); }
+.dungeon-automation-popover button { min-height: 38px; padding: 7px 9px; display: grid; gap: 3px; color: var(--color-text); text-align: left; background: transparent; border: 0; border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; }
+.dungeon-automation-popover button:hover:not(:disabled) { color: var(--color-primary); background: var(--color-surface); }
+.dungeon-automation-popover button:disabled { color: var(--color-text-muted); cursor: not-allowed; }
+.dungeon-automation-popover button small { color: var(--color-text-muted); font-size: 10px; line-height: 1.35; }
+
+.automation-settings-drawer-backdrop { padding: 0; display: flex; justify-content: flex-end; align-items: stretch; }
+.ui-modal.automation-settings-drawer { width: min(600px, 100vw); height: 100dvh; max-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px 0 0 14px; box-shadow: -18px 0 60px rgb(0 0 0 / 35%); }
+.automation-settings-drawer .ui-modal-header { min-height: 68px; flex: 0 0 auto; }
+.automation-settings-drawer .ui-modal-header h2 { color: var(--color-text); }
+.automation-drawer-title { display: inline-flex; align-items: center; gap: 9px; }
+.automation-drawer-title svg { color: var(--color-primary); }
+.automation-settings-drawer .ui-modal-content { min-height: 0; padding: 0; flex: 1; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+.automation-drawer-intro { padding: 12px 20px; background: var(--color-surface-inset); border-bottom: 1px solid var(--color-border); }
+.automation-drawer-intro p { margin: 0; color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; }
+.automation-drawer-sections { padding: 14px 16px 18px; display: grid; gap: 9px; }
+.automation-drawer-section { overflow: hidden; background: var(--color-surface-inset); border: 1px solid var(--color-border); border-radius: 9px; }
+.automation-drawer-section-trigger { width: 100%; min-height: 62px; padding: 9px 12px; display: grid; grid-template-columns: 22px minmax(0, 1fr) 18px; align-items: center; gap: 10px; color: var(--color-text); text-align: left; background: transparent; border: 0; cursor: pointer; }
+.automation-drawer-section-trigger > svg:first-child { color: var(--color-primary); }
+.automation-drawer-section-trigger > svg:last-child { color: var(--color-text-muted); transition: transform 150ms ease; }
+.automation-drawer-section.is-expanded .automation-drawer-section-trigger > svg:last-child { transform: rotate(180deg); }
+.automation-drawer-section-trigger > span { min-width: 0; display: grid; gap: 3px; }
+.automation-drawer-section-trigger strong { font-size: 14px; }
+.automation-drawer-section-trigger small { overflow: hidden; color: var(--color-text-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.automation-drawer-section-content { padding: 0 12px 12px; display: grid; gap: 10px; }
+.automation-drawer-row, .automation-drawer-card { padding: 11px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; }
+.automation-drawer-row > span { min-width: 0; display: grid; gap: 4px; }
+.automation-drawer-row strong, .automation-drawer-card > header strong { color: var(--color-text); font-size: 12px; }
+.automation-drawer-row small { color: var(--color-text-muted); font-size: 11px; line-height: 1.4; }
+.automation-locked-notice { padding: 11px; display: flex; align-items: center; gap: 9px; color: var(--color-text-secondary); background: var(--color-surface); border: 1px dashed var(--color-border); border-radius: 8px; }
+.automation-locked-notice > svg { flex: 0 0 auto; color: var(--color-text-muted); }
+.automation-locked-notice > span { display: grid; gap: 3px; }
+.automation-locked-notice strong { font-size: 12px; }
+.automation-locked-notice small { color: var(--color-text-muted); font-size: 11px; }
+.automation-drawer-toggle { position: relative; min-width: 42px; min-height: 26px; display: inline-flex; align-items: center; justify-content: flex-end; cursor: pointer; }
+.automation-drawer-toggle > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.automation-drawer-toggle input { position: absolute; width: 42px; height: 24px; margin: 0; opacity: 0; cursor: pointer; }
+.automation-drawer-toggle i { width: 42px; height: 24px; display: block; background: #29313e; border: 1px solid #465166; border-radius: 99px; transition: background-color 140ms ease, border-color 140ms ease; }
+.automation-drawer-toggle i::after { content: ''; width: 16px; height: 16px; margin: 3px; display: block; background: #9ca8b8; border-radius: 50%; transition: transform 140ms ease, background-color 140ms ease; }
+.automation-drawer-toggle input:checked + i { background: var(--color-primary-background); border-color: var(--color-primary); }
+.automation-drawer-toggle input:checked + i::after { background: var(--color-primary); transform: translateX(18px); }
+.automation-drawer-toggle input:focus-visible + i { box-shadow: var(--focus-ring); }
+.automation-drawer-toggle input:disabled + i { opacity: .5; }
+.automation-drawer-range { display: grid; gap: 7px; color: var(--color-text-secondary); font-size: 12px; }
+.automation-drawer-range > span { display: flex; justify-content: space-between; gap: 12px; }
+.automation-drawer-range strong { color: var(--color-text); font-variant-numeric: tabular-nums; }
+.automation-drawer-range input { width: 100%; accent-color: var(--color-primary); }
+.automation-drawer-field { display: grid; gap: 6px; color: var(--color-text-secondary); font-size: 11px; }
+.automation-drawer-field select, .automation-drawer-field input { width: 100%; min-height: 38px; padding: 7px 9px; color: var(--color-text); background: var(--color-surface-inset); border: 1px solid var(--color-border); border-radius: 7px; font: inherit; font-size: 12px; }
+.automation-drawer-card { align-items: stretch; flex-direction: column; }
+.automation-drawer-card > header { display: flex; align-items: center; gap: 8px; }
+.automation-drawer-card > header > svg { flex: 0 0 auto; color: var(--color-primary); }
+.automation-drawer-card > header > strong { flex: 1; }
+.automation-drawer-card > p { margin: -4px 0 0; color: var(--color-text-secondary); font-size: 11px; }
+.automation-drawer-effect { color: var(--color-text-muted); font-size: 10px; }
+.automation-drawer-hint { display: inline-flex; align-items: center; gap: 5px; color: var(--color-text-muted); font-size: 11px; }
+.automation-restock-group { display: grid; gap: 5px; }
+.automation-restock-group h4 { margin: 4px 0 0; color: var(--color-text-secondary); font-size: 11px; }
+.automation-restock-item { min-width: 0; padding: 7px 0; display: grid; grid-template-columns: minmax(0, 1fr) 64px 42px; align-items: center; gap: 8px; border-bottom: 1px solid var(--color-border); }
+.automation-restock-item > span { min-width: 0; display: grid; gap: 3px; }
+.automation-restock-item strong { font-size: 11px; }
+.automation-restock-item small { color: var(--color-text-muted); font-size: 10px; }
+.automation-restock-item > label { display: grid; gap: 3px; color: var(--color-text-muted); font-size: 9px; }
+.automation-restock-item input[type='number'] { width: 64px; min-height: 32px; padding: 4px 6px; color: var(--color-text); background: var(--color-surface-inset); border: 1px solid var(--color-border); border-radius: 6px; }
+.automation-restock-item.is-locked { opacity: .58; }
+.automation-drawer-footer { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); flex: 0 0 auto; display: flex; justify-content: flex-end; background: var(--color-surface); border-top: 1px solid var(--color-border); }
+.automation-drawer-footer .ui-button { min-width: 112px; }
+
+@media (max-width: 1100px) {
+  .dungeon-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .town-card { grid-template-columns: minmax(94px, 23%) minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .town-dashboard { padding-top: 14px; }
+  .town-dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .town-card, .town-card.is-wide { min-height: 150px; grid-column: auto; grid-template-columns: 100px minmax(0, 1fr); }
+  .town-card-content { padding: 14px; gap: 8px; }
+  .town-card-heading { font-size: 17px; }
+  .exploration-page .ui-page-header { flex-direction: column; }
+  .exploration-page .ui-page-actions { width: 100%; flex-wrap: wrap; }
+  .exploration-page .ui-page-heading { width: 100%; }
+  .exploration-page .ui-page-context { width: 100%; }
+  .exploration-catalog-heading { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .exploration-catalog-heading .ui-tabs { width: 100%; }
+}
+@media (max-width: 540px) {
+  .dungeon-card-grid { grid-template-columns: minmax(0, 1fr); }
+  .dungeon-card-art { min-height: 106px; }
+  .dungeon-card-description { min-height: 0; }
+  .exploration-automation-trigger { width: 100%; }
+  .exploration-catalog-heading .ui-tabs { gap: 5px; }
+  .exploration-catalog-heading .ui-tabs > button { padding: 7px 5px; font-size: 11px; }
+  .ui-modal.automation-settings-drawer { width: 100vw; border: 0; border-radius: 0; }
+  .automation-drawer-sections { padding-inline: 10px; }
+  .automation-drawer-section-content { padding-inline: 8px; }
+  .automation-drawer-intro { padding-inline: 14px; }
+  .automation-restock-item { grid-template-columns: minmax(0, 1fr) 58px 42px; gap: 5px; }
+  .automation-restock-item input[type='number'] { width: 58px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .town-card, .town-card-chevron, .dungeon-automation-menu > summary, .automation-drawer-section-trigger > svg:last-child, .automation-drawer-toggle i, .automation-drawer-toggle i::after { transition: none; }
+}

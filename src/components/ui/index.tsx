@@ -40,7 +40,7 @@ export function ProgressBar({ value, max = 100, variant = 'generic', label, show
   </div>;
 }
 
-export interface ModalProps { open: boolean; title: string; children: ReactNode; onClose?: () => void; closeOnEscape?: boolean; closeOnOverlay?: boolean; busy?: boolean; labelledBy?: string; className?: string; }
+export interface ModalProps { open: boolean; title: ReactNode; children: ReactNode; onClose?: () => void; closeOnEscape?: boolean; closeOnOverlay?: boolean; busy?: boolean; labelledBy?: string; className?: string; }
 export function Modal({ open, title, children, onClose, closeOnEscape = true, closeOnOverlay = true, busy = false, labelledBy, className = '' }: ModalProps) {
   const dialogRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
@@ -71,7 +71,7 @@ export function Modal({ open, title, children, onClose, closeOnEscape = true, cl
     return () => { document.removeEventListener('keydown', onKeyDown); document.body.style.overflow = previousOverflow; previousFocus?.focus(); };
   }, [open]);
   if (!open) return null;
-  return <div className="ui-modal-backdrop" onMouseDown={(event) => { if (closeOnOverlayRef.current && !busyRef.current && event.target === event.currentTarget) onCloseRef.current?.(); }}>
+  return <div className={`ui-modal-backdrop${className ? ` ${className}-backdrop` : ''}`} onMouseDown={(event) => { if (closeOnOverlayRef.current && !busyRef.current && event.target === event.currentTarget) onCloseRef.current?.(); }}>
     <section ref={dialogRef} className={`ui-modal${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy ?? titleId} tabIndex={-1}>
       <header className="ui-modal-header"><h2 id={labelledBy ?? titleId}>{title}</h2>{onClose && <IconButton label="Close dialog" disabled={busy} onClick={onClose}><X size={19} /></IconButton>}</header>
       <div className="ui-modal-content">{children}</div>
@@ -94,7 +94,7 @@ export function EmptyState({ icon: Icon, title, description, action }: { icon?: 
   return <section className="ui-empty-state"><span>{Icon && <Icon size={28} aria-hidden="true" />}</span><h3>{title}</h3>{description && <p>{description}</p>}{action}</section>;
 }
 
-export function IllustrationFrame({ alt, src, icon: Icon, tone = 'neutral', className = '' }: { alt: string; src?: string; icon?: LucideIcon; tone?: 'neutral' | 'weapon' | 'armor' | 'enemy' | 'gold'; className?: string }) {
+export function IllustrationFrame({ alt, src, icon: Icon, tone = 'neutral', className = '' }: { alt: string; src?: string; icon?: LucideIcon; tone?: 'neutral' | 'weapon' | 'armor' | 'enemy' | 'gold' | 'experience' | 'success' | 'defense' | 'forge'; className?: string }) {
   return <div className={`ui-illustration-frame ui-illustration-frame-${tone}${className ? ` ${className}` : ''}`} role="img" aria-label={alt}>
     {src ? <img src={src} alt="" /> : Icon ? <Icon size={48} strokeWidth={1.5} aria-hidden="true" /> : <span className="ui-illustration-placeholder" aria-hidden="true" />}
   </div>;

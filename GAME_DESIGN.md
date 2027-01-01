@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.6.0
+- **Version du document :** 1.6.1
 - **Dernière mise à jour :** 1 janvier 2027
 - **Version du jeu validée :** V1.5.5 — Progression Rebalance
-- **Version du jeu ciblée :** V1.6.0 — UI Foundation (§36)
-- **Statut :** V1.5.0 à V1.5.5 implémentées et validées ; V1.6.0 UI Foundation implémentée et compilée (§36)
+- **Version du jeu ciblée :** V1.6.1 — Town & Exploration Overhaul (§37)
+- **Statut :** V1.5.0 à V1.5.5 validées ; V1.6.0 UI Foundation compilée (§36) ; V1.6.1 Town & Exploration Overhaul implémentée et compilée (§37)
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5 et le §36 définit la fondation UI V1.6.0. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0 et le §37 l'overhaul Town & Exploration V1.6.1. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -70,6 +70,7 @@ Le rôle du joueur évoluera d'explorateur indépendant vers fondateur, puis ma�
 | V1.5.0–V1.5.4 | Économie, 10 donjons, 40 équipements, 11 consommables, 128 talents, forge | Implémentées et validées (§29–33) |
 | V1.5.5 | Rééquilibrage de forge et vérification de progression | Implémentée et validée (§34) |
 | V1.6.0 | UI Foundation — migration SCSS, design system, navbar fixe, navigation drawer et composants partagés | Implémentée (§36) |
+| V1.6.1 | Town & Exploration Overhaul — dashboard Town, catalogue de donjons filtrable et drawer d'automatisation | Implémentée (§37) |
 
 Hors périmètre de V1.4 : progression personnelle hors ligne, automatisation de la première victoire d'un donjon, équipement et simulation de combat des employés, nouveaux donjons, nouveaux objets, crafting, classes et enchantements.
 
@@ -2483,7 +2484,8 @@ Ces configurations ne confirment pas de mur de difficulté sans forge pour les p
 | V1.5.3 | Talent Expansion (§32) | Implémentée et validée |
 | V1.5.4 | Blacksmith (§33) | Implémentée et validée |
 | V1.5.5 | Progression Rebalance (§34) | Implémentée ; en attente de validation finale du joueur |
-| V1.6.1+ | Visual & UX Overhaul — refonte progressive des écrans | Planifiée (§36.8) |
+| V1.6.1 | Town & Exploration Overhaul — dashboard Town et catalogue d'exploration | Implémentée (§37) |
+| V1.6.2+ | Autres lots Visual & UX Overhaul — refonte progressive des écrans restants | Planifiés (§36.8) |
 | V2.0 | Late Game | gestion avancée, objets légendaires uniques, progression long terme |
 
 ### 35.1. Réserve V2.0 — objets légendaires
@@ -2538,11 +2540,8 @@ La version affichée est synchronisée sur `1.6.0` dans les métadonnées de `pa
 
 ### 36.8. Lots UI suivants — non inclus en V1.6.0
 
-Les travaux suivants sont prévus séparément et ne doivent pas être considérés comme livrés par la fondation :
+Les travaux suivants restent planifiés séparément après V1.6.1 et ne doivent pas être considérés comme livrés :
 
-- Hub Town dynamique avec grandes cartes illustrées.
-- Grille de donjons illustrée avec filtres.
-- Panneau dédié aux automatisations.
 - Écrans de combat illustrés et animés.
 - Interface inter-salles compacte et retour automatique en haut au lancement du combat suivant.
 - Inventaire illustré avec filtres, recherche et panneau de détails.
@@ -2553,3 +2552,40 @@ Les travaux suivants sont prévus séparément et ne doivent pas être considér
 - Graphiques de répartition des revenus.
 
 Ces lots peuvent réutiliser les composants communs et les conteneurs d'illustration prévus. Ils ne doivent pas changer les règles métier existantes sans lot de gameplay distinct.
+
+---
+
+## 37. V1.6.1 — Town & Exploration Overhaul
+
+Ce lot remplace uniquement la présentation de Town et d'Exploration. Il conserve les données, règles de progression, validations du store, réglages d'automatisation, transactions, combats, expéditions et sauvegardes. Aucun nouveau système de jeu ni état persistant n'est ajouté. Les réglages du drawer continuent d'utiliser l'action `updateAutomationSettings` existante.
+
+### 37.1. Town dashboard
+
+Town est un tableau de bord responsive à cartes de navigation entières, sans bouton d'action imbriqué. Sur grand écran, Exploration occupe la largeur complète, Inventory et Merchant partagent une rangée, puis Blacksmith et Talents une rangée ; Explorer's Guild occupe toute la largeur. Sur petit écran, les cartes sont empilées sans débordement horizontal. Les cadres d'illustration restent des placeholders Lucide compatibles avec de futurs portraits.
+
+- Exploration affiche le nombre de donjons terminés sur le total, une progression et le prochain donjon accessible non terminé selon l'ordre des définitions ; si tout est terminé, le message est `All dungeons completed`.
+- Inventory additionne les quantités d'objets de butin sécurisés et calcule leur valeur de vente ajustée avec les fonctions existantes. Cette valeur est identifiée comme valeur de butin et n'est pas ajoutée au Gold du portefeuille.
+- Merchant compte seulement les équipements commercialisables, non possédés, débloqués, achetables avec le Gold courant et dont la statistique effective dépasse celle de l'objet équipé dans le même emplacement. La comparaison emploie les rangs de forge existants.
+- Blacksmith reste visible verrouillé jusqu'à son prérequis défini par ID de donjon. Une fois accessible, le compteur comprend seulement les améliorations dont l'objet, le rang, le coût en Gold et les trophées satisfont les règles existantes. Le message `No upgrades available` est présenté si le compteur vaut zéro.
+- Talents montre les points disponibles et les talents achetés sur le total des définitions, avec une progression violette discrète.
+- Explorer's Guild affiche son prérequis réel et son coût de fondation sans réaliser d'achat dans Town. Une guilde fondée montre les explorateurs en mission et inactifs, les sièges disponibles et les parts du joueur en attente : Gold net, XP et valeur de vente ajustée du butin en attente. Aucun revenu brut n'est substitué à la part nette.
+
+### 37.2. Exploration et catalogue
+
+La page Exploration présente un résumé compact du progrès, le statut Automation Locked/Available/Configured, puis le catalogue de donjons. Les filtres `All`, `Available` et `Completed` affichent leurs comptes ; `All` est sélectionné au départ. Les définitions gardent leur ordre source. Available exclut les donjons terminés et verrouillés ; Completed utilise les identifiants personnellement terminés. Une catégorie vide reçoit un état vide explicite.
+
+Les cartes s'organisent en trois colonnes larges, deux colonnes intermédiaires et une colonne sur mobile. Elles affichent l'illustration Lucide enregistrée, le rang, l'état, le nom, la description, la difficulté et le nombre de salles. Le badge Miniboss n'apparaît que si `minibossRoomIndex` existe. Un donjon verrouillé reste désactivé et expose ses prérequis réels. Le premier donjon accessible non terminé dans l'ordre des données porte le badge Next. Aucune rencontre ni récompense n'est révélée.
+
+Chaque carte accessible propose `Start Expedition`, qui démarre toujours une expédition manuelle. Une carte terminée propose un menu Automation unique : `Start Automated Expedition`, `Start Repeat Session` et `Configure Automation`. Les options de lancement conservent leurs conditions et validations actuelles ; une option indisponible est désactivée et explique son prérequis. Configurer l'automatisation n'amorce jamais une expédition.
+
+### 37.3. Automation Settings drawer
+
+Le formulaire d'automatisation est retiré du contenu principal d'Exploration et placé dans un drawer latéral à droite, pleine hauteur et de largeur 540–620 px sur desktop, pleine largeur sur mobile. L'en-tête et le pied restent fixes, le contenu interne défile. Overlay, Escape, piège de focus et restitution du focus utilisent le composant Modal existant ; `Done` ferme le drawer. Une seule des sections Exploration, Safety, Consumables, Repeat et Economy est ouverte à la fois, Exploration par défaut. Chaque section montre un résumé de ses réglages et son état de déblocage.
+
+Les contrôles utilisent exclusivement les talents, réglages et actions existants : Auto Advance ; Safe Passage avec retrait HP 5–90 % par pas de 5 et évitement d'une défaite prédite ; Field Medic avec soin 10–90 % par pas de 5 et sélection de potion ; Battle Preparation avec consommables d'attaque et de défense, mode désactivé/début d'expédition/avant boss, stock, effet et durée jusqu'à la fin de l'expédition ; Endless Expeditions avec répétition, mode limité/illimité, limites de 1 à 1000 et limites figées au démarrage ; Loot Trader, Stockkeeper avec réserve Gold et cibles par potion, et Guild Steward seulement si la guilde est fondée. Les prix de réapprovisionnement reflètent la remise existante. Les talents verrouillés sont représentés par un message de prérequis sans exposer de contrôles inactifs.
+
+### 37.4. Styles, version et limites
+
+Les styles Town, Exploration et Automation résident dans un module SCSS de fonctionnalité importé par `src/styles/main.scss`. Le responsive couvre les largeurs de référence et `prefers-reduced-motion`. La version de l'application est `1.6.1` dans `package.json` et `package-lock.json`; le drawer de navigation existant affiche cette version depuis les métadonnées du paquet.
+
+Cette livraison ne refond pas les écrans de combat, d'intermission, d'inventaire, de marchand, de forge, de talents, de guilde ou de statistiques. Les illustrations restent des placeholders Lucide. Elle ne modifie aucun équilibrage, prix, donnée, transaction, système d'automatisation ou comportement de sauvegarde.
