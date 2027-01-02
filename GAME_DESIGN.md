@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.6.7.0
-- **Dernière mise à jour :** 1 janvier 2027
+- **Version du document :** 1.7.1.1
+- **Dernière mise à jour :** 2 janvier 2027
 - **Version du jeu validée :** V1.5.5 — Progression Rebalance
-- **Version cible du jeu :** V1.6.7.0 — Art Asset Foundation (§43)
-- **Statut :** V1.6.7.0 Art Asset Foundation documentée et compilée (§43) ; versions précédentes conservées dans l’historique de ce document.
+- **Version cible du jeu :** V1.7.1.1 — Visual Foundation Hotfix (§45)
+- **Statut :** V1.7.1.1 Visual Foundation Hotfix documenté et compilé (§45) ; en attente de validation joueur. Versions précédentes conservées dans l’historique de ce document.
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, le §36 définit la fondation UI V1.6.0, le §37 l'overhaul Town & Exploration V1.6.1, le §38 l'overhaul Combat & Expedition V1.6.2, le §39 l'overhaul Inventory, Merchant & Blacksmith V1.6.3, le §40 l'overhaul Talent Tree V1.6.4, et le §41 l'overhaul Explorer's Guild V1.6.5. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen. Le chapitre 42 couvre la finalisation UX/UI V1.6.6. Le chapitre 43 définit la fondation des assets artistiques V1.6.7.0.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1 et le §45 le correctif Visual Foundation V1.7.1.1. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -2782,3 +2782,27 @@ Le composant partagé `Tooltip` accepte du contenu React structuré et garde les
 ### 44.3. Apparence, accessibilité et limites
 
 Settings expose l'option locale `Reduce Animations`, enregistrée indépendamment dans `localStorage` sous `dungeonrise:reduce-animations`. Elle ne change que des transitions décoratives. La préférence système `prefers-reduced-motion` demeure prioritaire et les timers, simulations, attaques et automatisations ne changent pas. Les tokens SCSS partagés regroupent les espacements, rayons, transitions, ombres, couches et tailles de miniatures. La police reste Roboto et les interfaces demeurent en anglais. Le chapitre ne comprend ni refonte des écrans planifiée dans les versions 1.7.2–1.7.6, ni nouvelles mécaniques, ni schéma de sauvegarde. Cette version est publiée dans les métadonnées comme `1.7.1`, mais n'est pas marquée validée par le joueur avant playtest.
+
+## 45. V1.7.1.1 — Visual Foundation Hotfix
+
+Ce correctif harmonise des composants visuels introduits en V1.7.1, sans modifier les règles du jeu, les récompenses, les transactions, les timings de combat ni le schéma de sauvegarde.
+
+### 45.1. Cartes de butin et récompenses de guilde
+
+L'inventaire et les récompenses groupées de guilde réutilisent `LootItemCard`, avec la même illustration, quantité, valeur unitaire et totale, prix ajusté applicable, ainsi que les informations de trophée, forge et protection disponibles. La variante compacte reste disponible pour les listes denses. La sélection conserve son action existante et le détail est accessible séparément par tooltip, sans contrôle interactif imbriqué. Les grilles utilisent des colonnes responsives plafonnées afin qu'une carte isolée ne s'étire pas sur toute la page. Les valeurs sont celles des stores et définitions existantes.
+
+Dans les détails d'explorateur de guilde, l'élément `<summary>` est le premier enfant direct de `<details>`. L'action Claim Rewards est un contrôle distinct. Cette structure garde le repli/dépliage natif et l'action de réclamation indépendants.
+
+### 45.2. Illustrations et capacités passives
+
+Les portraits illustrés de combat reçoivent un fondu latéral discret appliqué à l'image réelle dans son conteneur. Le masque ne couvre pas l'illustration et ne s'applique pas au placeholder Lucide ni à son fond. Les cadres et dimensions existants sont conservés.
+
+Les capacités passives sont présentées en lignes compactes ; une seule ligne « Passive Ability » précède une liste de plusieurs passifs. Chaque ligne ouvre un tooltip contenant description, effet, déclencheur et état/progression disponibles. En l'absence d'état de combat, notamment dans Next Encounter, le tooltip ne prétend pas afficher un état courant.
+
+### 45.3. Réduction des animations
+
+La préférence locale Reduce Animations et `prefers-reduced-motion` réduisent/suppriment les mouvements cosmétiques de combat et les flashes. Les nombres de dégâts et de soin demeurent visibles, sans mouvement, pendant leur durée d'affichage déjà définie. Les événements, timers, simulation, attaques et automatisations gardent leur fonctionnement et leurs durées logiques inchangés.
+
+### 45.4. Métadonnées
+
+La version technique de `package.json` et `package-lock.json` est `1.7.1+hotfix.1`, affichée dans l'interface comme `V1.7.1.1`. La version validée par le joueur reste V1.5.5 ; le présent correctif demeure en attente de playtest. Aucun lot V1.7.2 ou ultérieur n'est inclus.

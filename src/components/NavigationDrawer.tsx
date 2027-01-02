@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Anvil, Backpack, ChartColumn, Compass, House, Settings, Sparkles, Store, Swords, Users, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import project from '../../package.json';
+import { displayGameVersion } from '../utils/displayVersion';
 import type { TownDestination } from './TownView';
 import { IconButton } from './ui';
 
@@ -79,7 +80,7 @@ export function NavigationDrawer({ open, active, lockedReason, expeditionActive,
       <nav className="navigation-drawer-links" aria-label="Game navigation">{mainDestinations.map(renderDestination)}</nav>
       <div className="navigation-divider" />
       <nav className="navigation-drawer-links" aria-label="Tools and settings">{secondaryDestinations.map(renderDestination)}</nav>
-      <footer className="navigation-drawer-footer">V{project.version}</footer>
+      <footer className="navigation-drawer-footer">{displayGameVersion(project.version)}</footer>
     </aside>
   </>;
 }

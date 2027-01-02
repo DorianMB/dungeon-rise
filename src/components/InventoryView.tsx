@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Anvil, Backpack, Check, Coins, FlaskRound, Search, Shield, Sword, Trophy } from 'lucide-react';
+import { Anvil, Backpack, Check, Coins, FlaskRound, Search, Shield, Sword } from 'lucide-react';
 import type { CombatStats } from '../game/models/combat';
 import type { Inventory } from '../game/models/item';
 import type { OwnedEquipment } from '../game/models/player';
@@ -14,6 +14,7 @@ import { ConfirmationModal } from './ConfirmationModal';
 import { PageHeader, Select } from './ui';
 import { ItemCard, ItemDetailsPanel, ItemFilters, ItemPrice, ItemVisual, EquipmentComparison } from './items/ItemComponents';
 import { lootVisual } from './lootItemCard';
+import { LootItemCard } from './LootItemCardView';
 
 type InventoryTab = 'Loot' | 'Equipment' | 'Consumables';
 type LootFilter = 'All' | 'Ordinary Loot' | 'Boss Trophies';
@@ -59,8 +60,10 @@ export function InventoryView({ inventory, consumables, stats, unlockedTalents, 
   const activeCount = tab === 'Loot' ? filteredLoot.length : tab === 'Equipment' ? filteredGear.length : filteredPotions.length;
 
   const renderLootCard = ({ item, quantity }: { item: (typeof LOOT_ITEMS)[number]; quantity: number }) => {
-    const visual = lootVisual(item.id); const protectedItem = item.lootType === 'boss-trophy' || item.autoSellPolicy === 'protected';
-    return <ItemCard key={item.id} title={item.name} icon={visual.icon} color={visual.color} background={visual.background} artCategory="loot" assetId={item.id} quantity={quantity} selected={selectedId === item.id} onSelect={() => setSelectedId(item.id)} className={protectedItem ? 'is-trophy' : ''}><span>{number(item.sellPrice)} Gold each</span>{protectedItem && <small><Trophy size={13} />Blacksmith Material</small>}<span>{number(item.sellPrice * quantity)} Gold total</span></ItemCard>;
+    const protectedItem = item.lootType === 'boss-trophy' || item.autoSellPolicy === 'protected';
+    const baseTotal = item.sellPrice * quantity;
+    const adjustedTotal = adjustedLootSale(baseTotal, bonuses.lootSaleIncrease);
+    return <LootItemCard key={item.id} item={item} quantity={quantity} selected={selectedId === item.id} onSelect={() => setSelectedId(item.id)} totalValue={baseTotal} adjustedTotal={adjustedTotal} className={protectedItem ? 'is-trophy' : ''} />;
   };
 
   return <main className="inventory-v163">
