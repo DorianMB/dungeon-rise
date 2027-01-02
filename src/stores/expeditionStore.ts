@@ -8,7 +8,7 @@ import { DUNGEONS, getTreasureReward } from '../data/dungeons';
 import { MONSTERS } from '../data/monsters';
 import { MONSTER_PASSIVE_ABILITIES } from '../data/monsterAbilities';
 import { PLAYER } from '../data/player';
-import { adjustedLootSale, adjustedPotionPrice, applyFractionalReward, calculatePlayerStats } from '../game/formulas/stats';
+import { adjustedLootSale, adjustedPotionPrice, applyFractionalReward, calculatePlayerStats, calculatePotionHealing } from '../game/formulas/stats';
 import { CONSUMABLES, EQUIPMENT } from '../data/equipment';
 import { generateRooms } from '../game/systems/exploration/dungeonGenerator';
 import { createCombatant, predictCombatOutcome } from '../game/systems/combat/engine';
@@ -18,6 +18,7 @@ import type { Inventory, LootDrop } from '../game/models/item';
 import type { GuildUpgradeId } from '../game/models/guild';
 import { addItems, inventoryValue } from '../game/systems/inventory/inventory';
 import { rollLoot } from '../game/systems/loot/loot';
+import { addDiscoveredTalisman, attemptDungeonTalismanDiscovery, getTalismanBonuses } from '../game/systems/talisman/legendaryTalismans';
 import { deleteSavedGame, getEncryptedSave, loadGame, saveGame, validateSaveFile } from '../services/save/saveService';
 import { resaleValue } from '../game/systems/economy/transactions';
 import { TALENTS } from '../data/talents';
@@ -50,7 +51,7 @@ let performingAutomationTransition = false;
 const equipmentUpgradeTransactionsInFlight = new Set<string>();
 
 interface ExpeditionStore {
-  totalXp: number; gold: number; combatSpeed: CombatSpeed; completedDungeonIds: string[]; ownedEquipment: typeof PLAYER.initialState.ownedEquipment; equipmentUpgradeRanks: Record<string, number>;
+  totalXp: number; gold: number; combatSpeed: CombatSpeed; completedDungeonIds: string[]; discoveredTalismanIds: string[]; ownedEquipment: typeof PLAYER.initialState.ownedEquipment; equipmentUpgradeRanks: Record<string, number>;
   equippedWeaponId: string; equippedArmorId: string; level: number; availableTalentPoints: number; unlockedTalents: string[];
   expedition: ExpeditionState | null; activeExpeditionMarker: ActiveExpeditionSave | null; expeditionAbandoned: boolean;
   guild: GuildState; guildWriterActive: boolean;
@@ -72,6 +73,7 @@ interface ExpeditionStore {
   useConsumable: (itemId: string) => ConsumableUseResult; useAutomationConsumable: (itemId: string) => Promise<ConsumableUseResult>; equipEquipment: (itemId: string) => boolean; sellEquipment: (itemId: string) => boolean;
   sellLoot: (itemId: string, quantity: number) => boolean; sellAllLoot: () => boolean; sellAllOrdinaryLoot: () => boolean;
   startExpedition: (dungeonId: string, random?: () => number, automated?: boolean) => Promise<void>;
+  discoverTalisman: (talismanId: string) => boolean;
   finalizeAutoExpeditionResult: (expedition: ExpeditionState, outcome: 'victory' | 'retreat' | 'defeat') => Promise<void>;
   startAutoExpeditionSession: (dungeonId: string) => Promise<void>; runAutoExpeditionRestart: (sessionId: string) => Promise<void>; stopAutoExpeditionSession: (reason?: string) => void; dismissAutoExpeditionSession: () => void;
   resolveCombat: (result: 'victory' | 'defeat', currentHp: number, elapsedMs: number) => Promise<void>;
@@ -92,8 +94,8 @@ interface ExpeditionStore {
 }
 export type ConsumableUseResult = { ok: true; kind: 'healed'; amount: number } | { ok: true; kind: 'boost'; stat: 'attack' | 'defense'; amount: number } | { ok: false; reason: 'unavailable' | 'not-owned' | 'full-health' | 'already-active' | 'save-failed' };
 function bonusesFor(state: Pick<ExpeditionStore, 'unlockedTalents'>) { return getTalentBonuses(state.unlockedTalents, TALENTS); }
-function currentPlayerStats(state: Pick<ExpeditionStore, 'equippedWeaponId' | 'equippedArmorId' | 'unlockedTalents' | 'equipmentUpgradeRanks'>, temporary: { attack?: number; defense?: number } = {}) {
-  return calculatePlayerStats(PLAYER.baseStats, { ...PLAYER.initialState, equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId }, EQUIPMENT, bonusesFor(state), temporary, state.equipmentUpgradeRanks);
+function currentPlayerStats(state: Pick<ExpeditionStore, 'equippedWeaponId' | 'equippedArmorId' | 'unlockedTalents' | 'equipmentUpgradeRanks' | 'expedition'>, temporary: { attack?: number; defense?: number } = {}, talismanBonuses = state.expedition?.talismanBonuses ?? getTalismanBonuses([])) {
+  return calculatePlayerStats(PLAYER.baseStats, { ...PLAYER.initialState, equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId }, EQUIPMENT, bonusesFor(state), temporary, state.equipmentUpgradeRanks, talismanBonuses);
 }
 function prepareConsumableUse(state: ExpeditionStore, itemId: string, allowedPhases: readonly ExpeditionState['phase'][] = ['decision']): { result: ConsumableUseResult; inventory: Inventory; expedition: ExpeditionState | null } {
   const item = CONSUMABLES.find((entry) => entry.id === itemId);
@@ -104,7 +106,7 @@ function prepareConsumableUse(state: ExpeditionStore, itemId: string, allowedPha
   if (item.effect === 'heal') {
     const maxHp = currentPlayerStats(state).maxHp;
     if (expedition.currentHp >= maxHp) return { result: { ok: false, reason: 'full-health' }, inventory: state.consumables, expedition };
-    const restored = Math.min(item.healing + bonusesFor(state).potionHealing, maxHp - expedition.currentHp);
+    const restored = Math.min(calculatePotionHealing(item.healing, bonusesFor(state).potionHealing, expedition.talismanBonuses.potionHealing), maxHp - expedition.currentHp);
     return { result: { ok: true, kind: 'healed', amount: restored }, inventory: consumeOne(state.consumables, itemId), expedition: { ...expedition, currentHp: expedition.currentHp + restored, roomHealingMessages: [...expedition.roomHealingMessages, `${item.name}: Restored ${restored} HP`] } };
   }
   if (item.effect === 'attack-boost') {
@@ -153,7 +155,7 @@ let recruitmentSlotPurchaseInFlight = false;
 const consumablePurchasesInFlight = new Set<string>();
 const markerFromExpedition = (expedition: ExpeditionState): ActiveExpeditionSave => ({ id: expedition.id, dungeonId: expedition.dungeonId, completedRooms: expedition.completedRooms, temporaryGold: expedition.temporaryGold, loot: expedition.loot, earnedXp: expedition.earnedXp, activeElapsedMs: expedition.activeElapsedMs });
 const markerFromState = (state: ExpeditionStore): ActiveExpeditionSave | null => state.expedition && state.expedition.phase !== 'result' ? markerFromExpedition(state.expedition) : state.activeExpeditionMarker;
-const initialRoomState = (id: string, dungeonId: string, rooms: RoomDefinition[], currentHp: number, incomeSource: 'personalManual' | 'personalAuto'): ExpeditionState => ({ id, dungeonId, rooms, currentRoomIndex: 0, completedRooms: 0, defeatedMonsters: 0, temporaryGold: 0, earnedXp: 0, startedAt: Date.now(), activeElapsedMs: 0, currentHp, phase: 'room', securedGold: 0, lostGold: 0, loot: [], currentRoomLoot: [], roomHealingMessages: [], currentRoomGoldReward: 0, currentRoomXpReward: 0, temporaryAttackBonus: 0, temporaryDefenseBonus: 0, goldRemainder: 0, incomeSource, incomeAttribution: { personalManual: { directGold: 0, loot: [] }, personalAuto: { directGold: 0, loot: [] } } });
+const initialRoomState = (id: string, dungeonId: string, rooms: RoomDefinition[], currentHp: number, incomeSource: 'personalManual' | 'personalAuto', talismanBonuses: ExpeditionState['talismanBonuses']): ExpeditionState => ({ id, dungeonId, rooms, currentRoomIndex: 0, completedRooms: 0, defeatedMonsters: 0, temporaryGold: 0, earnedXp: 0, startedAt: Date.now(), activeElapsedMs: 0, currentHp, phase: 'room', securedGold: 0, lostGold: 0, loot: [], currentRoomLoot: [], roomHealingMessages: [], currentRoomGoldReward: 0, currentRoomXpReward: 0, temporaryAttackBonus: 0, temporaryDefenseBonus: 0, goldRemainder: 0, incomeSource, talismanBonuses, incomeAttribution: { personalManual: { directGold: 0, loot: [] }, personalAuto: { directGold: 0, loot: [] } } });
 function summarizeOfflineProgress(before: GuildState, after: GuildState, realElapsedMs: number, simulatedMs: number): OfflineProgressSummary | null {
   const previous = new Map(before.explorers.map((explorer) => [explorer.id, explorer]));
   const levelUps: OfflineProgressSummary['levelUps'] = [];
@@ -195,25 +197,25 @@ function encounterForRoom(room: RoomDefinition) {
 function startRoomCombat(state: ExpeditionStore, expedition: ExpeditionState, room: RoomDefinition): void {
   const monster = encounterForRoom(room); if (!monster) return;
   const talents = bonusesFor(state);
-  const stats = currentPlayerStats(state, { attack: expedition.temporaryAttackBonus, defense: expedition.temporaryDefenseBonus });
+  const stats = currentPlayerStats(state, { attack: expedition.temporaryAttackBonus, defense: expedition.temporaryDefenseBonus }, expedition.talismanBonuses);
   useCombatStore.getState().startCombat(
     createCombatant('player', stats, expedition.currentHp), createCombatant(monster.id, monster.stats), 'Explorer', monster.name,
-    { isBoss: room.type === 'boss', bossAttackBonus: talents.bossAttack, openingStrikeDamage: talents.openingStrikeDamage, firstHitReduction: talents.firstHitReduction, bossDamageReduction: talents.bossDamageReduction, regularDamageReduction: talents.regularDamageReduction, enemyAttackIntervalIncrease: talents.enemyAttackIntervalIncrease, enemyPassives: monster.passiveIds.map((id) => MONSTER_PASSIVE_ABILITIES[id]) },
+    { isBoss: room.type === 'boss', bossAttackBonus: talents.bossAttack, finalBossAttackPercentBonus: expedition.talismanBonuses.finalBossAttack, incomingDamageReduction: expedition.talismanBonuses.incomingDamageReduction, openingStrikeDamage: talents.openingStrikeDamage, firstHitReduction: talents.firstHitReduction, bossDamageReduction: talents.bossDamageReduction, regularDamageReduction: talents.regularDamageReduction, enemyAttackIntervalIncrease: talents.enemyAttackIntervalIncrease, enemyPassives: monster.passiveIds.map((id) => MONSTER_PASSIVE_ABILITIES[id]) },
     state.combatSpeed,
     getUnlockedCombatSpeeds(state.unlockedTalents, TALENTS),
   );
 }
-function rulesForRoom(state: ExpeditionStore, room: RoomDefinition) {
+function rulesForRoom(state: ExpeditionStore, room: RoomDefinition, expedition: ExpeditionState) {
   const monster = encounterForRoom(room);
   if (!monster) return undefined;
   const talents = bonusesFor(state);
-  return { monster, rules: { isBoss: room.type === 'boss', bossAttackBonus: talents.bossAttack, openingStrikeDamage: talents.openingStrikeDamage, firstHitReduction: talents.firstHitReduction, bossDamageReduction: talents.bossDamageReduction, regularDamageReduction: talents.regularDamageReduction, enemyAttackIntervalIncrease: talents.enemyAttackIntervalIncrease, enemyPassives: monster.passiveIds.map((id) => MONSTER_PASSIVE_ABILITIES[id]) } };
+  return { monster, rules: { isBoss: room.type === 'boss', bossAttackBonus: talents.bossAttack, finalBossAttackPercentBonus: expedition.talismanBonuses.finalBossAttack, incomingDamageReduction: expedition.talismanBonuses.incomingDamageReduction, openingStrikeDamage: talents.openingStrikeDamage, firstHitReduction: talents.firstHitReduction, bossDamageReduction: talents.bossDamageReduction, regularDamageReduction: talents.regularDamageReduction, enemyAttackIntervalIncrease: talents.enemyAttackIntervalIncrease, enemyPassives: monster.passiveIds.map((id) => MONSTER_PASSIVE_ABILITIES[id]) } };
 }
 function predictRoom(state: ExpeditionStore, expedition: ExpeditionState, room: RoomDefinition, currentHp: number): CombatPrediction {
   try {
-    const setup = rulesForRoom(state, room);
+    const setup = rulesForRoom(state, room, expedition);
     if (!setup) return { status: 'unavailable', reason: 'The next room has no valid combat encounter.' };
-    const stats = currentPlayerStats(state, { attack: expedition.temporaryAttackBonus, defense: expedition.temporaryDefenseBonus });
+    const stats = currentPlayerStats(state, { attack: expedition.temporaryAttackBonus, defense: expedition.temporaryDefenseBonus }, expedition.talismanBonuses);
     return predictCombatOutcome(createCombatant('player', stats, currentHp), createCombatant(setup.monster.id, setup.monster.stats), setup.rules, { player: 'Explorer', enemy: setup.monster.name });
   } catch (error) {
     return { status: 'unavailable', reason: error instanceof Error ? error.message : 'The combat state could not be simulated.' };
@@ -249,7 +251,7 @@ function expeditionWithPlannedBuffs(expedition: ExpeditionState, itemIds: readon
   }, expedition);
 }
 export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
-  totalXp: PLAYER.initialState.totalXp, gold: PLAYER.initialState.gold, combatSpeed: 1, completedDungeonIds: [...PLAYER.initialState.completedDungeonIds], ownedEquipment: PLAYER.initialState.ownedEquipment, equipmentUpgradeRanks: {}, incomeStatistics: createEmptyIncomeStatistics(), xpRemainder: 0,
+  totalXp: PLAYER.initialState.totalXp, gold: PLAYER.initialState.gold, combatSpeed: 1, completedDungeonIds: [...PLAYER.initialState.completedDungeonIds], discoveredTalismanIds: [], ownedEquipment: PLAYER.initialState.ownedEquipment, equipmentUpgradeRanks: {}, incomeStatistics: createEmptyIncomeStatistics(), xpRemainder: 0,
   equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, level: PLAYER.initialState.level, availableTalentPoints: PLAYER.initialState.availableTalentPoints, unlockedTalents: PLAYER.initialState.unlockedTalents,
   guild: createEmptyGuildState(), guildWriterActive: false, recruitmentSlotUnlockInFlight: false,
   guildProcessedAtMs: processedGuildTimeMs, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false, uiPreferences: DEFAULT_UI_PREFERENCES,
@@ -264,7 +266,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
         const startupNow = Date.now();
         if (!save) {
           processedGuildTimeMs = startupNow;
-          set({ guildProcessedAtMs: startupNow, automationSettings: DEFAULT_AUTOMATION_SETTINGS, uiPreferences: DEFAULT_UI_PREFERENCES, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: null, economySettlementInFlight: false, economySettlementReport: null, incomeStatistics: createEmptyIncomeStatistics(), xpRemainder: 0, hydrated: true, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false, saveError: null });
+          set({ discoveredTalismanIds: [], guildProcessedAtMs: startupNow, automationSettings: DEFAULT_AUTOMATION_SETTINGS, uiPreferences: DEFAULT_UI_PREFERENCES, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: null, economySettlementInFlight: false, economySettlementReport: null, incomeStatistics: createEmptyIncomeStatistics(), xpRemainder: 0, hydrated: true, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false, saveError: null });
           return;
         }
         const level = getLevelFromXp(save.totalXp); const unlockedTalents = [...new Set(save.unlockedTalents)];
@@ -273,7 +275,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
         const combatSpeed = allowedSpeeds.includes(save.combatSpeed) ? save.combatSpeed : 1;
         const pointIsValid = save.guildProcessedAtMs !== null && Number.isSafeInteger(save.guildProcessedAtMs) && save.guildProcessedAtMs >= 0 && save.guildProcessedAtMs <= startupNow;
         processedGuildTimeMs = pointIsValid ? (save.guildProcessedAtMs ?? startupNow) : startupNow;
-        set({ gold: save.gold, totalXp: save.totalXp, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, ownedEquipment: save.ownedEquipment, equipmentUpgradeRanks: save.equipmentUpgradeRanks, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level, availableTalentPoints, unlockedTalents, guild: save.guild, guildProcessedAtMs: processedGuildTimeMs, automationSettings: save.automationSettings, incomeStatistics: save.incomeStatistics, xpRemainder: save.xpRemainder, uiPreferences: save.uiPreferences, combatSpeed, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: save.lastEconomySettlementId ?? null, economySettlementInFlight: false, economySettlementReport: null, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: save.schemaVersion !== 18, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: save.activeExpedition !== null, lastSavedAt: save.savedAt });
+        set({ gold: save.gold, totalXp: save.totalXp, inventory: save.inventory, consumables: save.consumables, completedDungeonIds: save.completedDungeonIds, discoveredTalismanIds: save.discoveredTalismanIds, ownedEquipment: save.ownedEquipment, equipmentUpgradeRanks: save.equipmentUpgradeRanks, equippedWeaponId: save.equippedWeaponId, equippedArmorId: save.equippedArmorId, level, availableTalentPoints, unlockedTalents, guild: save.guild, guildProcessedAtMs: processedGuildTimeMs, automationSettings: save.automationSettings, incomeStatistics: save.incomeStatistics, xpRemainder: save.xpRemainder, uiPreferences: save.uiPreferences, combatSpeed, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: save.lastEconomySettlementId ?? null, economySettlementInFlight: false, economySettlementReport: null, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: save.schemaVersion !== 19, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: save.activeExpedition !== null, lastSavedAt: save.savedAt });
         useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
         useCombatStore.getState().selectSpeed(combatSpeed);
         const locked = await withGuildInitializationLock(async () => {
@@ -295,16 +297,16 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
           const advancedGuild = advanceGuildState(latestSave.guild, simulatedMs);
           processedGuildTimeMs = now;
           const offlineSummary = summarizeOfflineProgress(latestSave.guild, advancedGuild, realElapsedMs, simulatedMs);
-          set({ gold: latestSave.gold, totalXp: latestSave.totalXp, combatSpeed: latestCombatSpeed, inventory: latestSave.inventory, consumables: latestSave.consumables, completedDungeonIds: latestSave.completedDungeonIds, ownedEquipment: latestSave.ownedEquipment, equipmentUpgradeRanks: latestSave.equipmentUpgradeRanks, equippedWeaponId: latestSave.equippedWeaponId, equippedArmorId: latestSave.equippedArmorId, level: latestLevel, availableTalentPoints: latestAvailablePoints, unlockedTalents: latestTalents, guild: advancedGuild, guildProcessedAtMs: now, offlineSummary, offlineProgressCalculating: realElapsedMs > 0, offlineProgressError: null, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: latestSave.activeExpedition !== null, lastSavedAt: latestSave.savedAt });
+          set({ gold: latestSave.gold, totalXp: latestSave.totalXp, combatSpeed: latestCombatSpeed, inventory: latestSave.inventory, consumables: latestSave.consumables, completedDungeonIds: latestSave.completedDungeonIds, discoveredTalismanIds: latestSave.discoveredTalismanIds, ownedEquipment: latestSave.ownedEquipment, equipmentUpgradeRanks: latestSave.equipmentUpgradeRanks, equippedWeaponId: latestSave.equippedWeaponId, equippedArmorId: latestSave.equippedArmorId, level: latestLevel, availableTalentPoints: latestAvailablePoints, unlockedTalents: latestTalents, guild: advancedGuild, guildProcessedAtMs: now, offlineSummary, offlineProgressCalculating: realElapsedMs > 0, offlineProgressError: null, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: latestSave.activeExpedition !== null, lastSavedAt: latestSave.savedAt });
           useCombatStore.getState().setAllowedSpeeds(latestAllowedSpeeds);
           useCombatStore.getState().selectSpeed(latestCombatSpeed);
-          const needsWrite = latestSave.schemaVersion !== 18 || !validPoint || realElapsedMs > 0 || latestSave.activeExpedition !== null;
+          const needsWrite = latestSave.schemaVersion !== 19 || !validPoint || realElapsedMs > 0 || latestSave.activeExpedition !== null;
           if (needsWrite && !await get().persist()) throw new Error(get().saveError ?? 'Unable to save offline progression.');
           set({ offlineProgressCalculating: false, offlineProgressError: null });
         });
         if (!locked.acquired) {
           processedGuildTimeMs = pointIsValid ? (save.guildProcessedAtMs ?? startupNow) : startupNow;
-          set({ guildProcessedAtMs: processedGuildTimeMs, offlineSummary: null, offlineProgressCalculating: false, offlineProgressError: null, needsSaveMigration: save.schemaVersion !== 18 });
+          set({ guildProcessedAtMs: processedGuildTimeMs, offlineSummary: null, offlineProgressCalculating: false, offlineProgressError: null, needsSaveMigration: save.schemaVersion !== 19 });
         }
         set({ hydrated: true });
       } catch (error) {
@@ -483,6 +485,12 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
       set({ autoExpeditionSession: { ...latest, status: 'countdown', nextStartAt: performance.now() + 2_000, stopReason: null } });
     }
   },
+  discoverTalisman: (talismanId) => {
+    const updated = addDiscoveredTalisman(get().discoveredTalismanIds, talismanId);
+    if (!updated.added) return false;
+    set({ discoveredTalismanIds: updated.discoveredTalismanIds });
+    return true;
+  },
   startExpedition: async (dungeonId, random, automated = false) => {
     const state = get();
     if (state.economySettlementInFlight || state.activeExpeditionMarker || (state.expedition !== null && state.expedition.phase !== 'result')) return;
@@ -492,8 +500,8 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
       set({ automationNotice: !state.completedDungeonIds.includes(dungeonId) ? 'Automation requires a personally completed dungeon.' : !state.unlockedTalents.includes('auto-advance') ? 'Unlock Auto Advance to automate expeditions.' : 'Enable Auto Advance in Automation Settings first.' });
       return;
     }
-    const rooms = generateRooms(dungeon, random); const stats = currentPlayerStats(state);
-    const expedition = initialRoomState(crypto.randomUUID(), dungeon.id, rooms, stats.maxHp, automated ? 'personalAuto' : 'personalManual');
+    const rooms = generateRooms(dungeon, random); const talismanBonuses = getTalismanBonuses(state.discoveredTalismanIds); const stats = currentPlayerStats(state, {}, talismanBonuses);
+    const expedition = initialRoomState(crypto.randomUUID(), dungeon.id, rooms, stats.maxHp, automated ? 'personalAuto' : 'personalManual', talismanBonuses);
     set({ uiPreferences: { ...state.uiPreferences, exploration: { ...state.uiPreferences.exploration, lastDungeonId: dungeonId } } });
     const plannedStartItems = automated ? plannedStatPotionIds(state, expedition, 'expedition-start') : [];
     const predictedStartExpedition = expeditionWithPlannedBuffs(expedition, plannedStartItems);
@@ -590,11 +598,17 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     const room = expedition.rooms[expedition.currentRoomIndex]; if (room.type === 'treasure') return;
     const target = encounterForRoom(room); if (!target) return;
     const victory = result === 'victory'; const talents = bonusesFor(state);
-    const xpCalculation = victory ? applyFractionalReward(target.xpReward, talents.xpRewardIncrease, state.xpRemainder) : { reward: 0, remainder: state.xpRemainder };
-    const goldCalculation = victory ? applyFractionalReward(target.goldReward, talents.goldRewardIncrease, expedition.goldRemainder) : { reward: 0, remainder: expedition.goldRemainder };
+    const xpCalculation = victory ? applyFractionalReward(target.xpReward, talents.xpRewardIncrease + expedition.talismanBonuses.personalXp, state.xpRemainder) : { reward: 0, remainder: state.xpRemainder };
+    const goldCalculation = victory ? applyFractionalReward(target.goldReward, talents.goldRewardIncrease + expedition.talismanBonuses.personalGold, expedition.goldRemainder) : { reward: 0, remainder: expedition.goldRemainder };
     const earnedXp = xpCalculation.reward;
     const tempGold = goldCalculation.reward;
     const drops = victory ? rollLoot(LOOT_TABLES[target.id], Math.random, talents.lootChanceIncrease) : [];
+    // Keep ordinary loot RNG draws in their existing order; talisman discovery is an independent final roll.
+    const isFinalBossVictory = victory && room.type === 'boss' && target.isBoss && expedition.currentRoomIndex === expedition.rooms.length - 1;
+    const talismanDrop = isFinalBossVictory
+      ? attemptDungeonTalismanDiscovery(expedition.dungeonId, state.discoveredTalismanIds)
+      : undefined;
+    const discoveredTalismanId = talismanDrop && get().discoverTalisman(talismanDrop.id) ? talismanDrop.id : undefined;
     const expeditionLoot = addItems(expedition.loot, drops);
     const incomeSource = expedition.incomeSource;
     const sourceIncome = expedition.incomeAttribution[incomeSource];
@@ -616,9 +630,9 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     if (!victory) {
       terminalOutcome = 'defeat';
       set({ expedition: { ...updated, phase: 'result', result: 'failed', lostGold: updated.temporaryGold, temporaryGold: 0, temporaryAttackBonus: 0, temporaryDefenseBonus: 0 }, activeExpeditionMarker: null, lastLostLoot: expeditionLoot, lootValue: adjustedLootSale(inventoryValue(expeditionLoot, LOOT_ITEMS), talents.lootSaleIncrease), totalXp, xpRemainder: xpCalculation.remainder, incomeStatistics, level, availableTalentPoints, automationArmed: false, automationTransitionDueAt: null });
-    } else if (room.type === 'boss') {
+    } else if (isFinalBossVictory) {
       terminalOutcome = 'victory';
-      set({ expedition: { ...updated, phase: 'result', result: 'completed', securedGold: updated.temporaryGold, temporaryGold: 0, temporaryAttackBonus: 0, temporaryDefenseBonus: 0 }, activeExpeditionMarker: null, inventory: addItems(state.inventory, expeditionLoot), lastLoot: expeditionLoot, lootValue: adjustedLootSale(inventoryValue(expeditionLoot, LOOT_ITEMS), talents.lootSaleIncrease), totalXp, xpRemainder: xpCalculation.remainder, incomeStatistics: secureExpeditionIncome(incomeStatistics, updated), level, availableTalentPoints, gold: state.gold + updated.temporaryGold, completedDungeonIds, guild, automationArmed: false, automationTransitionDueAt: null });
+      set({ expedition: { ...updated, phase: 'result', result: 'completed', securedGold: updated.temporaryGold, temporaryGold: 0, temporaryAttackBonus: 0, temporaryDefenseBonus: 0, ...(discoveredTalismanId ? { discoveredTalismanId } : {}) }, activeExpeditionMarker: null, inventory: addItems(state.inventory, expeditionLoot), lastLoot: expeditionLoot, lootValue: adjustedLootSale(inventoryValue(expeditionLoot, LOOT_ITEMS), talents.lootSaleIncrease), totalXp, xpRemainder: xpCalculation.remainder, incomeStatistics: secureExpeditionIncome(incomeStatistics, updated), level, availableTalentPoints, gold: state.gold + updated.temporaryGold, completedDungeonIds, guild, automationArmed: false, automationTransitionDueAt: null });
     } else set({ expedition: { ...updated, phase: 'decision' }, totalXp, xpRemainder: xpCalculation.remainder, incomeStatistics, level, availableTalentPoints, automationTransitionDueAt: state.automationArmed ? performance.now() + 1_000 : null });
     terminalExpedition = get().expedition;
     useCombatStore.getState().reset();
@@ -630,6 +644,8 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     if (!expedition || expedition.phase !== 'room' || expedition.rooms[expedition.currentRoomIndex]?.type !== 'treasure') return;
     const talents = bonusesFor(state);
     const reward = getTreasureReward(expedition.dungeonId);
+    const goldCalculation = applyFractionalReward(reward.goldReward, expedition.talismanBonuses.personalGold, expedition.goldRemainder);
+    const bonusGoldReward = goldCalculation.reward;
     const baseDrops = rollLoot(treasureTable(reward), Math.random, talents.lootChanceIncrease);
     const extraTreasureItems = talents.treasureItems.map((item) => ({ itemId: item.itemId, quantity: item.quantity }));
     const drops = addItems(baseDrops, extraTreasureItems);
@@ -637,7 +653,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     const roomHealingMessages = restingHeal > 0 ? [...expedition.roomHealingMessages, `Resting Place: Restored ${restingHeal} HP`] : expedition.roomHealingMessages;
     const incomeSource = expedition.incomeSource;
     const sourceIncome = expedition.incomeAttribution[incomeSource];
-    set({ expedition: { ...expedition, incomeAttribution: { ...expedition.incomeAttribution, [incomeSource]: { directGold: sourceIncome.directGold + reward.goldReward, loot: addItems(sourceIncome.loot, drops) } }, loot: addItems(expedition.loot, drops), currentRoomLoot: drops, currentHp: expedition.currentHp + restingHeal, roomHealingMessages, currentRoomGoldReward: reward.goldReward, currentRoomXpReward: 0, temporaryGold: expedition.temporaryGold + reward.goldReward, completedRooms: expedition.completedRooms + 1, phase: 'decision' }, automationTransitionDueAt: state.automationArmed ? performance.now() + 1_000 : null });
+    set({ expedition: { ...expedition, goldRemainder: goldCalculation.remainder, incomeAttribution: { ...expedition.incomeAttribution, [incomeSource]: { directGold: sourceIncome.directGold + bonusGoldReward, loot: addItems(sourceIncome.loot, drops) } }, loot: addItems(expedition.loot, drops), currentRoomLoot: drops, currentHp: expedition.currentHp + restingHeal, roomHealingMessages, currentRoomGoldReward: bonusGoldReward, currentRoomXpReward: 0, temporaryGold: expedition.temporaryGold + bonusGoldReward, completedRooms: expedition.completedRooms + 1, phase: 'decision' }, automationTransitionDueAt: state.automationArmed ? performance.now() + 1_000 : null });
     void get().persist();
   },
   collectTreasure: () => get().resolveTreasureRoom(),
@@ -1071,12 +1087,12 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     useCombatStore.getState().reset();
     useCombatStore.getState().setAllowedSpeeds([1]);
     useCombatStore.getState().selectSpeed(1);
-    set({ gold: PLAYER.initialState.gold, totalXp: PLAYER.initialState.totalXp, combatSpeed: 1, inventory: [], consumables: [], ownedEquipment: PLAYER.initialState.ownedEquipment.map((item) => ({ ...item })), equipmentUpgradeRanks: {}, equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, completedDungeonIds: [], level: 1, availableTalentPoints: 0, unlockedTalents: [], guild: createEmptyGuildState(), guildProcessedAtMs: processedGuildTimeMs, incomeStatistics: createEmptyIncomeStatistics(), xpRemainder: 0, automationSettings: DEFAULT_AUTOMATION_SETTINGS, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: null, economySettlementInFlight: false, economySettlementReport: null, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'idle', saveError: null, lastSavedAt: null });
+    set({ gold: PLAYER.initialState.gold, totalXp: PLAYER.initialState.totalXp, combatSpeed: 1, inventory: [], consumables: [], ownedEquipment: PLAYER.initialState.ownedEquipment.map((item) => ({ ...item })), equipmentUpgradeRanks: {}, equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, completedDungeonIds: [], discoveredTalismanIds: [], level: 1, availableTalentPoints: 0, unlockedTalents: [], guild: createEmptyGuildState(), guildProcessedAtMs: processedGuildTimeMs, incomeStatistics: createEmptyIncomeStatistics(), xpRemainder: 0, automationSettings: DEFAULT_AUTOMATION_SETTINGS, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: null, economySettlementInFlight: false, economySettlementReport: null, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'idle', saveError: null, lastSavedAt: null });
   },
   persist: async () => {
     const requestId = ++latestPersistRequest; const state = get(); set({ saveStatus: 'saving', saveError: null });
     try {
-      const savedAt = await saveGame({ gold: state.gold, totalXp: state.totalXp, inventory: state.inventory, consumables: state.consumables, ownedEquipment: state.ownedEquipment, equipmentUpgradeRanks: sanitizeEquipmentUpgradeRanks(state.equipmentUpgradeRanks, state.ownedEquipment, EQUIPMENT), equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId, completedDungeonIds: state.completedDungeonIds, combatSpeed: state.combatSpeed, level: getLevelFromXp(state.totalXp), availableTalentPoints: getAvailableTalentPoints(getLevelFromXp(state.totalXp), state.unlockedTalents, TALENTS), unlockedTalents: state.unlockedTalents, activeExpedition: markerFromState(state), guild: state.guild, guildProcessedAtMs: Math.max(0, Math.floor(processedGuildTimeMs)), automationSettings: state.automationSettings, lastEconomySettlementId: state.lastEconomySettlementId, xpRemainder: state.xpRemainder, incomeStatistics: state.incomeStatistics, uiPreferences: state.uiPreferences });
+      const savedAt = await saveGame({ gold: state.gold, totalXp: state.totalXp, inventory: state.inventory, consumables: state.consumables, ownedEquipment: state.ownedEquipment, equipmentUpgradeRanks: sanitizeEquipmentUpgradeRanks(state.equipmentUpgradeRanks, state.ownedEquipment, EQUIPMENT), equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId, completedDungeonIds: state.completedDungeonIds, discoveredTalismanIds: state.discoveredTalismanIds, combatSpeed: state.combatSpeed, level: getLevelFromXp(state.totalXp), availableTalentPoints: getAvailableTalentPoints(getLevelFromXp(state.totalXp), state.unlockedTalents, TALENTS), unlockedTalents: state.unlockedTalents, activeExpedition: markerFromState(state), guild: state.guild, guildProcessedAtMs: Math.max(0, Math.floor(processedGuildTimeMs)), automationSettings: state.automationSettings, lastEconomySettlementId: state.lastEconomySettlementId, xpRemainder: state.xpRemainder, incomeStatistics: state.incomeStatistics, uiPreferences: state.uiPreferences });
       if (requestId === latestPersistRequest) {
         set({ saveStatus: 'success', saveError: null, lastSavedAt: savedAt, needsSaveMigration: false });
         window.clearTimeout(saveStatusResetTimer);
@@ -1102,18 +1118,18 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     const combatSpeed = allowedSpeeds.includes(imported.combatSpeed) ? imported.combatSpeed : 1;
     processedGuildTimeMs = Date.now();
     const equipmentUpgradeRanks = sanitizeEquipmentUpgradeRanks(imported.equipmentUpgradeRanks, imported.ownedEquipment, EQUIPMENT);
-    const savedAt = await saveGame({ gold: imported.gold, totalXp: imported.totalXp, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equipmentUpgradeRanks, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, level, availableTalentPoints, unlockedTalents, activeExpedition: null, combatSpeed, guild: importedGuild, guildProcessedAtMs: processedGuildTimeMs, automationSettings: imported.automationSettings, lastEconomySettlementId: imported.lastEconomySettlementId ?? null, xpRemainder: imported.xpRemainder, incomeStatistics: imported.incomeStatistics, uiPreferences: imported.uiPreferences });
+    const savedAt = await saveGame({ gold: imported.gold, totalXp: imported.totalXp, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equipmentUpgradeRanks, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, discoveredTalismanIds: imported.discoveredTalismanIds, level, availableTalentPoints, unlockedTalents, activeExpedition: null, combatSpeed, guild: importedGuild, guildProcessedAtMs: processedGuildTimeMs, automationSettings: imported.automationSettings, lastEconomySettlementId: imported.lastEconomySettlementId ?? null, xpRemainder: imported.xpRemainder, incomeStatistics: imported.incomeStatistics, uiPreferences: imported.uiPreferences });
     useCombatStore.getState().reset();
     useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
     useCombatStore.getState().selectSpeed(combatSpeed);
-    set({ gold: imported.gold, totalXp: imported.totalXp, combatSpeed, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equipmentUpgradeRanks, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, level, availableTalentPoints, unlockedTalents, guild: importedGuild, guildProcessedAtMs: processedGuildTimeMs, automationSettings: imported.automationSettings, incomeStatistics: imported.incomeStatistics, xpRemainder: imported.xpRemainder, uiPreferences: imported.uiPreferences, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: imported.lastEconomySettlementId ?? null, economySettlementInFlight: false, economySettlementReport: null, offlineSummary: null, offlineProgressCalculating: false, offlineProgressError: null, needsSaveMigration: false, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: imported.activeExpedition !== null, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'success', saveError: null, lastSavedAt: savedAt });
+    set({ gold: imported.gold, totalXp: imported.totalXp, combatSpeed, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equipmentUpgradeRanks, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, discoveredTalismanIds: imported.discoveredTalismanIds, level, availableTalentPoints, unlockedTalents, guild: importedGuild, guildProcessedAtMs: processedGuildTimeMs, automationSettings: imported.automationSettings, incomeStatistics: imported.incomeStatistics, xpRemainder: imported.xpRemainder, uiPreferences: imported.uiPreferences, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: imported.lastEconomySettlementId ?? null, economySettlementInFlight: false, economySettlementReport: null, offlineSummary: null, offlineProgressCalculating: false, offlineProgressError: null, needsSaveMigration: false, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: imported.activeExpedition !== null, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'success', saveError: null, lastSavedAt: savedAt });
     latestPersistRequest += 1;
     window.clearTimeout(saveStatusResetTimer);
     saveStatusResetTimer = window.setTimeout(() => { if (get().saveStatus === 'success') set({ saveStatus: 'idle' }); }, 3000);
   },
   resetProgress: async () => {
     latestPersistRequest += 1; window.clearTimeout(saveStatusResetTimer); await deleteSavedGame(); processedGuildTimeMs = Date.now(); useCombatStore.getState().reset(); useCombatStore.getState().setAllowedSpeeds([1]); useCombatStore.getState().selectSpeed(1);
-    set({ gold: PLAYER.initialState.gold, totalXp: PLAYER.initialState.totalXp, combatSpeed: 1, inventory: [], consumables: [], ownedEquipment: PLAYER.initialState.ownedEquipment.map((item) => ({ ...item })), equipmentUpgradeRanks: {}, equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, completedDungeonIds: [], level: 1, availableTalentPoints: 0, unlockedTalents: [], guild: createEmptyGuildState(), guildProcessedAtMs: processedGuildTimeMs, incomeStatistics: createEmptyIncomeStatistics(), xpRemainder: 0, automationSettings: DEFAULT_AUTOMATION_SETTINGS, uiPreferences: DEFAULT_UI_PREFERENCES, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: null, economySettlementInFlight: false, economySettlementReport: null, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'idle', saveError: null, lastSavedAt: null });
+    set({ gold: PLAYER.initialState.gold, totalXp: PLAYER.initialState.totalXp, combatSpeed: 1, inventory: [], consumables: [], ownedEquipment: PLAYER.initialState.ownedEquipment.map((item) => ({ ...item })), equipmentUpgradeRanks: {}, equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, completedDungeonIds: [], discoveredTalismanIds: [], level: 1, availableTalentPoints: 0, unlockedTalents: [], guild: createEmptyGuildState(), guildProcessedAtMs: processedGuildTimeMs, incomeStatistics: createEmptyIncomeStatistics(), xpRemainder: 0, automationSettings: DEFAULT_AUTOMATION_SETTINGS, uiPreferences: DEFAULT_UI_PREFERENCES, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: null, economySettlementInFlight: false, economySettlementReport: null, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'idle', saveError: null, lastSavedAt: null });
   },
   setCombatSpeed: (speed) => {
     const state = get(); const allowedSpeeds = getUnlockedCombatSpeeds(state.unlockedTalents, TALENTS);

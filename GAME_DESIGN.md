@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.7.6.3
+- **Version du document :** 1.8.2
 - **Dernière mise à jour :** 2 janvier 2027
 - **Version du jeu validée :** V1.7.2 — Town & Exploration Overhaul (§46)
-- **Version cible du jeu :** V1.7.6.3 — Responsive & Performance (§55)
-- **Statut :** V1.7.2 validée par le joueur ; V1.7.3 à V1.7.6.3 documentées et compilées, en attente de playtest (§47–55). Versions précédentes conservées dans l’historique de ce document.
+- **Version cible du jeu :** V1.8.2 — Permanent Talisman Bonuses (§56)
+- **Statut :** V1.7.2 validée par le joueur ; les versions V1.7.3 à V1.8.2 sont documentées et compilées, en attente de playtest (§47–56). Versions précédentes conservées dans l’historique de ce document.
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1, le §46 l'overhaul Town & Exploration V1.7.2, le §47 l'overhaul Combat & Expedition V1.7.3, le §48 l'overhaul Inventory, Merchant, Blacksmith & Guild V1.7.4, le §49 le hotfix V1.7.4.1, le §50 le hotfix visuel V1.7.4.2, le §51 la refonte des talents V1.7.5, le §52 le correctif visuel de l'arbre de talents V1.7.5.1, le §53 les correctifs visuels V1.7.6.1, le §54 les améliorations UX V1.7.6.2 et le §55 la finalisation responsive et performance V1.7.6.3. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1, le §46 l'overhaul Town & Exploration V1.7.2, le §47 l'overhaul Combat & Expedition V1.7.3, le §48 l'overhaul Inventory, Merchant, Blacksmith & Guild V1.7.4, le §49 le hotfix V1.7.4.1, le §50 le hotfix visuel V1.7.4.2, le §51 la refonte des talents V1.7.5, le §52 le correctif visuel de l'arbre de talents V1.7.5.1, le §53 les correctifs visuels V1.7.6.1, le §54 les améliorations UX V1.7.6.2, le §55 la finalisation responsive et performance V1.7.6.3 et le §56 la fondation des talismans légendaires V1.8.1. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -2981,8 +2981,73 @@ Pendant un combat, la coque App n'écoute plus les objets complets du store comb
 
 Inventory, Merchant, Blacksmith, Talents, Guild, Settings et Income Statistics sont chargés à la demande dans sept chunks fonctionnels avec un fallback de chargement discret. Town, Exploration et les composants essentiels de combat restent dans le chunk initial. Le build observé produit un chunk initial d'environ 652 kB non compressé et 181 kB gzip ; Vite conserve un avertissement au seuil de 500 kB. Aucun outil d'analyse supplémentaire ni benchmark n'a été ajouté. Le découpage réduit le transfert initial, mais le chunk principal reste au-dessus du seuil d'avertissement.
 
-Le service de sauvegarde conserve sa file d'écriture séquentielle, son verrou et son chiffrement. Il prend maintenant un snapshot JSON indépendant avant les opérations asynchrones, afin que les objets métier utilisés ensuite ne puissent pas altérer le snapshot capturé. Un unique timer remplaçable gère l'expiration de l'indicateur de succès. Le format chiffré, l'import, l'export et les migrations restent au schéma 18 ; aucun contenu persistant n'est ajouté.
+À la V1.7.6.3, le service de sauvegarde conserve sa file d'écriture séquentielle, son verrou et son chiffrement, et prend un snapshot JSON indépendant avant les opérations asynchrones. Le schéma 18 est celui de cette version ; la collection de talismans et sa migration au schéma 19 sont décrites au §56.
 
 Les données de donjons, monstres, équipements et loots continuent d'être décrites par des listes à identifiants stables, et les calculs de statistiques restent centralisés. L'emplacement d'équipement conserve les deux catégories réellement définies (weapon et armor) ; aucun emplacement hypothétique n'a été ajouté. Les structures de talents et de contenus continuent à être présentées depuis leurs données existantes. Une abstraction générique des emplacements ou statistiques n'est pas ajoutée avant la définition de la V1.8.
 
 La compilation `npm.cmd run build` passe. Une tentative de lancer Microsoft Edge headless pour les vérifications visuelles n'a pas démarré : le processus graphique Chromium a terminé sur une erreur de GPU sous cet environnement. Aucune résolution, aucun parcours d'interface ni Safari iOS ne sont donc déclarés testés ; la validation visuelle reste à faire dans un navigateur normal.
+
+## 56. V1.8 — Legendary Talismans
+
+Cette section couvre la fondation **V1.8.1** et distingue les bonus ultérieurs des données déjà enregistrées.
+
+### 56.1. Collection et données
+
+Les talismans légendaires constituent une collection permanente séparée de l'inventaire. Une définition statique unique par donjon est publiée dans `src/data/legendaryTalismans.ts`; les identifiants de collection sont les seuls éléments persistés. Ils ne sont ni équipables, ni vendables, ni forgeables et ne modifient pas encore les statistiques.
+
+Les montants des effets sont des ratios décimaux : `0.02` signifie 2 %. Les probabilités de drop suivent la même convention, avec un tirage réussi uniquement quand `randomValue < dropChance`.
+
+| ID | Donjon | Boss final (ID) | Talisman | Drop | Effet(s) défini(s), inactif(s) en 1.8.1 |
+| --- | --- | --- | --- | ---: | --- |
+| `matriarchs-charm` | `rat-nest` | `rat-matriarch` | Matriarch's Charm | 2 % | +2 % Attack |
+| `forgotten-amulet` | `forgotten-caverns` | `goblin-chief` | Forgotten Amulet | 1,75 % | +2 % Defense |
+| `miners-heart` | `abandoned-mines` | `deepstone-golem` | Miner's Heart | 1,5 % | +5 % Max HP |
+| `soulstone` | `sunken-crypt` | `crypt-warden` | Soulstone | 1,25 % | +10 % Potion Healing |
+| `emberheart` | `emberfall-keep` | `ashen-commander` | Emberheart | 1 % | +5 % Attack against Final Bosses |
+| `venomroot-pendant` | `venomroot-burrows` | `venomroot-queen` | Venomroot Pendant | 0,8 % | 5 % Attack Interval Reduction |
+| `stormglass-jewel` | `stormglass-sanctum` | `stormglass-archon` | Stormglass Jewel | 0,65 % | +8 % Personal XP |
+| `hollow-kings-sigil` | `the-hollow-citadel` | `the-hollow-king` | Hollow King's Sigil | 0,5 % | +10 % Personal Gold |
+| `frozen-heart` | `frostveil-bastion` | `frostbound-colossus` | Frozen Heart | 0,35 % | 5 % Incoming Damage Reduction |
+| `sovereigns-relic` | `duskspire-vault` | `dread-sovereign` | Sovereign's Relic | 0,25 % | +5 % Attack, +5 % Defense, +10 % Max HP |
+
+Chaque définition porte aussi une clé d'illustration future `art/talismans/<id>`. Aucun fichier image n'est créé ou modifié en V1.8.1.
+
+### 56.2. Acquisition
+
+Une seule tentative indépendante a lieu à la résolution d'une victoire personnelle contre le boss signalé par les données comme boss, dans la dernière salle de l'expédition. Le donjon sert à retrouver sa définition ; aucun nom affiché n'est utilisé comme identifiant. Le tirage du talisman est distinct du loot normal et est effectué après les tirages ordinaires afin de conserver leur séquence. Aucun bonus de chance, de loot, de guilde, d'économie, de talent ou de première victoire ne l'affecte.
+
+Les combats ordinaires, miniboss, trésors, retraite, défaite, missions de guilde et progression hors ligne ne lancent pas de tentative. Une découverte ne change pas les réglages ni le statut d'une session automatisée ou répétée. `resolveCombat` quitte immédiatement si la salle n'est plus en phase de combat ; la salle finale passe synchroniquement en résultat avant toute attente de sauvegarde, ce qui empêche un second appel de relancer le tirage, même si le premier a échoué. Les talismans déjà présents sont exclus avant l'appel aléatoire. L'ajout lui-même est idempotent.
+
+Lors d'une nouvelle découverte, l'ID est ajouté à la collection et exposé sur le résultat de cette expédition via `discoveredTalismanId`. La finalisation existante enregistre la collection dans la sauvegarde, avant le démarrage de l'expédition répétée suivante. Une sauvegarde de victoire historique ne rejoue pas le combat et ne déclenche aucun tirage.
+
+### 56.3. Sauvegarde et compatibilité
+
+Le schéma chiffré passe de 18 à 19. Les versions antérieures sont toujours lues via leurs migrations existantes et reçoivent `discoveredTalismanIds: []` ; leurs donjons achevés, trophées et autres éléments ne donnent aucune découverte rétroactive. Les imports et exports comprennent maintenant la collection. Le chargement filtre les IDs inconnus et retire les doublons ; la sauvegarde ne stocke pas les définitions complètes. Réinitialiser ou supprimer la progression vide aussi la collection. Aucun bonus n'est appliqué pendant la restauration.
+
+### 56.4. Découpage des versions
+
+- **V1.8.1 (ce lot)** : modèles, dix définitions, tirage et acquisition, collection persistante, résultat de découverte, compatibilité du schéma 19. Aucun bonus effectif et aucune interface Talismans.
+- **V1.8.2 (ce lot)** : activation des effets cumulés des talismans, avec snapshot par expédition personnelle. Les définitions et probabilités de V1.8.1 ne changent pas ; la guilde reste isolée.
+- **V1.8.3 (prévu)** : interface définitive de collection, états découverts/inconnus et notifications légendaires.
+- **V1.8.4 (prévu)** : intégration des illustrations réelles.
+
+Le build de production est requis pour valider l'implémentation. Les tests de seuils avec source aléatoire injectée sont des vérifications locales de la fonction pure et ne créent aucun bouton de triche ni probabilité de test dans l'application.
+
+### 56.5. V1.8.2 — Bonus permanents
+
+Les bonus sont recalculés depuis les IDs découverts et les définitions de `src/data/legendaryTalismans.ts`. `getTalismanBonuses` déduplique les IDs, ignore les inconnus/non découverts et additionne les ratios d'un même effet (par exemple 0,02 + 0,05 = 0,07). Les ratios agrégés ne sont pas persistés. La collection vide conserve exactement les résultats pré-talisman.
+
+Au début de chaque expédition personnelle, le store capture un snapshot immutable des bonus. Combat réel, consommables, récompenses et prédictions utilisent ce snapshot jusqu'à la fin. Une découverte pendant le boss final est immédiatement ajoutée à la collection et sauvegardée, mais ne change ni ce combat ni ses récompenses ; l'expédition répétée suivante calcule un nouveau snapshot avant son premier combat. Les écrans de ville affichent les statistiques prévisionnelles depuis la collection actuelle. Aucun changement de bonus ne soigne ni ne change les PV d'une expédition déjà en cours. Aucun snapshot de session active n'est persisté et le schéma de sauvegarde 19 reste inchangé.
+
+Les statistiques permanentes sont d'abord calculées avec la formule existante (base, équipement, rangs de forge et talents). Pour chaque ratio positif Attack, Defense ou Max HP, le gain vaut `max(1, round(baseEffectiveStat × ratio))`, appliqué une fois après agrégation. Les bonus plats temporaires d'attaque/défense sont ajoutés ensuite et ne sont donc pas amplifiés. Venomroot applique son ratio d'intervalle après l'arrondi des modificateurs de talent, sans arrondi en secondes et avec la limite minimale de 1 ms.
+
+Soulstone applique `round((base healing + Potion Mastery) × (1 + ratio))` uniquement aux potions de soin, avec plafond des PV manquants et sans changer les règles d'utilisation. Second Wind, Resting Place, autres soins et potions de statistiques restent inchangés. Emberheart applique `max(1, round(attack after boss talents and temporary buffs × ratio))` uniquement au boss final identifié par le type `boss` de la salle ; Opening Strike fixe n'est pas multiplié. Le moteur de prédiction partage les mêmes règles et le même moteur de simulation.
+
+Frozen Heart applique l'arrondi normal du moteur (`round(damage × (1 - ratio))`) une seule fois après la défense, les réductions existantes et les dégâts bonus du chemin passif. Un dégât nul reste nul. Stormglass augmente l'XP des récompenses de combat personnelles ; Hollow King's Sigil augmente le Gold des combats personnels et des salles de trésor. Les rapports Personal Manual/Auto enregistrent les montants réellement accordés sans ajouter de source de revenu talisman. Ventes de loot/équipement, trésors d'objets, guilde, missions, gains hors ligne et statistiques historiques ne reçoivent aucun bonus.
+
+Les comparaisons d'équipement d'Inventory évaluent l'attaque/défense totale actuelle puis recalculent la même statistique avec l'objet simulé, en conservant talents, forge et bonus de talisman. Les valeurs d'objets du Blacksmith restent les statistiques effectives d'objet/rang ; les valeurs finales du personnage utilisent le calcul centralisé.
+
+- **V1.8.1** : fondation, collection persistante, acquisition et compatibilité du schéma 19.
+- **V1.8.2** : bonus effectifs appliqués aux règles personnelles décrites ci-dessus.
+- **V1.8.3 (à venir)** : interface de collection.
+- **V1.8.4 (à venir)** : illustrations et équilibrage final.

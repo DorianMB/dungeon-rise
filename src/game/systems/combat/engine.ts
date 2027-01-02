@@ -1,19 +1,21 @@
 import type { CombatantState, CombatEvent, CombatStatus, MonsterPassiveState } from '../../models/combat';
 import type { MonsterPassiveDefinition } from '../../models/monster';
-import { applyDamageReductions, calculateDamage } from '../../formulas/stats';
+import { applyDamageReductions, applyPercentageDamageReduction, applyPositiveStatBonus, calculateDamage } from '../../formulas/stats';
 import { createMonsterPassiveStates } from './passives';
 
 export interface CombatRules {
   isBoss: boolean;
   bossAttackBonus: number;
+  finalBossAttackPercentBonus: number;
   openingStrikeDamage: number;
   firstHitReduction: number;
   bossDamageReduction: number;
   regularDamageReduction: number;
+  incomingDamageReduction: number;
   enemyAttackIntervalIncrease: number;
   enemyPassives: MonsterPassiveDefinition[];
 }
-export const EMPTY_COMBAT_RULES: CombatRules = { isBoss: false, bossAttackBonus: 0, openingStrikeDamage: 0, firstHitReduction: 0, bossDamageReduction: 0, regularDamageReduction: 0, enemyAttackIntervalIncrease: 0, enemyPassives: [] };
+export const EMPTY_COMBAT_RULES: CombatRules = { isBoss: false, bossAttackBonus: 0, finalBossAttackPercentBonus: 0, openingStrikeDamage: 0, firstHitReduction: 0, bossDamageReduction: 0, regularDamageReduction: 0, incomingDamageReduction: 0, enemyAttackIntervalIncrease: 0, enemyPassives: [] };
 export interface CombatSnapshot {
   status: CombatStatus;
   player: CombatantState;
@@ -125,7 +127,8 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
 
     if (playerDue) {
       const bonus = playerAttackCount === 0 ? snapshot.rules.openingStrikeDamage : 0;
-      const attack = player.stats.attack + (snapshot.rules.isBoss ? snapshot.rules.bossAttackBonus : 0);
+      const attackBeforeFinalBossBonus = player.stats.attack + (snapshot.rules.isBoss ? snapshot.rules.bossAttackBonus : 0);
+      const attack = snapshot.rules.isBoss ? applyPositiveStatBonus(attackBeforeFinalBossBonus, snapshot.rules.finalBossAttackPercentBonus) : attackBeforeFinalBossBonus;
       let damage = calculateDamage(attack, enemy.stats.defense) + bonus;
       const boneAbility = snapshot.rules.enemyPassives.find((ability) => ability.effect.type === 'first-hit-damage-reduction');
       if (boneAbility?.effect.type === 'first-hit-damage-reduction') {
@@ -172,7 +175,7 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
       const baseDamage = calculateDamage(effectiveAttack, Math.max(0, player.stats.defense - ignoredDefense));
       const poisonDamage = poisonStrike && poisonAbility?.effect.type === 'bonus-base-attack-percent' ? Math.max(1, Math.floor(enemy.stats.attack * poisonAbility.effect.percent / 100)) : 0;
       const damage = applyDamageReductions(baseDamage, playerHitCount === 0 ? snapshot.rules.firstHitReduction : 0, snapshot.rules.isBoss ? snapshot.rules.bossDamageReduction : 0, snapshot.rules.isBoss ? 0 : snapshot.rules.regularDamageReduction);
-      const totalDamage = damage + poisonDamage;
+      const totalDamage = applyPercentageDamageReduction(damage + poisonDamage, snapshot.rules.incomingDamageReduction);
       const actualDamage = Math.min(player.currentHp, totalDamage);
       player.currentHp = Math.max(0, player.currentHp - totalDamage);
       enemy.attackProgressMs = 0;

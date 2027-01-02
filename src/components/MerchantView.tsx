@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, Coins, FlaskConical, Lock, Package, Search, Shield, ShoppingCart, Store, Sword, Swords, Trophy, TrendingUp, Wallet } from 'lucide-react';
 import { CONSUMABLES, EQUIPMENT } from '../data/equipment';
+import { PLAYER } from '../data/player';
 import { DUNGEONS } from '../data/dungeons';
 import { TALENTS } from '../data/talents';
 import type { OwnedEquipment } from '../game/models/player';
 import type { Inventory } from '../game/models/item';
+import type { TalismanBonuses } from '../game/models/legendaryTalisman';
 import { LOOT_ITEMS } from '../data/loot';
 import { getTalentBonuses } from '../game/systems/progression/progression';
-import { adjustedLootSale, adjustedPotionPrice } from '../game/formulas/stats';
+import { adjustedLootSale, adjustedPotionPrice, calculatePlayerStats, calculatePotionHealing } from '../game/formulas/stats';
 import { inventoryValue } from '../game/systems/inventory/inventory';
 import { getDungeonVisual } from './dungeonVisuals';
 import { LootItemCard } from './LootItemCardView';
@@ -24,8 +26,8 @@ function tierName(id: string | undefined): string { return id ? DUNGEONS.find((d
 function number(value: number): string { return new Intl.NumberFormat('en-US').format(value); }
 function isOrdinaryLoot(item: (typeof LOOT_ITEMS)[number]): boolean { return item.lootType !== 'boss-trophy' && item.autoSellPolicy !== 'protected'; }
 
-export function MerchantView({ gold, owned, weaponId, armorId, inventory, consumables, unlockedTalents, completedDungeonIds, equipmentUpgradeRanks = {}, preferences, onPreferences, buy, buyConsumable, sell, sellAllOrdinary, onBack }: {
-  gold: number; owned: OwnedEquipment[]; weaponId: string; armorId: string; inventory: Inventory; consumables: Inventory; unlockedTalents: readonly string[]; completedDungeonIds: readonly string[];
+export function MerchantView({ gold, owned, weaponId, armorId, inventory, consumables, unlockedTalents, talismanBonuses, completedDungeonIds, equipmentUpgradeRanks = {}, preferences, onPreferences, buy, buyConsumable, sell, sellAllOrdinary, onBack }: {
+  gold: number; owned: OwnedEquipment[]; weaponId: string; armorId: string; inventory: Inventory; consumables: Inventory; unlockedTalents: readonly string[]; talismanBonuses: TalismanBonuses; completedDungeonIds: readonly string[];
   equipmentUpgradeRanks?: Readonly<Record<string, number>>; buy: (id: string) => boolean; buyConsumable: (id: string, quantity: number) => Promise<boolean>; sell: (id: string, quantity: number) => boolean; sellAllOrdinary: () => boolean; onBack: () => void;
   preferences: { tab: MerchantTab; upgradesOnly: boolean; affordableOnly: boolean; tierOpen: Record<string, boolean> };
   onPreferences: (update: (current: typeof preferences) => typeof preferences) => void;
@@ -40,6 +42,7 @@ export function MerchantView({ gold, owned, weaponId, armorId, inventory, consum
   const [feedback, setFeedback] = useState<string | null>(null);
   const [pendingTrophySale, setPendingTrophySale] = useState<{ itemId: string; quantity: number; title: string; message: string; label: string } | null>(null);
   const talents = getTalentBonuses(unlockedTalents, TALENTS);
+  const playerStats = calculatePlayerStats(PLAYER.baseStats, { ...PLAYER.initialState, equippedWeaponId: weaponId, equippedArmorId: armorId }, EQUIPMENT, talents, {}, equipmentUpgradeRanks, talismanBonuses);
   const slot = tab === 'Weapons' ? 'weapon' : 'armor';
   const equippedId = slot === 'weapon' ? weaponId : armorId;
   const equippedItem = EQUIPMENT.find((item) => item.id === equippedId);
@@ -94,8 +97,10 @@ export function MerchantView({ gold, owned, weaponId, armorId, inventory, consum
             const prerequisite = DUNGEONS.find((dungeon) => dungeon.id === item.unlockDungeonId)?.name ?? item.unlockDungeonId;
             const statRank = has ? getEquipmentUpgradeRank(equipmentUpgradeRanks, item.id) : 0;
             const effectiveStat = getEffectiveEquipmentStat(item.statBonus, statRank);
-            const upgradeAvailable = itemUnlocked && effectiveStat > equippedValue;
-            return <EquipmentCard key={item.id} item={item} visual={visual} status={status} className="merchant-equipment-catalog-card" price={item.purchasePrice} displayName={has ? formatEquipmentName(item, equipmentUpgradeRanks) : item.name} displayedStat={effectiveStat} canAfford={item.purchasePrice !== null && gold >= item.purchasePrice} comparison={effectiveStat - equippedValue} lockRequirement={prerequisite} upgradeAvailable={upgradeAvailable} onBuy={() => { if (!buy(item.id)) setFeedback('Equipment purchase failed.'); else setFeedback(`${item.name} purchased.`); }} />;
+            const simulatedStats = calculatePlayerStats(PLAYER.baseStats, { ...PLAYER.initialState, equippedWeaponId: item.slot === 'weapon' ? item.id : weaponId, equippedArmorId: item.slot === 'armor' ? item.id : armorId }, EQUIPMENT, talents, {}, equipmentUpgradeRanks, talismanBonuses);
+            const comparison = item.slot === 'weapon' ? simulatedStats.attack - playerStats.attack : simulatedStats.defense - playerStats.defense;
+            const upgradeAvailable = itemUnlocked && comparison > 0;
+            return <EquipmentCard key={item.id} item={item} visual={visual} status={status} className="merchant-equipment-catalog-card" price={item.purchasePrice} displayName={has ? formatEquipmentName(item, equipmentUpgradeRanks) : item.name} displayedStat={effectiveStat} canAfford={item.purchasePrice !== null && gold >= item.purchasePrice} comparison={comparison} lockRequirement={prerequisite} upgradeAvailable={upgradeAvailable} onBuy={() => { if (!buy(item.id)) setFeedback('Equipment purchase failed.'); else setFeedback(`${item.name} purchased.`); }} />;
           })}</div>
         </details>;
       })}</div>
@@ -106,7 +111,8 @@ export function MerchantView({ gold, owned, weaponId, armorId, inventory, consum
       <div className="merchant-tier-list">{potionGroups.map((group) => <section className="merchant-tier-group potion-tier-group" key={group.title}><header><span className="merchant-tier-icon" style={{ color: group.color, background: group.background }}><FlaskConical size={20} /></span><div><h2>{group.title}</h2><small>{group.items.length} available types</small></div></header>
         <div className="merchant-potion-grid">{group.items.filter((item) => !searchTerm || item.name.toLocaleLowerCase('en-US').includes(searchTerm)).map((item) => {
           const quantityOwned = consumables.find((entry) => entry.itemId === item.id)?.quantity ?? 0; const unitPrice = adjustedPotionPrice(item.purchasePrice, talents.potionPriceReduction); const quantityText = quantities[item.id] ?? '1'; const amount = Number(quantityText); const total = unitPrice * amount; const maxAffordable = unitPrice > 0 ? Math.floor(gold / unitPrice) : 0; const unlocked = !item.unlockDungeonId || completedDungeonIds.includes(item.unlockDungeonId); const valid = Number.isSafeInteger(amount) && amount > 0 && Number.isSafeInteger(total) && total > 0; const busy = purchasePending !== null; const affordable = valid && amount <= maxAffordable && total <= gold;
-          const effect = item.effect === 'heal' ? `Restore ${item.healing} HP${talents.potionHealing > 0 ? ` · up to ${item.healing + talents.potionHealing} HP with Potion Mastery` : ''}` : item.effect === 'attack-boost' ? `+${item.amount} ATK · Until expedition ends` : `+${item.amount} DEF · Until expedition ends`;
+          const effectiveHealing = item.effect === 'heal' ? calculatePotionHealing(item.healing, talents.potionHealing, talismanBonuses.potionHealing) : 0;
+          const effect = item.effect === 'heal' ? `Restore up to ${effectiveHealing} HP${talents.potionHealing > 0 || talismanBonuses.potionHealing > 0 ? ` · ${talents.potionHealing > 0 ? `+${talents.potionHealing} Potion Mastery` : ''}${talents.potionHealing > 0 && talismanBonuses.potionHealing > 0 ? ', ' : ''}${talismanBonuses.potionHealing > 0 ? `+${Math.round(talismanBonuses.potionHealing * 100)}% Soulstone` : ''}` : ''}` : item.effect === 'attack-boost' ? `+${item.amount} ATK · Until expedition ends` : `+${item.amount} DEF · Until expedition ends`;
           return <article className="merchant-potion-card" key={item.id}><ItemVisual icon={FlaskConical} color={group.color} background={group.background} size={96} className="merchant-potion-art" variant="item-card" artCategory="consumables" assetId={item.id} /><div className="merchant-potion-main"><header><h3>{item.name}</h3><span>Owned: {number(quantityOwned)}</span></header><p>{effect}</p>{!unlocked && <small className="merchant-lock-note"><Lock size={14} />Complete {DUNGEONS.find((dungeon) => dungeon.id === item.unlockDungeonId)?.name ?? item.unlockDungeonId} to unlock</small>}<div className="merchant-potion-prices"><ItemPrice label="Unit price" value={unitPrice} />{valid && amount > 1 && !affordable && <ItemPrice label="Selected total" value={total} />}</div><div className="merchant-potion-buy-row"><QuantitySelector value={quantityText} onChange={(value) => setQuantities((current) => ({ ...current, [item.id]: value }))} disabled={!unlocked || busy} max={maxAffordable} /><button type="button" className="merchant-potion-buy" disabled={!unlocked || !valid || !affordable || busy} onClick={() => { if (purchasePending !== null) return; setPurchasePending(item.id); void buyConsumable(item.id, amount).then((success) => setFeedback(success ? `${amount} ${item.name}${amount === 1 ? '' : 's'} purchased for ${number(total)} Gold.` : 'Purchase failed or could not be saved. Check Gold, unlocks, quantity, and save status.')).catch(() => setFeedback('Purchase could not be saved. Check the save status before trying again.')).finally(() => setPurchasePending(null)); }}><ShoppingCart size={17} />{!unlocked ? 'Locked' : !valid ? 'Enter a valid quantity' : !affordable ? 'Not Enough Gold' : `Buy · ${number(total)} Gold`}</button></div></div></article>;
         })}</div>
       </section>)}</div>

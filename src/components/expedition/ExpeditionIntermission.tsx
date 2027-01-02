@@ -35,7 +35,7 @@ export function ExpeditionIntermission({ expedition, automationArmed, automation
   const useConsumable = useExpeditionStore((state) => state.useConsumable);
   const [useMessage, setUseMessage] = useState<string | null>(null);
   const bonuses = useMemo(() => getTalentBonuses(unlockedTalents, TALENTS), [unlockedTalents]);
-  const stats = calculatePlayerStats(PLAYER.baseStats, { ...PLAYER.initialState, equippedWeaponId, equippedArmorId }, EQUIPMENT, bonuses, { attack: expedition.temporaryAttackBonus, defense: expedition.temporaryDefenseBonus }, equipmentUpgradeRanks);
+  const stats = calculatePlayerStats(PLAYER.baseStats, { ...PLAYER.initialState, equippedWeaponId, equippedArmorId }, EQUIPMENT, bonuses, { attack: expedition.temporaryAttackBonus, defense: expedition.temporaryDefenseBonus }, equipmentUpgradeRanks, expedition.talismanBonuses);
   const previous = expedition.rooms[expedition.currentRoomIndex];
   const next = expedition.rooms[expedition.currentRoomIndex + 1];
   const previousMonster = getRoomMonster(previous, MONSTERS);
@@ -58,13 +58,13 @@ export function ExpeditionIntermission({ expedition, automationArmed, automation
 
     {lastCombatLog && lastCombatLog.expeditionId === expedition.id && lastCombatLog.roomIndex === expedition.currentRoomIndex && !treasure && <CombatLog key={`${expedition.id}-${expedition.currentRoomIndex}`} title="Last Combat Log" subtitle={lastCombatLog.enemyName} events={lastCombatLog.events} enemyId={lastCombatLog.enemyId} truncated={lastCombatLog.truncated} />}
 
-    {next && <NextEncounterCard room={next} dungeonId={expedition.dungeonId} monster={getRoomMonster(next, MONSTERS)} bonuses={bonuses} goldRemainder={expedition.goldRemainder} xpRemainder={xpRemainder} />}
+    {next && <NextEncounterCard room={next} dungeonId={expedition.dungeonId} monster={getRoomMonster(next, MONSTERS)} bonuses={bonuses} talismanBonuses={expedition.talismanBonuses} goldRemainder={expedition.goldRemainder} xpRemainder={xpRemainder} />}
 
     {expedition.currentRoomLoot.length > 0 && <section className="intermission-loot-found"><header><PackageOpen size={19} /><h2>Loot Found</h2></header><div>{expedition.currentRoomLoot.map((entry) => { const item = LOOT_ITEMS.find((definition) => definition.id === entry.itemId); return item ? <LootItemCard key={entry.itemId} item={item} quantity={entry.quantity} /> : null; })}</div></section>}
 
     <ExpeditionLootPanel items={expedition.loot} value={lootValue} baseValue={inventoryValue(expedition.loot, LOOT_ITEMS)} />
 
-    <ExpeditionConsumables owned={consumables} currentHp={expedition.currentHp} maxHp={stats.maxHp} attackBonus={expedition.temporaryAttackBonus} defenseBonus={expedition.temporaryDefenseBonus} potionHealing={bonuses.potionHealing} disabled={automationTransitionInFlight || expedition.currentHp <= 0} message={useMessage} onUse={handleUse} secondsUntilAction={automationArmed ? secondsUntilAction : null} />
+    <ExpeditionConsumables owned={consumables} currentHp={expedition.currentHp} maxHp={stats.maxHp} attackBonus={expedition.temporaryAttackBonus} defenseBonus={expedition.temporaryDefenseBonus} potionHealing={bonuses.potionHealing} potionHealingRatio={expedition.talismanBonuses.potionHealing} disabled={automationTransitionInFlight || expedition.currentHp <= 0} message={useMessage} onUse={handleUse} secondsUntilAction={automationArmed ? secondsUntilAction : null} />
     {automationNotice && <p className="automation-notice" role="status">{automationNotice}</p>}
     {automationFeedback.length > 0 && <div className="automation-feedback-list" aria-live="polite">{automationFeedback.map((message, index) => <p className="automation-feedback" key={`${message}-${index}`}>{message}</p>)}</div>}
     {nextPrediction && <p className={`prediction-label prediction-${nextPrediction.status}`}>{nextPrediction.status === 'victory' ? 'Predicted Victory' : nextPrediction.status === 'defeat' ? 'Predicted Defeat' : `Prediction Unavailable: ${nextPrediction.reason}`}</p>}

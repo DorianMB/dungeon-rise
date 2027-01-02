@@ -2,6 +2,8 @@
 import { Anvil, ArrowRight, CheckCircle2, Coins, Hammer, Lock, Shield, Sparkles, Sword, Trophy } from 'lucide-react';
 import { DUNGEONS } from '../data/dungeons';
 import { EQUIPMENT } from '../data/equipment';
+import { PLAYER } from '../data/player';
+import { TALENTS } from '../data/talents';
 import { LOOT_ITEMS } from '../data/loot';
 import { BLACKSMITH_MAX_RANK } from '../data/blacksmith';
 import type { Inventory } from '../game/models/item';
@@ -10,6 +12,9 @@ import { formatEquipmentName, getEffectiveEquipmentStat, getEquipmentTrophyRequi
 import { PageHeader, Tabs, Tooltip } from './ui';
 import { ItemFilters, ItemVisual } from './items/ItemComponents';
 import { useExpeditionStore } from '../stores/expeditionStore';
+import { calculatePlayerStats } from '../game/formulas/stats';
+import { getTalentBonuses } from '../game/systems/progression/progression';
+import { getTalismanBonuses } from '../game/systems/talisman/legendaryTalismans';
 
 const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
 type BlacksmithFilter = 'All' | 'Upgrade Available';
@@ -19,6 +24,10 @@ export function BlacksmithView({ gold, owned, ranks, inventory, weaponId, armorI
 }) {
   const preferences = useExpeditionStore((state) => state.uiPreferences.blacksmith);
   const updateUiPreferences = useExpeditionStore((state) => state.updateUiPreferences);
+  const unlockedTalents = useExpeditionStore((state) => state.unlockedTalents);
+  const discoveredTalismanIds = useExpeditionStore((state) => state.discoveredTalismanIds);
+  const talismanBonuses = getTalismanBonuses(discoveredTalismanIds);
+  const talentBonuses = getTalentBonuses(unlockedTalents, TALENTS);
   const [tab, setTab] = useState<'weapon' | 'armor'>(preferences.tab);
   const [filter, setFilter] = useState<BlacksmithFilter>(preferences.filter);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -45,6 +54,10 @@ export function BlacksmithView({ gold, owned, ranks, inventory, weaponId, armorI
   const currentStat = selected ? getEffectiveEquipmentStat(selected.statBonus, rank) : 0;
   const nextDetails = selected && cost ? getEquipmentUpgradeStatDetails(selected.statBonus, nextRank) : null;
   const nextStat = nextDetails?.effectiveStat ?? currentStat;
+  const characterStatsAtCurrentRank = selected ? calculatePlayerStats(PLAYER.baseStats, { ...PLAYER.initialState, equippedWeaponId: selected.slot === 'weapon' ? selected.id : weaponId, equippedArmorId: selected.slot === 'armor' ? selected.id : armorId }, EQUIPMENT, talentBonuses, {}, ranks, talismanBonuses) : null;
+  const characterStatsAfterUpgrade = selected && nextDetails ? calculatePlayerStats(PLAYER.baseStats, { ...PLAYER.initialState, equippedWeaponId: selected.slot === 'weapon' ? selected.id : weaponId, equippedArmorId: selected.slot === 'armor' ? selected.id : armorId }, EQUIPMENT, talentBonuses, {}, { ...ranks, [selected.id]: nextRank }, talismanBonuses) : characterStatsAtCurrentRank;
+  const currentCharacterValue = selected && characterStatsAtCurrentRank ? selected.slot === 'weapon' ? characterStatsAtCurrentRank.attack : characterStatsAtCurrentRank.defense : 0;
+  const nextCharacterValue = selected && characterStatsAfterUpgrade ? selected.slot === 'weapon' ? characterStatsAfterUpgrade.attack : characterStatsAfterUpgrade.defense : 0;
   const statName = selected?.slot === 'weapon' ? 'Attack' : 'Defense';
   const canUpgrade = Boolean(selected && cost && canUse && gold >= cost.gold && trophyOwned >= cost.trophyCount);
   const missingResources = selected && upgradeable && rank < BLACKSMITH_MAX_RANK ? [
@@ -65,7 +78,7 @@ export function BlacksmithView({ gold, owned, ranks, inventory, weaponId, armorI
         {!upgradeable ? <div className="blacksmith-not-upgradeable"><Lock size={19} /><span><strong>No upgrade path</strong>This equipment is not eligible for Blacksmith upgrades.</span></div> : <>
           <div className="blacksmith-rank-heading-v163"><span>Upgrade Rank</span><strong>+{rank} {rank < BLACKSMITH_MAX_RANK && <><ArrowRight size={15} /> +{nextRank}</>}</strong>{rank >= BLACKSMITH_MAX_RANK && <b className="blacksmith-max-rank-badge"><CheckCircle2 size={15} />Max Rank</b>}</div>
           <div className="blacksmith-rank-track-v163" aria-label={`Upgrade rank ${rank} of ${BLACKSMITH_MAX_RANK}`}>{Array.from({ length: BLACKSMITH_MAX_RANK }, (_, index) => { const value = index + 1; const final = value === BLACKSMITH_MAX_RANK; const state = rank >= value ? 'filled' : value === rank + 1 ? 'available' : ''; const rankStat = getEffectiveEquipmentStat(selected.statBonus, value); const previousStat = getEffectiveEquipmentStat(selected.statBonus, value - 1); const rankCost = getEquipmentUpgradeCost(selected, value); const rankState = rank >= value ? (final ? 'Max Rank' : 'Completed') : value === rank + 1 ? 'Next Rank' : 'Locked'; const rankTip = `${rankState} Â· Rank +${value}\n${statName}: ${number(rankStat)} (+${number(rankStat - previousStat)})${rankCost ? `\nCost: ${number(rankCost.gold)} Gold Â· ${number(rankCost.trophyCount)} ${trophy?.name ?? 'Boss Trophy'}` : ''}`; return <Fragment key={value}><Tooltip content={rankTip} label={`Rank plus ${value}: ${rankState}`}><span className={`forge-rank-node ${state}${final ? ' final' : ''}`}>{rank >= value ? <CheckCircle2 size={18} aria-hidden="true" /> : final ? <Sparkles size={18} aria-hidden="true" /> : null}<small>+{value}</small></span></Tooltip>{value < BLACKSMITH_MAX_RANK && <span className={`forge-rank-connector${rank > value ? ' is-complete' : ''}`} aria-hidden="true" />}</Fragment>; })}</div>
-          {rank < BLACKSMITH_MAX_RANK ? <div className="blacksmith-stat-preview-v163"><div><small>Current {statName}</small><strong>{number(currentStat)}</strong></div><ArrowRight size={21} /><div><small>After Upgrade</small><strong>{number(nextStat)}</strong></div>{nextDetails && <b>+{number(nextStat - currentStat)} {selected.slot === 'weapon' ? 'ATK' : 'DEF'}</b>}{nextDetails?.minimumApplied && <small className="blacksmith-minimum-note">Minimum stat increase applied.</small>}</div> : <div className="blacksmith-final-stat-v163"><Sparkles size={21} /><span><small>Final {statName}</small><strong>{number(currentStat)} {statName}</strong></span></div>}
+          {rank < BLACKSMITH_MAX_RANK ? <div className="blacksmith-stat-preview-v163"><div><small>Current {statName}</small><strong>{number(currentStat)}</strong></div><ArrowRight size={21} /><div><small>After Upgrade</small><strong>{number(nextStat)}</strong></div>{nextDetails && <b>+{number(nextStat - currentStat)} {selected.slot === 'weapon' ? 'ATK' : 'DEF'}</b>}{nextDetails && <small className="blacksmith-minimum-note">Character {statName}: {number(currentCharacterValue)} → {number(nextCharacterValue)} ({nextCharacterValue >= currentCharacterValue ? '+' : ''}{number(nextCharacterValue - currentCharacterValue)})</small>}{nextDetails?.minimumApplied && <small className="blacksmith-minimum-note">Minimum stat increase applied.</small>}</div> : <div className="blacksmith-final-stat-v163"><Sparkles size={21} /><span><small>Final {statName}</small><strong>{number(currentStat)} {statName}</strong></span></div>}
           {rank < BLACKSMITH_MAX_RANK && <section className="blacksmith-materials-v163"><h3>Required Materials</h3><div className={gold >= (cost?.gold ?? 0) ? 'enough' : 'missing'}><span><Coins size={18} />Gold</span><strong>{number(gold)} / {number(cost?.gold ?? 0)}</strong></div><div className={trophyOwned >= (cost?.trophyCount ?? 0) ? 'enough' : 'missing'}><span><Trophy size={18} /><Tooltip content={dungeonName ? `${trophy?.name ?? 'Boss Trophy'} · Earned in ${dungeonName}` : trophy?.name ?? 'Boss Trophy'} label="Boss trophy source">{trophy?.name ?? 'Boss Trophy'}</Tooltip></span><strong>{number(trophyOwned)} / {number(cost?.trophyCount ?? 0)}</strong></div>{dungeonName && <small>Earn the required trophy in {dungeonName}.</small>}{!canUse && <small className="blacksmith-blocked">Blacksmith transactions are unavailable during an expedition or automated run.</small>}</section>}
           {rank < BLACKSMITH_MAX_RANK && (
             <>

@@ -13,12 +13,13 @@ import { EQUIPMENT } from '../../data/equipment';
 import { DUNGEONS } from '../../data/dungeons';
 import { DEFAULT_UI_PREFERENCES, type UiPreferences } from '../../game/models/uiPreferences';
 import { sanitizeEquipmentUpgradeRanks } from '../../game/systems/blacksmith/blacksmith';
+import { sanitizeDiscoveredTalismanIds } from '../../game/systems/talisman/legendaryTalismans';
 import { advanceGuildState, getDungeonProgression, getExplorerProgression, getGuildDungeon, getMissionDurationMs, migrateLegacyGuildState, migratePreProgressionGuildState, migratePreUpgradeGuildState } from '../../game/systems/guild/guild';
 
 const KEY = 'dungeonrise-save';
 const RESET_TOKEN_KEY = 'dungeonrise-save-reset-token';
 const WRITE_LEASE_KEY = 'dungeonrise-save-write-lease';
-const CURRENT_SCHEMA_VERSION = 18;
+const CURRENT_SCHEMA_VERSION = 19;
 const inventorySchema = z.array(z.object({ itemId: z.string(), quantity: z.number().int().positive() }));
 const activeExpeditionSchema = z.object({ id: z.string().min(1), dungeonId: z.string().min(1), completedRooms: z.number().int().nonnegative(), temporaryGold: z.number().nonnegative(), loot: inventorySchema, earnedXp: z.number().nonnegative(), activeElapsedMs: z.number().nonnegative() });
 const legacySaveFields = {
@@ -113,11 +114,13 @@ const uiPreferencesSchema = z.object({
   guild: z.object({ tab: z.enum(['explorers', 'recruitment', 'upgrades', 'rewards']).catch('explorers'), filter: z.enum(['all', 'exploring', 'idle']).catch('all'), sort: z.enum(['name', 'level', 'power', 'speed', 'remaining', 'gold', 'gold-rate', 'xp-rate', 'loot-rate', 'total-rate']).catch('name'), descending: z.boolean().catch(false) }).default(DEFAULT_UI_PREFERENCES.guild),
 }).default(DEFAULT_UI_PREFERENCES);
 const v18Schema = z.object({ schemaVersion: z.literal(18), ...currentSaveFields, activeExpedition: activeExpeditionSchema.nullable().default(null), guild: v14GuildStateSchema.default(createEmptyGuildState()), guildProcessedAtMs: guildProcessedAtSchema, automationSettings: automationSettingsSchema.default(DEFAULT_AUTOMATION_SETTINGS), lastEconomySettlementId: z.string().min(1).nullable().default(null), xpRemainder: z.number().int().min(0).max(99).default(0), incomeStatistics: incomeStatisticsSchema, equipmentUpgradeRanks: equipmentUpgradeRanksSchema.default({}), uiPreferences: uiPreferencesSchema });
+const v19Schema = v18Schema.extend({ schemaVersion: z.literal(19), discoveredTalismanIds: z.array(z.string().min(1)).catch([]) });
 const envelopeSchema = z.object({ schemaVersion: z.number().int().positive(), iv: z.string(), ciphertext: z.string() });
 export interface SaveData {
   schemaVersion: number; savedAt: string; gold: number; totalXp: number; inventory: Inventory; consumables: Inventory;
   ownedEquipment: OwnedEquipment[]; equippedWeaponId: string; equippedArmorId: string; completedDungeonIds: string[];
   level: number; availableTalentPoints: number; unlockedTalents: string[]; equipmentUpgradeRanks: Record<string, number>; activeExpedition: ActiveExpeditionSave | null; combatSpeed: CombatSpeed; guild: GuildState; guildProcessedAtMs: number | null; automationSettings: AutomationSettings;
+  discoveredTalismanIds: string[];
   lastEconomySettlementId: string | null; xpRemainder: number; incomeStatistics: IncomeStatistics; uiPreferences: UiPreferences;
 }
 export type SaveSnapshot = Omit<SaveData, 'schemaVersion' | 'savedAt'>;
@@ -154,7 +157,7 @@ async function withWriteLock<T>(operation: () => Promise<T> | T): Promise<T> {
   }
   throw new Error('Unable to acquire the save write lock. Close other game tabs and retry.');
 }
-type PreV14Save = Omit<SaveData, 'schemaVersion' | 'lastEconomySettlementId' | 'xpRemainder' | 'incomeStatistics' | 'equipmentUpgradeRanks' | 'uiPreferences'> & { schemaVersion: number; lastEconomySettlementId?: string | null; xpRemainder?: number; incomeStatistics?: IncomeStatistics };
+type PreV14Save = Omit<SaveData, 'schemaVersion' | 'lastEconomySettlementId' | 'xpRemainder' | 'incomeStatistics' | 'equipmentUpgradeRanks' | 'uiPreferences' | 'discoveredTalismanIds'> & { schemaVersion: number; lastEconomySettlementId?: string | null; xpRemainder?: number; incomeStatistics?: IncomeStatistics };
 function refundOldTalents(previous: Omit<PreV14Save, 'schemaVersion' | 'combatSpeed' | 'guild' | 'guildProcessedAtMs' | 'automationSettings' | 'lastEconomySettlementId' | 'xpRemainder' | 'incomeStatistics'> & { schemaVersion: number; combatSpeed?: CombatSpeed }): PreV14Save {
   return { ...previous, combatSpeed: previous.combatSpeed ?? 1, guild: createEmptyGuildState(), guildProcessedAtMs: null, automationSettings: DEFAULT_AUTOMATION_SETTINGS, availableTalentPoints: Math.max(0, previous.level - 1), unlockedTalents: [], activeExpedition: null, lastEconomySettlementId: null, xpRemainder: 0, incomeStatistics: createEmptyIncomeStatistics() };
 }
@@ -175,7 +178,7 @@ function migratePreV14(save: PreV14Save): SaveData {
     }),
   };
   const settledGuild = advanceGuildState(resizedGuild, 0);
-  return { ...save, schemaVersion: save.schemaVersion, guild: settledGuild, lastEconomySettlementId: save.lastEconomySettlementId ?? null, xpRemainder: 0, incomeStatistics: createEmptyIncomeStatistics(), equipmentUpgradeRanks: {}, uiPreferences: DEFAULT_UI_PREFERENCES };
+  return { ...save, schemaVersion: save.schemaVersion, guild: settledGuild, lastEconomySettlementId: save.lastEconomySettlementId ?? null, xpRemainder: 0, incomeStatistics: createEmptyIncomeStatistics(), equipmentUpgradeRanks: {}, uiPreferences: DEFAULT_UI_PREFERENCES, discoveredTalismanIds: [] };
 }
 async function decodeEnvelope(serialized: string): Promise<SaveData> {
   let parsedJson: unknown;
@@ -207,11 +210,12 @@ async function decodeEnvelope(serialized: string): Promise<SaveData> {
   if (version === 11) { const result = v11Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 11 save failed validation and cannot be loaded.'); return migratePreV14({ ...result.data, automationSettings: { ...DEFAULT_AUTOMATION_SETTINGS, ...result.data.automationSettings } }); }
   if (version === 12) { const result = v12Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 12 save failed validation and cannot be loaded.'); return migratePreV14({ ...result.data, automationSettings: { ...DEFAULT_AUTOMATION_SETTINGS, ...result.data.automationSettings }, lastEconomySettlementId: null }); }
   if (version === 13) { const result = v13Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 13 save failed validation and cannot be loaded.'); return migratePreV14(result.data); }
-  if (version === 14) { const result = v14Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 14 save failed validation and cannot be loaded.'); return { ...result.data, equipmentUpgradeRanks: {}, uiPreferences: DEFAULT_UI_PREFERENCES }; }
-  if (version === 15) { const result = v15Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 15 save failed validation and cannot be loaded.'); return { ...result.data, equipmentUpgradeRanks: {}, uiPreferences: DEFAULT_UI_PREFERENCES }; }
-  if (version === 16) { const result = v16Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 16 save failed validation and cannot be loaded.'); return { ...result.data, equipmentUpgradeRanks: {}, uiPreferences: DEFAULT_UI_PREFERENCES }; }
-  if (version === 17) { const result = v17Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return { ...result.data, schemaVersion: 17, equipmentUpgradeRanks: sanitizeEquipmentUpgradeRanks(result.data.equipmentUpgradeRanks, result.data.ownedEquipment, EQUIPMENT), uiPreferences: DEFAULT_UI_PREFERENCES }; }
-  if (version === CURRENT_SCHEMA_VERSION) { const result = v18Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); const validDungeonIds = new Set(DUNGEONS.map((dungeon) => dungeon.id)); const prefs = result.data.uiPreferences; return { ...result.data, equipmentUpgradeRanks: sanitizeEquipmentUpgradeRanks(result.data.equipmentUpgradeRanks, result.data.ownedEquipment, EQUIPMENT), uiPreferences: { ...prefs, exploration: { ...prefs.exploration, favoriteDungeonIds: [...new Set(prefs.exploration.favoriteDungeonIds.filter((id) => validDungeonIds.has(id)))], lastDungeonId: prefs.exploration.lastDungeonId && validDungeonIds.has(prefs.exploration.lastDungeonId) ? prefs.exploration.lastDungeonId : null } } }; }
+  if (version === 14) { const result = v14Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 14 save failed validation and cannot be loaded.'); return { ...result.data, equipmentUpgradeRanks: {}, uiPreferences: DEFAULT_UI_PREFERENCES, discoveredTalismanIds: [] }; }
+  if (version === 15) { const result = v15Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 15 save failed validation and cannot be loaded.'); return { ...result.data, equipmentUpgradeRanks: {}, uiPreferences: DEFAULT_UI_PREFERENCES, discoveredTalismanIds: [] }; }
+  if (version === 16) { const result = v16Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 16 save failed validation and cannot be loaded.'); return { ...result.data, equipmentUpgradeRanks: {}, uiPreferences: DEFAULT_UI_PREFERENCES, discoveredTalismanIds: [] }; }
+  if (version === 17) { const result = v17Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); return { ...result.data, schemaVersion: 17, equipmentUpgradeRanks: sanitizeEquipmentUpgradeRanks(result.data.equipmentUpgradeRanks, result.data.ownedEquipment, EQUIPMENT), uiPreferences: DEFAULT_UI_PREFERENCES, discoveredTalismanIds: [] }; }
+  if (version === 18) { const result = v18Schema.safeParse(payloadJson); if (!result.success) throw new Error('The version 18 save failed validation and cannot be loaded.'); const validDungeonIds = new Set(DUNGEONS.map((dungeon) => dungeon.id)); const prefs = result.data.uiPreferences; return { ...result.data, equipmentUpgradeRanks: sanitizeEquipmentUpgradeRanks(result.data.equipmentUpgradeRanks, result.data.ownedEquipment, EQUIPMENT), uiPreferences: { ...prefs, exploration: { ...prefs.exploration, favoriteDungeonIds: [...new Set(prefs.exploration.favoriteDungeonIds.filter((id) => validDungeonIds.has(id)))], lastDungeonId: prefs.exploration.lastDungeonId && validDungeonIds.has(prefs.exploration.lastDungeonId) ? prefs.exploration.lastDungeonId : null } }, discoveredTalismanIds: [] }; }
+  if (version === CURRENT_SCHEMA_VERSION) { const result = v19Schema.safeParse(payloadJson); if (!result.success) throw new Error('The save failed validation and cannot be loaded.'); const validDungeonIds = new Set(DUNGEONS.map((dungeon) => dungeon.id)); const prefs = result.data.uiPreferences; return { ...result.data, discoveredTalismanIds: sanitizeDiscoveredTalismanIds(result.data.discoveredTalismanIds), equipmentUpgradeRanks: sanitizeEquipmentUpgradeRanks(result.data.equipmentUpgradeRanks, result.data.ownedEquipment, EQUIPMENT), uiPreferences: { ...prefs, exploration: { ...prefs.exploration, favoriteDungeonIds: [...new Set(prefs.exploration.favoriteDungeonIds.filter((id) => validDungeonIds.has(id)))], lastDungeonId: prefs.exploration.lastDungeonId && validDungeonIds.has(prefs.exploration.lastDungeonId) ? prefs.exploration.lastDungeonId : null } } }; }
   throw new Error(`Save schema version ${version} is not supported.`);
 }
 export async function saveGame(data: SaveSnapshot): Promise<string> {
@@ -234,7 +238,7 @@ export async function saveGame(data: SaveSnapshot): Promise<string> {
         } catch { /* The caller's validated in-memory snapshot remains authoritative if storage is unreadable. */ }
       }
       const equipmentUpgradeRanks = sanitizeEquipmentUpgradeRanks(snapshot.equipmentUpgradeRanks, snapshot.ownedEquipment, EQUIPMENT);
-      const validated = v18Schema.parse({ ...snapshot, guild, guildProcessedAtMs, equipmentUpgradeRanks, uiPreferences: snapshot.uiPreferences ?? DEFAULT_UI_PREFERENCES, schemaVersion: 18, savedAt });
+      const validated = v19Schema.parse({ ...snapshot, guild, guildProcessedAtMs, equipmentUpgradeRanks, uiPreferences: snapshot.uiPreferences ?? DEFAULT_UI_PREFERENCES, discoveredTalismanIds: snapshot.discoveredTalismanIds ?? [], schemaVersion: 19, savedAt });
       const encrypted = await encrypt(JSON.stringify(validated));
       const envelope: SaveEnvelope = { schemaVersion: CURRENT_SCHEMA_VERSION, ...encrypted };
       localStorage.setItem(KEY, JSON.stringify(envelope));
