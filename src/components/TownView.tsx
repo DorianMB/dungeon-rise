@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Anvil, Backpack, Compass, Coins, Sparkles, Store, Users } from 'lucide-react';
 import { BLACKSMITH_MAX_RANK, BLACKSMITH_UNLOCK_DUNGEON_ID } from '../data/blacksmith';
@@ -17,14 +17,14 @@ import { getEffectiveEquipmentStat, getEquipmentTrophyRequirement, getEquipmentU
 import { getOpenGuildCapacity } from '../game/systems/guild/guild';
 import { inventoryValue } from '../game/systems/inventory/inventory';
 import { TownNavigationCard } from './TownNavigationCard';
-import { formatExactNumber } from '../utils/formatNumber';
-import { getTownArtAsset, subscribeArtAssetChanges } from '../data/artAssets';
-import { ArtImage, PageContainer, ProgressBar } from './ui';
+import { formatCompactNumber, formatExactNumber } from '../utils/formatNumber';
+import { ArtImage, PageContainer, ProgressBar, Tooltip } from './ui';
 
 export type TownDestination = 'town' | 'exploration' | 'inventory' | 'merchant' | 'talents' | 'guild' | 'blacksmith';
 
 function TownResource({ label, value, icon: Icon, tone }: { label: string; value: number; icon: LucideIcon; tone: 'gold' | 'experience' | 'success' }) {
-  return <span className={`town-resource town-resource-${tone}`}><Icon size={16} aria-hidden="true" /><strong>{formatExactNumber(value)}</strong><span>{label}</span></span>;
+  const exact = `${formatExactNumber(value)} ${label}`;
+  return <Tooltip content={exact} label={exact} className={`town-resource-tooltip town-resource-${tone}`}><span className={`town-resource town-resource-${tone}`} aria-label={exact}><Icon size={16} aria-hidden="true" /><strong>{formatCompactNumber(value)}</strong><span>{label}</span></span></Tooltip>;
 }
 
 export function TownView({ completedDungeonIds, talentPoints, gold, inventory, ownedEquipment, equipmentUpgradeRanks, equippedWeaponId, equippedArmorId, unlockedTalents, guild, talentBonuses, blacksmithUnlocked, blacksmithCanUse, onNavigate }: {
@@ -43,7 +43,6 @@ export function TownView({ completedDungeonIds, talentPoints, gold, inventory, o
   blacksmithCanUse: boolean;
   onNavigate: (destination: TownDestination) => void;
 }) {
-  const townOverview = useSyncExternalStore(subscribeArtAssetChanges, () => getTownArtAsset('overview'), () => undefined);
   const completedCount = DUNGEONS.filter((dungeon) => completedDungeonIds.includes(dungeon.id)).length;
   const nextDungeon = DUNGEONS.find((dungeon) => !completedDungeonIds.includes(dungeon.id) && isDungeonUnlocked(dungeon, completedDungeonIds));
   const guildUnlocked = guild.founded || completedDungeonIds.includes(GUILD_CREATION_DUNGEON_ID);
@@ -79,49 +78,49 @@ export function TownView({ completedDungeonIds, talentPoints, gold, inventory, o
     }, 0);
   }, [blacksmithCanUse, blacksmithUnlocked, equipmentUpgradeRanks, gold, inventory, ownedEquipment]);
   const activeExplorers = guild.explorers.filter((explorer) => explorer.status === 'exploring').length;
-  const idleExplorers = guild.explorers.filter((explorer) => explorer.status === 'idle').length;
   const guildCapacity = getOpenGuildCapacity(completedDungeonIds, guild.openRecruitmentSlots);
   const pendingGold = guild.explorers.reduce((total, explorer) => total + explorer.pending.netGold, 0);
   const pendingXp = guild.explorers.reduce((total, explorer) => total + explorer.pending.xp, 0);
   const pendingLoot = guild.explorers.flatMap((explorer) => explorer.pending.loot);
   const pendingLootValue = adjustedLootSale(inventoryValue(pendingLoot, LOOT_ITEMS), talentBonuses.lootSaleIncrease);
+  const pendingLootQuantity = pendingLoot.reduce((total, entry) => total + entry.quantity, 0);
+  const guildHasRewards = pendingGold > 0 || pendingXp > 0 || pendingLootQuantity > 0;
+  const openGuildSeats = Math.max(0, guildCapacity - guild.explorers.length);
   const purchasedTalentCount = unlockedTalents.filter((id) => TALENTS.some((talent) => talent.id === id)).length;
   return <PageContainer size="wide" className="town-dashboard">
-    <header className="town-dashboard-header"><span className="town-dashboard-eyebrow">WELCOME BACK</span><h1>Town</h1><p>Your guild, gear, and next expedition at a glance.</p></header>
-    {townOverview && <ArtImage className="town-overview-banner" category="town" assetId="overview" icon={Compass} alt="Town overview" objectFit="cover" />}
+    <header className="town-overview-banner"><ArtImage className="town-overview-art" category="town" assetId="overview" icon={Compass} alt="" objectFit="cover" loading="eager" fetchPriority="high" /><span className="town-overview-shade" aria-hidden="true" /><h1>Town</h1></header>
     <section className="town-dashboard-grid" aria-label="Town dashboard">
-      <TownNavigationCard wide icon={Compass} title="Exploration" tone="gold" artAssetId="exploration" onClick={() => onNavigate('exploration')}>
+      <TownNavigationCard icon={Compass} title="Exploration" tone="gold" artAssetId="exploration" onClick={() => onNavigate('exploration')}>
         <span className="town-detail-line"><strong>{completedCount} / {DUNGEONS.length}</strong> dungeons completed</span>
         <ProgressBar value={completedCount} max={DUNGEONS.length} variant="generic" label="Dungeon completion" />
-        <span className="town-detail-muted">{nextDungeon ? `Next dungeon: ${nextDungeon.name}` : 'All dungeons completed'}</span>
+        <span className="town-detail-muted">{nextDungeon ? `Next: ${nextDungeon.name}` : 'All dungeons completed'}</span>
       </TownNavigationCard>
 
       <TownNavigationCard icon={Backpack} title="Inventory" tone="blue" artAssetId="inventory" onClick={() => onNavigate('inventory')}>
         <span className="town-detail-line"><strong>{lootQuantity}</strong> loot items</span>
-        <TownResource label="loot value" value={lootValue} icon={Coins} tone="gold" />
+        <TownResource label="estimated Gold value" value={lootValue} icon={Coins} tone="gold" />
       </TownNavigationCard>
 
       <TownNavigationCard icon={Store} title="Merchant" tone="gold" artAssetId="merchant" onClick={() => onNavigate('merchant')}>
-        <span className="town-detail-line"><strong>{unlockedAndUnowned}</strong> affordable upgrades</span>
-        <span className="town-detail-muted">Compared with your equipped gear</span>
-      </TownNavigationCard>
-
-      <TownNavigationCard icon={Anvil} title="Blacksmith" tone="orange" artAssetId="blacksmith" locked={!blacksmithUnlocked} disabled={!blacksmithUnlocked} lockMessage={`Complete ${blacksmithRequirement}`} onClick={() => onNavigate('blacksmith')}>
-        {blacksmithUnlocked ? <><span className="town-detail-line"><strong>{upgradeableCount}</strong> upgrade{upgradeableCount === 1 ? '' : 's'} available</span>{upgradeableCount === 0 && <span className="town-detail-muted">No upgrades available</span>}</> : <span className="town-detail-muted">Unlock equipment upgrades after your first major victory.</span>}
+        <span className="town-detail-line">{unlockedAndUnowned > 0 ? <><strong>{unlockedAndUnowned}</strong> affordable upgrades</> : 'No affordable upgrades'}</span>
       </TownNavigationCard>
 
       <TownNavigationCard icon={Sparkles} title="Talents" tone="purple" artAssetId="talents" onClick={() => onNavigate('talents')}>
-        <span className="town-detail-line town-talent-points"><strong>{talentPoints}</strong> talent point{talentPoints === 1 ? '' : 's'} available</span>
+        <span className={`town-detail-line town-talent-points${talentPoints > 0 ? ' has-points' : ''}`}><strong>{talentPoints}</strong> talent point{talentPoints === 1 ? '' : 's'} available</span>
         <span className="town-detail-muted">{purchasedTalentCount} / {TALENTS.length} talents unlocked</span>
         <ProgressBar value={purchasedTalentCount} max={TALENTS.length} variant="experience" label="Talent unlock progress" />
       </TownNavigationCard>
 
-      <TownNavigationCard wide icon={Users} title="Explorer's Guild" tone="green" artAssetId="guild" locked={!guildUnlocked} lockMessage={!guildUnlocked ? `Complete ${guildRequirement} · Foundation ${new Intl.NumberFormat('en-US').format(GUILD_CREATION_COST)} Gold` : undefined} onClick={() => onNavigate('guild')}>
-        {!guildUnlocked ? <span className="town-detail-line">Foundation costs {new Intl.NumberFormat('en-US').format(GUILD_CREATION_COST)} Gold. {gold >= GUILD_CREATION_COST ? 'You have enough Gold.' : 'More Gold is required.'}</span> : !guild.founded ? <span className="town-detail-line">Guild available · Foundation {new Intl.NumberFormat('en-US').format(GUILD_CREATION_COST)} Gold · {gold >= GUILD_CREATION_COST ? 'Ready to found' : 'Not enough Gold yet'}</span> : <>
-          <span className="town-detail-line"><strong>{activeExplorers} / {guild.explorers.length}</strong> explorers active{guildCapacity > guild.explorers.length ? ` · ${guildCapacity} seats open` : ''}</span>
-          {idleExplorers > 0 && <span className="town-detail-muted">{idleExplorers} explorer{idleExplorers === 1 ? '' : 's'} idle</span>}
+      <TownNavigationCard icon={Users} title="Explorer's Guild" tone="green" artAssetId="guild" locked={!guildUnlocked} lockMessage={!guildUnlocked ? `Requires ${guildRequirement}` : undefined} onClick={() => onNavigate('guild')}>
+        {!guildUnlocked ? <><span className="town-detail-line">Foundation cost: <strong>{formatExactNumber(GUILD_CREATION_COST)} Gold</strong></span><span className="town-detail-muted">{gold >= GUILD_CREATION_COST ? 'You have enough Gold to found the Guild.' : 'Earn more Gold to found the Guild.'}</span></> : !guild.founded ? <><span className="town-detail-line">Guild available · Foundation <strong>{formatExactNumber(GUILD_CREATION_COST)} Gold</strong></span><span className={`town-detail-muted${gold >= GUILD_CREATION_COST ? ' is-ready' : ''}`}>{gold >= GUILD_CREATION_COST ? 'Ready to found' : 'Not enough Gold yet'}</span></> : <>
+          <span className="town-detail-line"><strong>{activeExplorers} / {guild.explorers.length}</strong> active / recruited{openGuildSeats > 0 ? ` · ${openGuildSeats} seats open` : ''}</span>
+          {guildHasRewards && <span className="town-guild-rewards-ready">Rewards Ready</span>}
           <span className="town-guild-pending"><TownResource label="Gold ready" value={pendingGold} icon={Coins} tone="gold" /><TownResource label="XP ready" value={pendingXp} icon={Sparkles} tone="experience" /><TownResource label="Loot value" value={pendingLootValue} icon={Backpack} tone="success" /></span>
         </>}
+      </TownNavigationCard>
+
+      <TownNavigationCard icon={Anvil} title="Blacksmith" tone="orange" artAssetId="blacksmith" locked={!blacksmithUnlocked} disabled={!blacksmithUnlocked} lockMessage={`Requires ${blacksmithRequirement}`} onClick={() => onNavigate('blacksmith')}>
+        {blacksmithUnlocked && <span className="town-detail-line">{upgradeableCount > 0 ? <><strong>{upgradeableCount}</strong> upgrade{upgradeableCount === 1 ? '' : 's'} available</> : 'No upgrades available'}</span>}
       </TownNavigationCard>
     </section>
   </PageContainer>;

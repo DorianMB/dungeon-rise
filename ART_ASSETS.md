@@ -8,45 +8,45 @@ Filename format: `{category-prefix}-{real-id}.webp`. The category folders and pr
 
 `ArtImage` keeps the category icon visible until its image has actually loaded. A failed or missing image uses the same fallback, and a replacement file gets a new Vite URL revision. Keep landscape art in `town` and `dungeons`; these use `object-fit: cover`. Monsters, portraits, equipment, consumables, and loot use `object-fit: contain` to preserve the subject. Presentation variants are `hero`, `landscape`, `combat`, `encounter`, `item-card`, `item-detail`, `thumbnail`, `loot`, and `tooltip`; their responsive dimensions are owned by SCSS, not by the asset manifest. Loot artwork sits inside a bounded square viewport, so it cannot cover its card's item name or values.
 
-Automatic discovery and HMR remain unchanged. Place new assets in the existing category folder with the filename shown in this manifest; no source registry edit is required. At this release, Town overview is the only available art file. Other entries remain pending and continue to show their Lucide fallback until matching WebP files are added.
+Automatic discovery and HMR remain unchanged. Place new assets in the existing category folder with the filename shown in this manifest; no source registry edit is required. Town overview, all six Town destination illustrations, and all ten dungeon illustrations are present. Other entries remain pending and continue to show their Lucide fallback until matching WebP files are added.
 
 | Category | Entries | Pending | Available |
 |---|---:|---:|---:|
-| Town destinations | 6 | 6 | 0 |
-| Dungeons | 10 | 10 | 0 |
+| Town destinations | 6 | 0 | 6 |
+| Dungeons | 10 | 0 | 10 |
 | Monsters | 50 | 50 | 0 |
 | Equipment | 40 | 40 | 0 |
 | Consumables | 11 | 11 | 0 |
 | Loot | 47 | 47 | 0 |
 | Town overview banner | 1 | 0 | 1 |
 | Player and guild portraits | 4 | 4 | 0 |
-| **Total** | **169** | **168** | **1** |
+| **Total** | **169** | **152** | **17** |
 
 ## Town destinations
 
 | Display name | Real data ID | Filename | Recommended dimensions | Description in current data | State |
 |---|---|---|---|---|---|
-| Exploration | `exploration` | `town-exploration.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Pending |
-| Inventory | `inventory` | `town-inventory.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Pending |
-| Merchant | `merchant` | `town-merchant.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Pending |
-| Blacksmith | `blacksmith` | `town-blacksmith.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Pending |
-| Talents | `talents` | `town-talents.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Pending |
-| Explorer's Guild | `guild` | `town-guild.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Pending |
+| Exploration | `exploration` | `town-exploration.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Available |
+| Inventory | `inventory` | `town-inventory.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Available |
+| Merchant | `merchant` | `town-merchant.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Available |
+| Blacksmith | `blacksmith` | `town-blacksmith.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Available |
+| Talents | `talents` | `town-talents.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Available |
+| Explorer's Guild | `guild` | `town-guild.webp` | 1600 x 900 | Town destination art; no separate prose description is defined. | Available |
 
 ## Dungeons
 
 | Display name | Real data ID | Filename | Recommended dimensions | Description in current data | State |
 |---|---|---|---|---|---|
-| Rat Nest | `rat-nest` | `dungeon-rat-nest.webp` | 1600 x 900 | A forgotten nest beneath the town, infested with giant rats. | Pending |
-| Forgotten Caverns | `forgotten-caverns` | `dungeon-forgotten-caverns.webp` | 1600 x 900 | Ancient caverns occupied by goblins and restless dead. | Pending |
-| Abandoned Mines | `abandoned-mines` | `dungeon-abandoned-mines.webp` | 1600 x 900 | Once a prosperous mining complex, its depths are now inhabited by twisted creatures and ancient stone guardians. | Pending |
-| Sunken Crypt | `sunken-crypt` | `dungeon-sunken-crypt.webp` | 1600 x 900 | Beneath the ruins of an ancient sanctuary, restless spirits and cursed warriors protect a forgotten burial chamber. | Pending |
-| Emberfall Keep | `emberfall-keep` | `dungeon-emberfall-keep.webp` | 1600 x 900 | A fortress consumed by fire, where embers still burn within the armor of its fallen garrison. | Pending |
-| Venomroot Burrows | `venomroot-burrows` | `dungeon-venomroot-burrows.webp` | 1600 x 900 | An underground labyrinth of poisonous roots and the creatures that guard their queen. | Pending |
-| Stormglass Sanctum | `stormglass-sanctum` | `dungeon-stormglass-sanctum.webp` | 1600 x 900 | A crystalline sanctuary shattered by storms and guarded by living currents of lightning. | Pending |
-| The Hollow Citadel | `the-hollow-citadel` | `dungeon-the-hollow-citadel.webp` | 1600 x 900 | An abandoned citadel whose silent soldiers still serve a throne without a heartbeat. | Pending |
-| Frostveil Bastion | `frostveil-bastion` | `dungeon-frostveil-bastion.webp` | 1600 x 900 | A frozen stronghold where ancient guardians stand beneath an everlasting winter. | Pending |
-| Duskspire Vault | `duskspire-vault` | `dungeon-duskspire-vault.webp` | 1600 x 900 | A sealed vault at the edge of darkness, ruled by a sovereign whose power refuses to fade. | Pending |
+| Rat Nest | `rat-nest` | `dungeon-rat-nest.webp` | 1600 x 900 | A forgotten nest beneath the town, infested with giant rats. | Available |
+| Forgotten Caverns | `forgotten-caverns` | `dungeon-forgotten-caverns.webp` | 1600 x 900 | Ancient caverns occupied by goblins and restless dead. | Available |
+| Abandoned Mines | `abandoned-mines` | `dungeon-abandoned-mines.webp` | 1600 x 900 | Once a prosperous mining complex, its depths are now inhabited by twisted creatures and ancient stone guardians. | Available |
+| Sunken Crypt | `sunken-crypt` | `dungeon-sunken-crypt.webp` | 1600 x 900 | Beneath the ruins of an ancient sanctuary, restless spirits and cursed warriors protect a forgotten burial chamber. | Available |
+| Emberfall Keep | `emberfall-keep` | `dungeon-emberfall-keep.webp` | 1600 x 900 | A fortress consumed by fire, where embers still burn within the armor of its fallen garrison. | Available |
+| Venomroot Burrows | `venomroot-burrows` | `dungeon-venomroot-burrows.webp` | 1600 x 900 | An underground labyrinth of poisonous roots and the creatures that guard their queen. | Available |
+| Stormglass Sanctum | `stormglass-sanctum` | `dungeon-stormglass-sanctum.webp` | 1600 x 900 | A crystalline sanctuary shattered by storms and guarded by living currents of lightning. | Available |
+| The Hollow Citadel | `the-hollow-citadel` | `dungeon-the-hollow-citadel.webp` | 1600 x 900 | An abandoned citadel whose silent soldiers still serve a throne without a heartbeat. | Available |
+| Frostveil Bastion | `frostveil-bastion` | `dungeon-frostveil-bastion.webp` | 1600 x 900 | A frozen stronghold where ancient guardians stand beneath an everlasting winter. | Available |
+| Duskspire Vault | `duskspire-vault` | `dungeon-duskspire-vault.webp` | 1600 x 900 | A sealed vault at the edge of darkness, ruled by a sovereign whose power refuses to fade. | Available |
 
 ## Monsters
 

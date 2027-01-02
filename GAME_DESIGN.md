@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.7.1.1
+- **Version du document :** 1.7.2
 - **Dernière mise à jour :** 2 janvier 2027
-- **Version du jeu validée :** V1.5.5 — Progression Rebalance
-- **Version cible du jeu :** V1.7.1.1 — Visual Foundation Hotfix (§45)
-- **Statut :** V1.7.1.1 Visual Foundation Hotfix documenté et compilé (§45) ; en attente de validation joueur. Versions précédentes conservées dans l’historique de ce document.
+- **Version du jeu validée :** V1.7.1.1 — Visual Foundation Hotfix (§45)
+- **Version cible du jeu :** V1.7.2 — Town & Exploration Overhaul (§46)
+- **Statut :** V1.7.1.1 validée par le joueur ; V1.7.2 documentée et compilée (§46), en attente de playtest. Versions précédentes conservées dans l’historique de ce document.
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1 et le §45 le correctif Visual Foundation V1.7.1.1. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1 et le §46 l'overhaul Town & Exploration V1.7.2. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -2781,7 +2781,7 @@ Le composant partagé `Tooltip` accepte du contenu React structuré et garde les
 
 ### 44.3. Apparence, accessibilité et limites
 
-Settings expose l'option locale `Reduce Animations`, enregistrée indépendamment dans `localStorage` sous `dungeonrise:reduce-animations`. Elle ne change que des transitions décoratives. La préférence système `prefers-reduced-motion` demeure prioritaire et les timers, simulations, attaques et automatisations ne changent pas. Les tokens SCSS partagés regroupent les espacements, rayons, transitions, ombres, couches et tailles de miniatures. La police reste Roboto et les interfaces demeurent en anglais. Le chapitre ne comprend ni refonte des écrans planifiée dans les versions 1.7.2–1.7.6, ni nouvelles mécaniques, ni schéma de sauvegarde. Cette version est publiée dans les métadonnées comme `1.7.1`, mais n'est pas marquée validée par le joueur avant playtest.
+Settings expose l'option locale `Reduce Animations`, enregistrée indépendamment dans `localStorage` sous `dungeonrise:reduce-animations`. Elle ne change que des transitions décoratives. La préférence système `prefers-reduced-motion` demeure prioritaire et les timers, simulations, attaques et automatisations ne changent pas. Les tokens SCSS partagés regroupent les espacements, rayons, transitions, ombres, couches et tailles de miniatures. La police reste Roboto et les interfaces demeurent en anglais. Le chapitre ne comprend ni refonte des écrans planifiée dans les versions 1.7.2–1.7.6, ni nouvelles mécaniques, ni schéma de sauvegarde. Cette version a été publiée dans les métadonnées comme `1.7.1`, puis validée par le joueur après son playtest.
 
 ## 45. V1.7.1.1 — Visual Foundation Hotfix
 
@@ -2805,4 +2805,32 @@ La préférence locale Reduce Animations et `prefers-reduced-motion` réduisent/
 
 ### 45.4. Métadonnées
 
-La version technique de `package.json` et `package-lock.json` est `1.7.1+hotfix.1`, affichée dans l'interface comme `V1.7.1.1`. La version validée par le joueur reste V1.5.5 ; le présent correctif demeure en attente de playtest. Aucun lot V1.7.2 ou ultérieur n'est inclus.
+La version technique de `package.json` et `package-lock.json` est `1.7.1+hotfix.1`, affichée dans l'interface comme `V1.7.1.1`. Après son playtest, cette version est désormais la dernière version validée par le joueur. Aucun lot V1.7.2 ou ultérieur n'est inclus dans ce chapitre.
+
+## 46. V1.7.2 — Town & Exploration Overhaul
+
+Cette livraison refond uniquement les présentations Town et Exploration à partir des composants UI partagés, des données existantes et du système automatique d'illustrations. Les règles de progression, de déblocage, d'expédition, de récompenses, d'économie, de guilde, de forge et d'automatisation ne changent pas. Le schéma de sauvegarde reste inchangé.
+
+### 46.1. Town
+
+Town commence par une bannière panoramique compacte de 200 px environ sur desktop, 180 px sur tablette et 120–160 px sur mobile. Elle charge l'asset `town/overview` par `ArtImage`, recouvre son cadre en `cover`, garde le fallback prévu lorsqu'il manque ou échoue, et place seulement le titre Town en bas à gauche sur un léger fondu sombre. Aucun message de retour ou slogan n'est affiché.
+
+Les six destinations restent Exploration, Inventory, Merchant, Talents, Explorer's Guild et Blacksmith, chacune avec son identifiant et son action de navigation existants. Elles sont présentées dans une grille de trois colonnes desktop, deux colonnes tablette et une colonne mobile, sans carte large. Chaque carte verticale utilise une illustration paysage sur toute sa largeur, un fondu inférieur limité à l'illustration, puis un titre avec icône et des informations dynamiques calculées à partir des données existantes. Les cartes s'étirent naturellement dans chaque rangée ; la surface de navigation est accessible au clavier et les tooltips de ressources restent des contrôles séparés.
+
+Exploration montre les donjons terminés sur le total, leur progression et le prochain donjon réellement déverrouillé et non terminé, ou All dungeons completed. Inventory indique le nombre d'objets de butin sécurisé et la valeur de vente estimée ajustée, distincte du Gold détenu ; les valeurs compactes exposent le montant exact dans le tooltip partagé. Merchant indique le nombre d'améliorations d'équipement achetables par rapport à l'équipement porté, ou No affordable upgrades. Talents expose les points disponibles, les talents débloqués sur le total et la progression, avec mise en avant des points positifs.
+
+Explorer's Guild distingue l'état verrouillé avec le nom exact du donjon requis et le coût de fondation, l'état accessible à fonder avec vérification du Gold, puis l'état fondé. Ce dernier montre les explorateurs actifs sur le roster recruté, les places libres calculées, et Gold, XP et valeur de loot en attente. Rewards Ready n'apparaît qu'en présence de récompenses. La carte ne réclame rien automatiquement ; l'accès à l'écran verrouillé garde le comportement existant. Blacksmith indique son prérequis nommé lorsqu'il est verrouillé et le nombre actuel d'améliorations réellement possibles lorsqu'il est disponible, sinon No upgrades available.
+
+### 46.2. Exploration et catalogue de donjons
+
+Le catalogue conserve les composants de page, la progression, les états d'automatisation, les notifications, prédictions, lancement manuel, paramètres d'automatisation et sessions répétées. Chaque carte utilise l'illustration découverte pour son ID réel de donjon, son fallback Lucide existant et `object-fit: cover`. Une large zone panoramique reçoit un fondu inférieur vers la surface de la carte. La carte ne masque plus les menus d'automatisation ; le menu natif reste navigable au clavier et ses actions conservent les restrictions et explications existantes.
+
+Les cartes exposent directement le rang, le nom, l'état, la difficulté, le nombre de salles, la présence d'un miniboss, les prérequis verrouillés et les actions. La description complète et les mêmes métadonnées sont accessibles dans le tooltip Info partagé, au survol, au focus clavier et au toucher. Aucun détail caché sur les ennemis ou boss n'est ajouté. Un donjon terminé reste rejouable et conserve son menu d'automatisation. L'unique prochain donjon est le premier déverrouillé/non terminé dans l'ordre métier ; son badge Next Objective, son contour doré et son action principale le distinguent. Les donjons verrouillés gardent leurs images légèrement assombries/désaturées sans réduire la lisibilité des textes.
+
+Les filtres sont All, Uncompleted, Completed et Locked. Uncompleted contient uniquement les donjons déverrouillés et non terminés ; Locked contient ceux non terminés et encore verrouillés ; Completed reprend les donjons terminés. Les trois catégories sont disjointes et couvrent le catalogue. Leurs compteurs sont calculés depuis `DUNGEONS`, `completedDungeonIds` et `isDungeonUnlocked`, les résultats gardent l'ordre métier et les vues vides sont spécifiques à chaque filtre. Les changements de filtre ne modifient aucune progression persistée.
+
+### 46.3. Responsive, accessibilité et limites
+
+Town et Exploration utilisent trois colonnes à partir de 1100 px, deux de 600 à 1099 px et une sous 600 px. Les illustrations gardent un ratio proche de 16:9 et des hauteurs contenues ; le catalogue utilise 20 px d'écart desktop, 16 px tablette et 12 px mobile. Les filtres passent en grille 2 × 2 sur mobile ; les boutons restent tactiles, les exigences peuvent revenir à la ligne et les actions de donjon s'empilent sur petit écran. Le drawer d'automatisation conserve ses sections et son contenu, reste défilable et respecte l'inset inférieur mobile. Les mouvements de cartes respectent Reduce Animations et `prefers-reduced-motion`.
+
+La version technique de `package.json` et `package-lock.json` est `1.7.2`. V1.7.1.1 reste la dernière version validée par le joueur ; V1.7.2 est documentée et compilée, mais attend son playtest. Aucun changement de gameplay, de prix, de probabilités, de récompenses, de sauvegardes ou de schéma de données n'est inclus.
