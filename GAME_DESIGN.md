@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.7.2
+- **Version du document :** 1.7.3
 - **Dernière mise à jour :** 2 janvier 2027
-- **Version du jeu validée :** V1.7.1.1 — Visual Foundation Hotfix (§45)
-- **Version cible du jeu :** V1.7.2 — Town & Exploration Overhaul (§46)
-- **Statut :** V1.7.1.1 validée par le joueur ; V1.7.2 documentée et compilée (§46), en attente de playtest. Versions précédentes conservées dans l’historique de ce document.
+- **Version du jeu validée :** V1.7.2 — Town & Exploration Overhaul (§46)
+- **Version cible du jeu :** V1.7.3 — Combat & Expedition Overhaul (§47)
+- **Statut :** V1.7.2 validée par le joueur ; V1.7.3 documentée et compilée (§47), en attente de playtest. Versions précédentes conservées dans l’historique de ce document.
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1 et le §46 l'overhaul Town & Exploration V1.7.2. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1, le §46 l'overhaul Town & Exploration V1.7.2 et le §47 l'overhaul Combat & Expedition V1.7.3. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -2833,4 +2833,38 @@ Les filtres sont All, Uncompleted, Completed et Locked. Uncompleted contient uni
 
 Town et Exploration utilisent trois colonnes à partir de 1100 px, deux de 600 à 1099 px et une sous 600 px. Les illustrations gardent un ratio proche de 16:9 et des hauteurs contenues ; le catalogue utilise 20 px d'écart desktop, 16 px tablette et 12 px mobile. Les filtres passent en grille 2 × 2 sur mobile ; les boutons restent tactiles, les exigences peuvent revenir à la ligne et les actions de donjon s'empilent sur petit écran. Le drawer d'automatisation conserve ses sections et son contenu, reste défilable et respecte l'inset inférieur mobile. Les mouvements de cartes respectent Reduce Animations et `prefers-reduced-motion`.
 
-La version technique de `package.json` et `package-lock.json` est `1.7.2`. V1.7.1.1 reste la dernière version validée par le joueur ; V1.7.2 est documentée et compilée, mais attend son playtest. Aucun changement de gameplay, de prix, de probabilités, de récompenses, de sauvegardes ou de schéma de données n'est inclus.
+La version technique de `package.json` et `package-lock.json` est `1.7.2`. La V1.7.2 est désormais la dernière version validée par le joueur après playtest. V1.7.3 est le lot suivant ; son statut est documenté au §47.
+
+## 47. V1.7.3 — Combat & Expedition Overhaul
+
+Cette livraison refond les interfaces de combat, de suivi des salles, d'inter-salle, de consommables et de rapport d'expédition. Elle ne modifie ni l'équilibrage, ni les statistiques, ni les règles de résolution, les récompenses, les consommables, les transactions, les sauvegardes ou les automatisations. Les illustrations emploient les catégories et identifiants réels du manifeste ; les fallbacks `ArtImage` restent actifs lorsque les fichiers manquent.
+
+### 47.1. Combat et suivi des salles
+
+Sur desktop, les cartes Explorer et Monster gardent deux colonnes de même largeur, alignées en haut et étirées naturellement, avec une colonne VS centrale. Les portraits préexistants, leurs fondus latéraux, les PV actuels et maximum, les barres proportionnelles, le temps restant, la vitesse choisie et les statistiques réellement fournies par le moteur sont conservés. Le texte répétitif sous la barre d'attaque a été retiré et le sélecteur x1/x1.5/x2 a été rapproché de l'en-tête compact d'expédition.
+
+Sur mobile, les mêmes instances des cartes sont empilées et repliées par défaut. Chaque résumé compact conserve portrait, identité, catégorie ou niveau, PV, deux barres, attaque, défense, intervalle et indicateurs de passifs. Un seul panneau de détails est ouvert à la fois ; il expose équipements/bonus ou récompenses/passifs sans changer les données de combat. Les miniatures d'équipement utilisent les IDs de définition, les rangs réels et la statistique effective déjà calculée par la formule de forge ; les tooltips partagés donnent type, base, rang et résultat effectif.
+
+Le suivi de salles utilise une grille adaptative desktop pouvant montrer les dix salles sans défilement. Les tooltips nomment le type, l'adversaire et l'état uniquement après révélation. Les inconnues ne donnent que le numéro et « Unknown encounter ». Sur mobile, le défilement reste local au suivi et se repositionne seulement lors d'un changement de salle ou de phase. Les styles miniboss et boss gardent leurs badges et accents ; une brève introduction purement visuelle du boss ne bloque pas la simulation et respecte les préférences de réduction du mouvement.
+
+Les animations de portrait continuent de consommer les vrais événements et leur durée visuelle est synchronisée à la vitesse de combat. En mobile empilé, l'impulsion d'attaque est verticale et courte. `Reduce Animations` et `prefers-reduced-motion` annulent ou suppriment les effets cosmétiques ; aucun effet ne change `tickAt`, les attaques, les dégâts ou les transitions.
+
+### 47.2. Journaux de combat temporaires
+
+`advanceCombat` conserve son flux de dix événements récents pour les effets et expose en plus le lot exact produit par l'appel courant. Le store ajoute ce lot, dans l'ordre et sans déduplication artificielle, à un journal d'interface propre au combat, plafonné à 2 000 événements. Une indication signale l'omission des événements les plus anciens si cette limite est dépassée. Les simulations de prédiction restent isolées. Ce journal n'entre pas dans la sauvegarde et est vidé au démarrage ou à la remise à zéro du combat.
+
+Combat Log affiche trois événements lorsqu'il est replié, puis l'historique conservé avec défilement interne lorsqu'il est ouvert. Le suivi automatique reste actif seulement lorsque l'utilisateur lit près du bas. Avant la résolution d'un combat terminé, l'interface capture un instantané lié à l'expédition, à l'index de salle et à l'ID/nom du monstre. Last Combat Log réutilise le même composant dans l'inter-salle ; il n'est pas montré pour une salle de trésor et le démarrage du combat suivant vide le journal actif.
+
+### 47.3. Inter-salle, consommables et actions
+
+L'inter-salle garde l'ordre résultat, ressources, Last Combat Log, prochaine rencontre, loot de la salle, Expedition Loot, consommables, notifications d'automatisation puis barre d'actions. Last Combat Log occupe toute la largeur sous les ressources ; il est replié à chaque salle, montre les trois derniers événements et développe l'historique dans une zone à défilement interne. Il n'est pas affiché pour une salle au trésor. Les valeurs sont lues des états réels ; le Gold temporaire demeure distinct du Gold sécurisé. Les cartes de loot partagées ne changent pas. Les consommables restent groupés en Health, Attack et Defense, avec leurs illustrations réelles, quantité et effet essentiel. Les tooltips présentent les valeurs exactes et restrictions existantes. La barre fixe mesure sa hauteur réelle avec `ResizeObserver`, réserve l'espace correspondant sous le contenu et prend en compte les safe areas mobiles.
+
+### 47.4. Rapport, responsive et limites
+
+Le rapport garde les états completed, ended/retreated et failed, les ressources, la durée, la progression, les déblocages, les transactions et les listes de loot déjà fournies par le jeu. Automatic Transactions est fermé par défaut et développe uniquement les lignes et listes existantes, sans exécuter d'action. Return to Exploration reste l'unique navigation du rapport et devient accessible en bas sur mobile. Aucun système ou contenu de gameplay, aucune nouvelle donnée persistée et aucune règle économique ne sont ajoutés.
+
+La version technique de `package.json` et `package-lock.json` est `1.7.3`. V1.7.2 est la dernière version validée par le joueur ; V1.7.3 est documentée et compilée, mais attend son playtest. Town et Exploration de V1.7.2 restent dans leur périmètre inchangé.
+
+### 47.5. Correctifs après playtest
+
+Les listes Loot Found, Expedition Loot, Loot Secured et Loot Lost utilisent deux colonnes de même largeur sur mobile, sans modifier la grille desktop ni les autres vues de loot. La barre d'actions inter-salle renouvelle son verrou anti-double-clic pour chaque paire expédition/salle. Ainsi, si une transition synchrone vers une salle au trésor conserve le composant inter-salle monté, le verrou de la salle précédente n'empêche pas la décision suivante ; les gardes de transition métier, dont `automationTransitionInFlight`, restent actives. Aucun Gold, XP ou loot n'est recalculé ou attribué par ce correctif.

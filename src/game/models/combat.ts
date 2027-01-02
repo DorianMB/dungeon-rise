@@ -43,3 +43,12 @@ export interface CombatEvent {
   passiveAction?: 'activated' | 'consumed' | 'attack' | 'triggered' | 'healed';
   heavyStrike?: boolean;
 }
+
+export interface CombatLogSnapshot {
+  expeditionId: string;
+  roomIndex: number;
+  enemyId: string;
+  enemyName: string;
+  events: CombatEvent[];
+  truncated: boolean;
+}

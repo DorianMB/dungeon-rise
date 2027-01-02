@@ -25,8 +25,10 @@ export function CombatantPortrait({ icon, artCategory, artAssetId, variant, colo
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (reduceAnimations || motionPreference.matches || document.documentElement.dataset.reduceAnimations === 'true') return;
     const horizontal = variant === 'enemy' ? -8 : 8;
+    const verticalOnMobile = window.matchMedia('(max-width: 680px)').matches;
+    const attackTransform = verticalOnMobile ? `translateY(${variant === 'enemy' ? -5 : 5}px)` : `translateX(${horizontal}px)`;
     const keyframes: Keyframe[] = effect.attack
-      ? [{ transform: 'translateX(0)' }, { transform: `translateX(${horizontal}px)`, offset: 0.45 }, { transform: 'translateX(0)' }]
+      ? [{ transform: 'translate(0, 0)' }, { transform: attackTransform, offset: 0.45 }, { transform: 'translate(0, 0)' }]
       : [{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)', offset: 0.25 }, { transform: 'translateX(4px)', offset: 0.5 }, { transform: 'translateX(-2px)', offset: 0.75 }, { transform: 'translateX(0)' }];
     const animation = node.animate(keyframes, { duration: (effect.attack ? 180 : 200) / speed, easing: 'ease-out' });
     motionAnimationRef.current = animation;
