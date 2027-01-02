@@ -13,12 +13,13 @@ import type { CombatVisualEffect } from './CombatantPortrait';
 import { Tooltip } from '../ui/Tooltip';
 import { ArtImage } from '../ui/ArtImage';
 
-export function CombatView({ player, enemy, playerLevel, weaponName, armorName, weapon, armor, equipmentRanks, monsterId, monsterName, monsterCategory, showBossIntro = false, playerIcon, monsterIcon, monsterColor, monsterGoldReward, monsterXpReward, playerAttack, enemyAttackTone, enemyIntervalTone, speed, playerEffect, enemyEffect, enemyPassives, status, logEvents, logTruncated, attackBonus, defenseBonus, automationArmed, autoRetreatHp, hpRetreatThreshold, avoidPredictedDefeat, automationFeedback, prediction, onStopAutomation }: {
+export function CombatView({ player, enemy, playerLevel, weaponName, armorName, weapon, armor, equipmentRanks, monsterId, monsterName, monsterCategory, showBossIntro = false, playerIcon, monsterIcon, monsterColor, monsterGoldReward, monsterXpReward, playerAttack, enemyAttackTone, enemyIntervalTone, speed, playerEffect, enemyEffect, enemyPassives, status, logEvents, logTruncated, attackBonus, defenseBonus, automationArmed, showAutomationControl = true, autoRetreatHp, hpRetreatThreshold, avoidPredictedDefeat, automationFeedback, prediction, onStopAutomation }: {
   player: CombatantState; enemy: CombatantState; playerLevel: number; weaponName: string; armorName: string; weapon?: EquipmentDefinition; armor?: EquipmentDefinition; equipmentRanks: Readonly<Record<string, number>>; monsterId: string; monsterName: string; monsterCategory?: MonsterCategory; showBossIntro?: boolean; playerIcon: LucideIcon; monsterIcon: LucideIcon; monsterColor?: string; monsterGoldReward: number; monsterXpReward: number; playerAttack?: number; enemyAttackTone?: string; enemyIntervalTone?: string;
   speed: CombatSpeed; playerEffect: CombatVisualEffect | null; enemyEffect: CombatVisualEffect | null;
   enemyPassives: readonly { ability: MonsterPassiveDefinition; state?: MonsterPassiveState }[];
   status: 'idle' | 'running' | 'victory' | 'defeat'; logEvents: readonly CombatEvent[]; logTruncated: boolean; attackBonus: number; defenseBonus: number;
   automationArmed: boolean; autoRetreatHp: boolean; hpRetreatThreshold: number; avoidPredictedDefeat: boolean;
+  showAutomationControl?: boolean;
   automationFeedback: readonly string[]; prediction: { roomIndex: number; value: CombatPrediction } | null;
   onStopAutomation: () => void;
 }) {
@@ -38,7 +39,7 @@ export function CombatView({ player, enemy, playerLevel, weaponName, armorName, 
     </main>
     <section className={`combat-status-bar ${automationArmed ? 'is-automated' : ''}`}>
       <p className={`combat-state combat-state-${status}`}>{status === 'victory' ? <><Trophy size={18} />Room Victory</> : status === 'defeat' ? <><Skull size={18} />Expedition Failed</> : <><Swords size={18} />Combat in progress</>}</p>
-      {automationArmed && <><div className="combat-automation-rules">{autoRetreatHp && <span>Retreat at {hpRetreatThreshold}% HP</span>}{avoidPredictedDefeat && <span>Avoid predicted defeat</span>}</div><button type="button" className="combat-stop-button" onClick={onStopAutomation}><AlertCircle size={16} />Stop Automation</button></>}
+      {automationArmed && <><div className="combat-automation-rules">{autoRetreatHp && <span>Retreat at {hpRetreatThreshold}% HP</span>}{avoidPredictedDefeat && <span>Avoid predicted defeat</span>}</div>{showAutomationControl && <button type="button" className="combat-stop-button" onClick={onStopAutomation}><AlertCircle size={16} />Switch to manual</button>}</>}
     </section>
     {automationFeedback.length > 0 && <div className="combat-feedback" aria-live="polite">{automationFeedback.map((message, index) => <p key={`${message}-${index}`}><FlaskRound size={15} />{message}</p>)}</div>}
     {prediction && <p className={`combat-prediction prediction-${prediction.value.status}`}>{prediction.value.status === 'victory' ? 'Predicted Victory' : prediction.value.status === 'defeat' ? 'Predicted Defeat' : `Prediction Unavailable: ${prediction.value.reason}`}</p>}

@@ -37,7 +37,7 @@ export function ExpeditionSummaryView({ expedition, previouslyCompletedDungeonId
       {loot.length > 0 ? <div className="summary-loot-grid">{loot.map((entry) => { const item = LOOT_ITEMS.find((definition) => definition.id === entry.itemId); return item ? <LootItemCard key={entry.itemId} item={item} quantity={entry.quantity} /> : null; })}</div> : <p className="summary-empty-loot">No loot {expedition.result === 'failed' ? 'was recovered' : 'was collected'}.</p>}
     </section>
     {economyReport?.id === expedition.id && <AutomaticTransactions report={economyReport} />}
-    <button type="button" className="summary-return-button" onClick={onReturnToExploration}><Compass size={19} />Return to Exploration</button>
+    <div className="summary-return-sticky"><button type="button" className="summary-return-button" onClick={onReturnToExploration}><Compass size={19} />Return to Exploration</button></div>
   </section></main>;
 }
 

@@ -1,10 +1,10 @@
 .town-dashboard { padding-top: 20px; padding-bottom: 48px; }
-.town-overview-banner { position: relative; width: 100%; height: clamp(180px, 16vw, 210px); margin-bottom: 18px; overflow: hidden; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
+.town-overview-banner { position: relative; width: 100%; height: clamp(128px, 12vw, 176px); margin-bottom: 16px; overflow: hidden; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
 .town-overview-art { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--color-text-secondary); }
 .town-overview-art > svg { width: 42px; height: 42px; }
 .town-overview-shade { position: absolute; inset: 20% 0 0; pointer-events: none; background: linear-gradient(0deg, rgb(12 16 23 / 88%), transparent 78%); }
 .town-overview-banner h1 { position: absolute; z-index: 1; bottom: 17px; left: 20px; margin: 0; color: var(--color-text); font-size: clamp(28px, 2.4vw, 32px); line-height: 1.15; text-shadow: 0 2px 12px rgb(0 0 0 / 45%); }
-.town-dashboard-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 18px; }
+.town-dashboard-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 16px; }
 .town-card { position: relative; min-width: 0; display: flex; flex-direction: column; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; transition: border-color 160ms ease, background-color 160ms ease; }
 .town-card:hover { background: var(--color-surface-elevated); border-color: #596477; }
 .town-card.is-locked { border-color: #444854; }
@@ -12,7 +12,7 @@
 .town-card-navigation { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; padding: 0; color: transparent; background: transparent; border: 0; border-radius: inherit; cursor: pointer; }
 .town-card-navigation:disabled { cursor: not-allowed; }
 .town-card-navigation:focus-visible { z-index: 4; outline: 2px solid var(--color-primary); outline-offset: -4px; }
-.town-card-art.ui-illustration-frame { position: relative; width: 100%; min-height: 150px; max-height: 220px; aspect-ratio: 16 / 9; flex: 0 0 auto; overflow: hidden; color: var(--color-text-secondary); background: var(--color-surface-inset); border: 0; border-radius: 11px 11px 0 0; }
+.town-card-art.ui-illustration-frame { position: relative; width: 100%; min-height: 132px; max-height: 170px; aspect-ratio: 16 / 9; flex: 0 0 auto; overflow: hidden; color: var(--color-text-secondary); background: var(--color-surface-inset); border: 0; border-radius: 11px 11px 0 0; }
 .town-card-art::after { position: absolute; inset: auto 0 0; height: 32%; content: ''; pointer-events: none; background: linear-gradient(0deg, var(--color-surface) 0%, transparent 100%); }
 .town-card-art .art-image-fallback > svg { width: 42px; height: 42px; }
 .town-card-content { position: relative; z-index: 2; min-width: 0; padding: 0 16px 16px; margin-top: -1px; display: flex; flex: 1; flex-direction: column; gap: 10px; pointer-events: none; }
@@ -60,6 +60,7 @@
 .exploration-automation-trigger { min-height: 44px; white-space: nowrap; }
 .exploration-notice, .exploration-prediction { margin: 0 0 14px; padding: 10px 12px; color: var(--color-text-secondary); background: var(--color-surface-inset); border: 1px solid var(--color-border); border-radius: 8px; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .exploration-catalog { margin-top: 12px; }
+.last-expedition-card { min-width:0; margin:0 0 18px; padding:12px; display:grid; grid-template-columns:140px minmax(0,1fr) auto; align-items:center; gap:14px; background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; }.last-expedition-card>.ui-art-image,.last-expedition-card>.art-image { width:100%; height:86px; overflow:hidden; border-radius:8px; }.last-expedition-card>div:nth-child(2) { min-width:0; }.last-expedition-card small { color:var(--color-primary); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }.last-expedition-card h2 { margin:3px 0; font-size:18px; overflow-wrap:anywhere; }.last-expedition-card span { color:var(--color-text-secondary); font-size:12px; }.last-expedition-actions { display:flex; flex-wrap:wrap; gap:7px; }.dungeon-card-art { position:relative; }.dungeon-favorite { position:absolute; z-index:3; top:9px; right:9px; width:40px; height:40px; display:grid; place-items:center; color:var(--color-text-secondary); background:rgb(12 16 23 / 82%); border:1px solid var(--color-border); border-radius:9px; cursor:pointer; }.dungeon-favorite.is-favorite { color:var(--color-primary); border-color:var(--color-primary); }.dungeon-favorite:focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; }
 .exploration-catalog-heading { margin-bottom: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: end; gap: 20px; }
 .exploration-catalog-heading h2 { margin: 0; color: var(--color-text); font-size: 21px; }
 .exploration-catalog-heading p { margin: 4px 0 0; color: var(--color-text-secondary); font-size: 13px; }
@@ -191,10 +192,11 @@
 }
 @media (max-width: 599px) {
   .town-dashboard, .exploration-page { padding-top: 12px; }
-  .town-overview-banner { height: clamp(120px, 36vw, 160px); margin-bottom: 14px; }
+  .town-overview-banner { height: clamp(120px, 36vw, 150px); margin-bottom: 14px; }
   .town-overview-banner h1 { bottom: 13px; left: 14px; font-size: 24px; }
-  .town-dashboard-grid, .dungeon-card-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .town-card-art.ui-illustration-frame { min-height: 140px; max-height: 190px; }
+  .town-dashboard-grid, .dungeon-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .town-card-art.ui-illustration-frame { min-height: 100px; max-height: 130px; }
+  .last-expedition-card { grid-template-columns:78px minmax(0,1fr); gap:9px; }.last-expedition-card>.ui-art-image,.last-expedition-card>.art-image { height:72px; }.last-expedition-actions { grid-column:1/-1; }.last-expedition-actions>* { flex:1 1 130px; }
   .town-card-content { padding: 0 14px 14px; gap: 8px; }
   .town-card-heading { font-size: 18px; }
   .town-guild-pending { gap: 4px 12px; }
@@ -227,3 +229,6 @@
 [data-reduce-animations="true"] .town-card,
 [data-reduce-animations="true"] .town-card-chevron,
 [data-reduce-animations="true"] .dungeon-automation-menu > summary { transition: none; }
+@media (max-width:360px) { .town-dashboard-grid,.dungeon-card-grid { grid-template-columns:minmax(0,1fr); }.dungeon-favorite { width:44px; height:44px; } }
+@media (min-width:361px) and (max-width:767px) { .dungeon-favorite { width:44px; height:44px; } }
+.dungeon-card-art:has(.dungeon-favorite) .dungeon-next-badge { top:56px; right:10px; }

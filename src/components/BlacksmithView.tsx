@@ -9,6 +9,7 @@ import type { OwnedEquipment } from '../game/models/player';
 import { formatEquipmentName, getEffectiveEquipmentStat, getEquipmentTrophyRequirement, getEquipmentUpgradeCost, getEquipmentUpgradeRank, getEquipmentUpgradeStatDetails, isUpgradeableEquipment } from '../game/systems/blacksmith/blacksmith';
 import { PageHeader, Tabs, Tooltip } from './ui';
 import { ItemFilters, ItemVisual } from './items/ItemComponents';
+import { useExpeditionStore } from '../stores/expeditionStore';
 
 const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
 type BlacksmithFilter = 'All' | 'Upgrade Available';
@@ -16,8 +17,10 @@ export function BlacksmithView({ gold, owned, ranks, inventory, weaponId, armorI
   gold: number; owned: OwnedEquipment[]; ranks: Readonly<Record<string, number>>; inventory: Inventory; weaponId: string; armorId: string;
   canUse: boolean; onUpgrade: (itemId: string, targetRank: number) => boolean; onBack: () => void;
 }) {
-  const [tab, setTab] = useState<'weapon' | 'armor'>('weapon');
-  const [filter, setFilter] = useState<BlacksmithFilter>('All');
+  const preferences = useExpeditionStore((state) => state.uiPreferences.blacksmith);
+  const updateUiPreferences = useExpeditionStore((state) => state.updateUiPreferences);
+  const [tab, setTab] = useState<'weapon' | 'armor'>(preferences.tab);
+  const [filter, setFilter] = useState<BlacksmithFilter>(preferences.filter);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const allItems = useMemo(() => owned.flatMap((entry) => { const item = EQUIPMENT.find((definition) => definition.id === entry.itemId); return item && item.slot === tab ? [item] : []; }).sort((a, b) => Number(b.id === weaponId || b.id === armorId) - Number(a.id === weaponId || a.id === armorId)), [owned, tab, weaponId, armorId]);
   const equippedId = tab === 'weapon' ? weaponId : armorId;
@@ -53,7 +56,7 @@ export function BlacksmithView({ gold, owned, ranks, inventory, weaponId, armorI
   return <main className="blacksmith-v163">
     <PageHeader icon={Anvil} title="Blacksmith" description="Temper your equipment with trophies from conquered dungeons." onBack={onBack} />
     <div className="blacksmith-layout-v163">
-      <section className="blacksmith-list-panel"><header><h2>Owned Equipment</h2><span>{items.length} {tab === 'weapon' ? 'weapons' : 'armor pieces'}</span></header><Tabs label="Equipment type" items={tabs} value={tab} onChange={(value) => { setTab(value as 'weapon' | 'armor'); setSelectedId(null); }} /><ItemFilters label="Blacksmith equipment filter" value={filter} options={['All', 'Upgrade Available']} onChange={(value) => { setFilter(value); setSelectedId(null); }} />
+      <section className="blacksmith-list-panel"><header><h2>Owned Equipment</h2><span>{items.length} {tab === 'weapon' ? 'weapons' : 'armor pieces'}</span></header><Tabs label="Equipment type" items={tabs} value={tab} onChange={(value) => { const next = value as 'weapon' | 'armor'; setTab(next); updateUiPreferences((current) => ({ ...current, blacksmith: { ...current.blacksmith, tab: next } })); setSelectedId(null); }} /><ItemFilters label="Blacksmith equipment filter" value={filter} options={['All', 'Upgrade Available']} onChange={(value) => { setFilter(value); updateUiPreferences((current) => ({ ...current, blacksmith: { ...current.blacksmith, filter: value } })); setSelectedId(null); }} />
         <div className="blacksmith-item-list-v163">{items.map((item) => { const itemRank = getEquipmentUpgradeRank(ranks, item.id); const active = selected?.id === item.id; const isEquipped = item.id === equippedId; const Icon = item.slot === 'weapon' ? Sword : Shield; return <button type="button" key={item.id} className={`blacksmith-item-v163${active ? ' selected' : ''}${isEquipped ? ' equipped' : ''}`} aria-pressed={active} onClick={() => setSelectedId(item.id)}><ItemVisual icon={Icon} color={item.slot === 'weapon' ? '#9db4c9' : '#c4a47a'} background={item.slot === 'weapon' ? '#29323d' : '#393027'} size={23} artCategory="equipment" assetId={item.id} /><span><strong>{formatEquipmentName(item, ranks)}</strong><small>{number(getEffectiveEquipmentStat(item.statBonus, itemRank))} {item.slot === 'weapon' ? 'ATK' : 'DEF'}</small></span><b className="forge-rank">+{itemRank}</b>{isEquipped && <span className="equipped-label"><CheckCircle2 size={13} />Equipped</span>}</button>; })}</div>
         {items.length === 0 && <div className="blacksmith-list-empty"><Anvil size={27} /><strong>{filter === 'Upgrade Available' ? 'No upgrades available' : `No owned ${tab === 'weapon' ? 'weapons' : 'armor'}`}</strong><span>{filter === 'Upgrade Available' ? 'Items must have a valid next rank and all required materials.' : 'Purchase equipment at the Merchant to add it here.'}</span></div>}
       </section>

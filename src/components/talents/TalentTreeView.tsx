@@ -10,6 +10,7 @@ import { TalentDetailsPanel } from './TalentDetailsPanel';
 import { TalentBranchSelector, TalentBranchSummary, TalentLegend, TalentOverallProgress } from './TalentProgress';
 import { TalentTreeGraph, type TalentMobilePath } from './TalentTreeGraph';
 import { buildTalentBranchGraph, findNextAvailableTalent, TALENT_BRANCHES } from './talentTreeModel';
+import { useExpeditionStore } from '../../stores/expeditionStore';
 
 type UnlockTalent = (id: string) => readonly string[] | false;
 const EMPTY_SELECTIONS: Record<TalentBranch, string> = { offense: 'strength-1', protection: 'defense-1', vitality: 'constitution-1', exploration: 'prosperity-i' };
@@ -28,7 +29,10 @@ export function TalentTreeView({ level, availablePoints, unlocked, onUnlock, cal
   calculateStats: (talentIds: readonly string[]) => CombatStats;
   onBack: () => void;
 }) {
-  const [branchId, setBranchId] = useState<TalentBranch>('offense');
+  const savedBranch = useExpeditionStore((state) => state.uiPreferences.talents.branch);
+  const updateUiPreferences = useExpeditionStore((state) => state.updateUiPreferences);
+  const initialBranch = TALENT_BRANCHES.some((entry) => entry.id === savedBranch) ? savedBranch as TalentBranch : 'offense';
+  const [branchId, setBranchId] = useState<TalentBranch>(initialBranch);
   const [selections, setSelections] = useState<Record<TalentBranch, string>>(EMPTY_SELECTIONS);
   const [selectedId, setSelectedId] = useState<string>(EMPTY_SELECTIONS.offense);
   const [mobilePath, setMobilePath] = useState<TalentMobilePath>('stats');
@@ -67,6 +71,7 @@ export function TalentTreeView({ level, availablePoints, unlocked, onUnlock, cal
 
   const selectTalent = (talent: TalentDefinition, openMobileDetails = true, preserveContinuation = false) => {
     setBranchId(talent.branch);
+    updateUiPreferences((current) => ({ ...current, talents: { branch: talent.branch } }));
     setSelectedId(talent.id);
     setSelections((current) => ({ ...current, [talent.branch]: talent.id }));
     setMobilePath(pathForTalent(talent, talent.branch));
@@ -79,6 +84,7 @@ export function TalentTreeView({ level, availablePoints, unlocked, onUnlock, cal
     const candidateId = selections[nextBranch];
     const candidate = nextGraph.talents.find((talent) => talent.id === candidateId) ?? nextGraph.root;
     setBranchId(nextBranch);
+    updateUiPreferences((current) => ({ ...current, talents: { branch: nextBranch } }));
     setSelectedId(candidate?.id ?? '');
     setMobilePath(candidate ? pathForTalent(candidate, nextBranch) : 'stats');
     setContinuationIds([]);

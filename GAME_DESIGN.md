@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.7.6.1
+- **Version du document :** 1.7.6.2
 - **Dernière mise à jour :** 2 janvier 2027
 - **Version du jeu validée :** V1.7.2 — Town & Exploration Overhaul (§46)
-- **Version cible du jeu :** V1.7.6.1 — Visual Bugfixes (§53)
-- **Statut :** V1.7.2 validée par le joueur ; V1.7.3 à V1.7.6.1 documentées et compilées, en attente de playtest (§47–53). Versions précédentes conservées dans l’historique de ce document.
+- **Version cible du jeu :** V1.7.6.2 — Final UX Improvements (§54)
+- **Statut :** V1.7.2 validée par le joueur ; V1.7.3 à V1.7.6.2 documentées et compilées, en attente de playtest (§47–54). Versions précédentes conservées dans l’historique de ce document.
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1, le §46 l'overhaul Town & Exploration V1.7.2, le §47 l'overhaul Combat & Expedition V1.7.3, le §48 l'overhaul Inventory, Merchant, Blacksmith & Guild V1.7.4, le §49 le hotfix V1.7.4.1, le §50 le hotfix visuel V1.7.4.2, le §51 la refonte des talents V1.7.5, le §52 le correctif visuel de l'arbre de talents V1.7.5.1 et le §53 les correctifs visuels V1.7.6.1. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1, le §46 l'overhaul Town & Exploration V1.7.2, le §47 l'overhaul Combat & Expedition V1.7.3, le §48 l'overhaul Inventory, Merchant, Blacksmith & Guild V1.7.4, le §49 le hotfix V1.7.4.1, le §50 le hotfix visuel V1.7.4.2, le §51 la refonte des talents V1.7.5, le §52 le correctif visuel de l'arbre de talents V1.7.5.1, le §53 les correctifs visuels V1.7.6.1 et le §54 les améliorations UX V1.7.6.2. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -2956,3 +2956,17 @@ Dans Inventory, Guild Explorers et Blacksmith, le panneau suit le premier élém
 Combat et Next Encounter utilisent le même badge compact de capacité passive. Next Encounter ne présente pas d'état d'activation futur et conserve les informations de salles révélées par le système existant. Les ajustements d'interface ne changent aucun effet de capacité ni calcul de combat.
 
 La compilation de production passe avec `npm.cmd run build`. Les vérifications responsive et d'interaction dans un navigateur restent à effectuer manuellement avant validation visuelle.
+
+## 54. V1.7.6.2 — Final UX Improvements
+
+Cette version conserve les règles d'équilibrage et les illustrations validées. La bannière Town et les cartes des bâtiments utilisent des dimensions plus compactes et responsives. L'Exploration propose une liste de favoris composée uniquement de donjons accessibles, un filtre Favorites, un raccourci vers le dernier donjon lancé et conserve le filtre choisi. Le dernier donjon n'est mis à jour qu'au lancement effectif d'une expédition personnelle (manuelle, automatique ou répétée), jamais par les missions de guilde.
+
+Inventory conserve son mode Grid par défaut et propose Compact, des tris adaptés aux loots, équipements et consommables, ainsi qu'un sens de tri. Les cartes et panneaux de détails existants restent la source de contenu ; la sélection reste stable lors du changement de présentation. Merchant propose les filtres combinables Upgrades Only et Affordable Only. La comparaison d'amélioration utilise les statistiques effectives, rang de forge inclus, y compris pour un objet déjà possédé. L'ouverture manuelle des paliers est conservée.
+
+Les panneaux de détails Inventory, Blacksmith, Talents et Guild restent sticky dans leurs colonnes desktop, sous la navbar et avec un défilement interne lorsque nécessaire ; leurs présentations mobiles existantes restent en place. Guild Explorers affiche une estimation horaire des revenus nets pour les explorateurs en mission active. Gold, XP et valeur de vente du loot sont distincts ; les tris individuels réutilisent les mêmes calculs et exposent le taux correspondant dans chaque ligne.
+
+Le panneau d'une session répétée est replié par défaut. Stop after expedition laisse finir l'expédition courante, règle ses transactions et empêche le départ suivant ; Resume Repeat annule cette demande tant que la session n'est pas clôturée. Switch to manual ferme le bilan automatique, arrête ses décisions et ses redémarrages, mais conserve les PV, buffs, combat, progression et récompenses non sécurisées de l'expédition courante. L'origine statistique Personal Auto ou Personal Manual est figée au lancement de l'expédition et ne change pas lors d'un passage en manuel. Une session clôturée ne reçoit plus de statistiques ultérieures. Le retour sticky du rapport reste l'unique action de retour.
+
+Les préférences d'interface sont enregistrées dans la sauvegarde chiffrée existante sous le schéma 18. Les migrations précédentes fournissent des valeurs par défaut ; identifiants de donjon invalides et valeurs d'énumération invalides sont filtrés ou remplacés. Aucune session d'automatisation, modale, tooltip, bottom sheet, survol ou position de défilement n'est persistée. Le suivi du dernier donjon et les préférences ne modifient pas les récompenses.
+
+La compilation de production a été exécutée avec `npm.cmd run build`. Les parcours d'interaction et les contrôles visuels aux tailles indiquées par la spécification doivent encore être vérifiés manuellement dans un navigateur avant validation visuelle.

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
-import { ArrowDownUp, CheckCircle, ChevronDown, Coins, Compass, Package, Pencil, Search, Sparkles, Swords, Timer, UserMinus, UserRound, Users, X } from 'lucide-react';
+import { ArrowDownUp, CheckCircle, ChevronDown, Coins, Compass, Package, Pencil, Search, Sparkles, Swords, Timer, TrendingUp, UserMinus, UserRound, Users, X } from 'lucide-react';
 import { GUILD_DUNGEONS } from '../../../data/guild';
 import { DUNGEONS } from '../../../data/dungeons';
 import { LOOT_ITEMS } from '../../../data/loot';
@@ -20,13 +20,20 @@ import { useExpeditionStore } from '../../../stores/expeditionStore';
 import { CompactValue } from '../../ui';
 
 type ExplorerFilter = 'all' | 'exploring' | 'idle';
-type ExplorerSort = 'name' | 'level' | 'power' | 'speed' | 'remaining' | 'gold';
+type ExplorerSort = 'name' | 'level' | 'power' | 'speed' | 'remaining' | 'gold' | 'gold-rate' | 'xp-rate' | 'loot-rate' | 'total-rate';
 type ConfirmAction = { title: string; message: string; label: string; danger?: boolean; run: () => void } | null;
 
 export function GuildExplorersTab(props: GuildViewProps & { onOpenRecruitment: () => void }) {
+  const uiPreferences = useExpeditionStore((state) => state.uiPreferences.guild);
+  const updateUiPreferences = useExpeditionStore((state) => state.updateUiPreferences);
+  const unlockedTalents = useExpeditionStore((state) => state.unlockedTalents);
+  const lootSaleIncrease = getTalentBonuses(unlockedTalents, TALENTS).lootSaleIncrease;
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<ExplorerFilter>('all');
-  const [sort, setSort] = useState<ExplorerSort>('name');
+  const [filter, setFilter] = useState<ExplorerFilter>(uiPreferences.filter as ExplorerFilter);
+  const [sort, setSort] = useState<ExplorerSort>(uiPreferences.sort as ExplorerSort);
+  const [descending, setDescending] = useState(uiPreferences.descending);
+  const incomes = new Map(props.guild.explorers.map((explorer) => [explorer.id, explorer.status === 'exploring' ? getExpectedGuildHourlyIncome(explorer, props.guild.upgrades) : null]));
+  const globalIncome = props.guild.explorers.reduce((total, explorer) => { const income = incomes.get(explorer.id); if (!income) return total; const loot = adjustedLootSale(income.lootValue, lootSaleIncrease); return { gold: total.gold + income.gold, xp: total.xp + income.playerXp, loot: total.loot + loot, sale: total.sale + income.gold + loot }; }, { gold: 0, xp: 0, loot: 0, sale: 0 });
   const [selectedId, setSelectedId] = useState(props.guild.explorers[0]?.id ?? '');
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -44,16 +51,18 @@ export function GuildExplorersTab(props: GuildViewProps & { onOpenRecruitment: (
       const leftProgress = getExplorerProgression(left, props.guild.upgrades);
       const rightProgress = getExplorerProgression(right, props.guild.upgrades);
       if (sort === 'name') return left.name.localeCompare(right.name) || left.id.localeCompare(right.id);
-      if (sort === 'level') return rightProgress.level - leftProgress.level || left.name.localeCompare(right.name);
-      if (sort === 'power') return rightProgress.effectivePower - leftProgress.effectivePower || left.name.localeCompare(right.name);
-      if (sort === 'speed') return rightProgress.effectiveSpeed - leftProgress.effectiveSpeed || left.name.localeCompare(right.name);
-      if (sort === 'gold') return right.pending.netGold - left.pending.netGold || left.name.localeCompare(right.name);
+      if (sort === 'level') return leftProgress.level - rightProgress.level || left.name.localeCompare(right.name);
+      if (sort === 'power') return leftProgress.effectivePower - rightProgress.effectivePower || left.name.localeCompare(right.name);
+      if (sort === 'speed') return leftProgress.effectiveSpeed - rightProgress.effectiveSpeed || left.name.localeCompare(right.name);
+      if (sort === 'gold') return left.pending.netGold - right.pending.netGold || left.name.localeCompare(right.name);
+      if (sort.endsWith('-rate')) { const rate = (explorer: ExplorerState) => { const income = incomes.get(explorer.id); if (!income) return 0; const loot = adjustedLootSale(income.lootValue, lootSaleIncrease); return sort === 'gold-rate' ? income.gold : sort === 'xp-rate' ? income.playerXp : sort === 'loot-rate' ? loot : income.gold + loot; }; return rate(left) - rate(right) || left.name.localeCompare(right.name) || left.id.localeCompare(right.id); }
       const leftRemaining = getExplorerMission(left, props.guild.upgrades).remaining;
       const rightRemaining = getExplorerMission(right, props.guild.upgrades).remaining;
       return leftRemaining - rightRemaining || left.name.localeCompare(right.name);
     };
-    return list.sort(compare);
-  }, [props.guild.explorers, props.guild.upgrades, filter, query, sort]);
+    const direction = descending ? -1 : 1;
+    return list.sort((left, right) => direction * compare(left, right));
+  }, [props.guild.explorers, props.guild.upgrades, filter, query, sort, descending, lootSaleIncrease]);
   useEffect(() => {
     if (selectedId && visible.some((explorer) => explorer.id === selectedId)) return;
     if (mobileDetailsOpen) setMobileDetailsOpen(false);
@@ -63,8 +72,9 @@ export function GuildExplorersTab(props: GuildViewProps & { onOpenRecruitment: (
 
   return <div className="guild-v165-explorers-layout">
     <section className="guild-v165-explorer-roster"><header className="guild-v165-roster-heading"><div><h2>Your Explorers</h2><p>{props.guild.explorers.length} recruited · {props.guild.explorers.filter((explorer) => explorer.status === 'exploring').length} currently exploring</p></div><span className="guild-v165-roster-count"><Users size={15} />{props.guild.explorers.length}</span></header>
-      <div className="guild-v165-explorer-controls"><label className="guild-v165-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search explorers" aria-label="Search explorers" />{query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><X size={14} /></button>}</label><Select compact className="guild-v165-filter-select" aria-label="Filter explorers" value={filter} onChange={(event) => setFilter(event.target.value as ExplorerFilter)}><option value="all">All explorers</option><option value="exploring">Exploring</option><option value="idle">Idle</option></Select><Select compact className="guild-v165-sort-select" leadingIcon={ArrowDownUp} aria-label="Sort explorers" value={sort} onChange={(event) => setSort(event.target.value as ExplorerSort)}><option value="name">Name</option><option value="level">Level</option><option value="power">Power</option><option value="speed">Speed</option><option value="remaining">Remaining Mission Time</option><option value="gold">Pending Gold</option></Select></div>
-      {props.guild.explorers.length === 0 ? <EmptyState icon={Users} title="No explorers recruited" description="Open Recruitment to hire your first explorer." action={<Button onClick={props.onOpenRecruitment}>View Recruitment</Button>} /> : visible.length === 0 ? <EmptyState icon={Search} title="No matching explorers" description="Try another name or filter." /> : <div className="guild-v165-explorer-list">{visible.map((explorer) => <ExplorerListItem key={explorer.id} explorer={explorer} upgrades={props.guild.upgrades} selected={selectedId === explorer.id} onSelect={() => { setSelectedId(explorer.id); if (isMobile) setMobileDetailsOpen(true); }} />)}</div>}
+      <section className="guild-estimated-income"><header><div><h3>Estimated Guild Income</h3><small>Based on currently active explorers; loot uses estimated sale value.</small></div></header><div><span><Coins size={15} />Gold / h<b>{formatCompactNumber(globalIncome.gold)}</b></span><span><Sparkles size={15} />Player XP / h<b>{formatCompactNumber(globalIncome.xp)}</b></span><span><Package size={15} />Loot Value / h<b>{formatCompactNumber(globalIncome.loot)}</b></span><span className="income-total"><TrendingUp size={15} />Estimated Total Sale Income / h<b>{formatCompactNumber(globalIncome.sale)}</b></span></div></section>
+      <div className="guild-v165-explorer-controls"><label className="guild-v165-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search explorers" aria-label="Search explorers" />{query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><X size={14} /></button>}</label><Select compact className="guild-v165-filter-select" aria-label="Filter explorers" value={filter} onChange={(event) => { const value = event.target.value as ExplorerFilter; setFilter(value); updateUiPreferences((current) => ({ ...current, guild: { ...current.guild, filter: value } })); }}><option value="all">All explorers</option><option value="exploring">Exploring</option><option value="idle">Idle</option></Select><Select compact className="guild-v165-sort-select" leadingIcon={ArrowDownUp} aria-label="Sort explorers" value={sort} onChange={(event) => { const value = event.target.value as ExplorerSort; setSort(value); updateUiPreferences((current) => ({ ...current, guild: { ...current.guild, sort: value } })); }}><option value="name">Name</option><option value="level">Level</option><option value="power">Power</option><option value="speed">Speed</option><option value="remaining">Remaining Mission Time</option><option value="gold">Pending Gold</option><option value="gold-rate">Gold / h</option><option value="xp-rate">Player XP / h</option><option value="loot-rate">Loot Value / h</option><option value="total-rate">Total Income / h</option></Select><button type="button" className="guild-sort-direction" aria-label={descending ? 'Sort ascending' : 'Sort descending'} onClick={() => { const next = !descending; setDescending(next); updateUiPreferences((current) => ({ ...current, guild: { ...current.guild, descending: next } })); }}><ArrowDownUp size={15} />{descending ? 'Descending' : 'Ascending'}</button></div>
+      {props.guild.explorers.length === 0 ? <EmptyState icon={Users} title="No explorers recruited" description="Open Recruitment to hire your first explorer." action={<Button onClick={props.onOpenRecruitment}>View Recruitment</Button>} /> : visible.length === 0 ? <EmptyState icon={Search} title="No matching explorers" description="Try another name or filter." /> : <div className="guild-v165-explorer-list">{visible.map((explorer) => <ExplorerListItem key={explorer.id} explorer={explorer} upgrades={props.guild.upgrades} income={incomes.get(explorer.id) ?? null} sort={sort} saleBonus={lootSaleIncrease} selected={selectedId === explorer.id} onSelect={() => { setSelectedId(explorer.id); if (isMobile) setMobileDetailsOpen(true); }} />)}</div>}
     </section>
     {selected && !isMobile && <ExplorerDetails key={selected.id} explorer={selected} {...props} onRequestConfirm={setConfirm} />}
     {selected && isMobile && mobileDetailsOpen && <Modal open title="Explorer Details" className="guild-v174-explorer-sheet" onClose={() => setMobileDetailsOpen(false)}><ExplorerDetails key={selected.id} explorer={selected} {...props} onRequestConfirm={setConfirm} /></Modal>}
@@ -72,14 +82,14 @@ export function GuildExplorersTab(props: GuildViewProps & { onOpenRecruitment: (
   </div>;
 }
 
-function ExplorerListItem({ explorer, upgrades, selected, onSelect }: { explorer: ExplorerState; upgrades: GuildViewProps['guild']['upgrades']; selected: boolean; onSelect: () => void }) {
+function ExplorerListItem({ explorer, upgrades, income, sort, saleBonus, selected, onSelect }: { explorer: ExplorerState; upgrades: GuildViewProps['guild']['upgrades']; income: ReturnType<typeof getExpectedGuildHourlyIncome>; sort: ExplorerSort; saleBonus: number; selected: boolean; onSelect: () => void }) {
   const progression = getExplorerProgression(explorer, upgrades);
   const mission = getExplorerMission(explorer, upgrades);
   const hasPending = explorer.pending.netGold > 0 || explorer.pending.xp > 0 || explorer.pending.loot.length > 0;
   return <button type="button" className={`guild-v165-explorer-row${selected ? ' selected' : ''}`} onClick={onSelect} aria-pressed={selected} style={{ '--rank-color': RANK_COLORS[explorer.rank] } as CSSProperties}>
     <span className="guild-v165-row-portrait"><ArtImage category="portraits" assetId={getGuildPortraitId(explorer.id)} icon={UserRound} alt={`${explorer.name} portrait`} iconSize={25} /></span><span className="guild-v165-row-main"><span className="guild-v165-row-identity"><strong>{explorer.name}</strong><small>Level {progression.level} · {explorer.rank}</small></span><span className={`guild-v165-status ${explorer.status}`}>{explorer.status === 'exploring' ? 'Exploring' : 'Idle'}</span>
       {explorer.status === 'exploring' && mission.definition ? <><span className="guild-v165-row-mission">{mission.definition.name}<small>{formatGuildDuration(mission.remaining)} left</small></span><span className="guild-v165-row-progress"><i style={{ width: `${mission.progress * 100}%` }} /></span></> : <span className="guild-v165-row-mission idle">No active expedition</span>}
-      <span className="guild-v165-row-rewards">{hasPending ? <>Pending: <CompactValue value={explorer.pending.netGold} unit="Gold" /> · <CompactValue value={explorer.pending.xp} unit="Player XP" />{explorer.pending.loot.length > 0 && ` · ${explorer.pending.loot.reduce((sum, item) => sum + item.quantity, 0)} loot`}</> : 'No pending rewards'}</span>
+      <span className="guild-v165-row-rewards">{sort.endsWith('-rate') ? income ? `Estimated ${sort === 'gold-rate' ? 'Gold' : sort === 'xp-rate' ? 'Player XP' : sort === 'loot-rate' ? 'Loot Value' : 'Total Income'} / h: ${formatCompactNumber(sort === 'gold-rate' ? income.gold : sort === 'xp-rate' ? income.playerXp : sort === 'loot-rate' ? adjustedLootSale(income.lootValue, saleBonus) : income.gold + adjustedLootSale(income.lootValue, saleBonus))}` : 'Estimated income / h: 0' : hasPending ? <>Pending: <CompactValue value={explorer.pending.netGold} unit="Gold" /> · <CompactValue value={explorer.pending.xp} unit="Player XP" />{explorer.pending.loot.length > 0 && ` · ${explorer.pending.loot.reduce((sum, item) => sum + item.quantity, 0)} loot`}</> : 'No pending rewards'}</span>
     </span>
   </button>;
 }

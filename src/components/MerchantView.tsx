@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, Coins, FlaskConical, Lock, Package, Search, Shield, ShoppingCart, Store, Sword, Swords, Trophy } from 'lucide-react';
+import { ChevronDown, Coins, FlaskConical, Lock, Package, Search, Shield, ShoppingCart, Store, Sword, Swords, Trophy, TrendingUp, Wallet } from 'lucide-react';
 import { CONSUMABLES, EQUIPMENT } from '../data/equipment';
 import { DUNGEONS } from '../data/dungeons';
 import { TALENTS } from '../data/talents';
@@ -24,16 +24,19 @@ function tierName(id: string | undefined): string { return id ? DUNGEONS.find((d
 function number(value: number): string { return new Intl.NumberFormat('en-US').format(value); }
 function isOrdinaryLoot(item: (typeof LOOT_ITEMS)[number]): boolean { return item.lootType !== 'boss-trophy' && item.autoSellPolicy !== 'protected'; }
 
-export function MerchantView({ gold, owned, weaponId, armorId, inventory, consumables, unlockedTalents, completedDungeonIds, equipmentUpgradeRanks = {}, buy, buyConsumable, sell, sellAllOrdinary, onBack }: {
+export function MerchantView({ gold, owned, weaponId, armorId, inventory, consumables, unlockedTalents, completedDungeonIds, equipmentUpgradeRanks = {}, preferences, onPreferences, buy, buyConsumable, sell, sellAllOrdinary, onBack }: {
   gold: number; owned: OwnedEquipment[]; weaponId: string; armorId: string; inventory: Inventory; consumables: Inventory; unlockedTalents: readonly string[]; completedDungeonIds: readonly string[];
   equipmentUpgradeRanks?: Readonly<Record<string, number>>; buy: (id: string) => boolean; buyConsumable: (id: string, quantity: number) => Promise<boolean>; sell: (id: string, quantity: number) => boolean; sellAllOrdinary: () => boolean; onBack: () => void;
+  preferences: { tab: MerchantTab; upgradesOnly: boolean; affordableOnly: boolean; tierOpen: Record<string, boolean> };
+  onPreferences: (update: (current: typeof preferences) => typeof preferences) => void;
 }) {
-  const [tab, setTab] = useState<MerchantTab>('Weapons');
+  const [tab, setTab] = useState<MerchantTab>(preferences.tab);
   const [filter, setFilter] = useState<CatalogFilter>('All');
   const [search, setSearch] = useState('');
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [purchasePending, setPurchasePending] = useState<string | null>(null);
-  const [tierOpen, setTierOpen] = useState<Record<string, boolean>>({});
+  const tierOpen = preferences.tierOpen;
+  const updatePreference = (patch: Partial<typeof preferences>) => onPreferences((current) => ({ ...current, ...patch }));
   const [feedback, setFeedback] = useState<string | null>(null);
   const [pendingTrophySale, setPendingTrophySale] = useState<{ itemId: string; quantity: number; title: string; message: string; label: string } | null>(null);
   const talents = getTalentBonuses(unlockedTalents, TALENTS);
@@ -52,7 +55,7 @@ export function MerchantView({ gold, owned, weaponId, armorId, inventory, consum
     if (filter === 'Affordable') return unlocked && !has && item.purchasePrice !== null && gold >= item.purchasePrice;
     return true;
   };
-  const filtered = catalog.filter((item) => matchesFilter(item) && (!searchTerm || item.name.toLocaleLowerCase('en-US').includes(searchTerm)));
+  const filtered = catalog.filter((item) => { const has = owned.some((entry) => entry.itemId === item.id); const unlocked = !item.unlockDungeonId || completedDungeonIds.includes(item.unlockDungeonId); const ownRank = has ? getEquipmentUpgradeRank(equipmentUpgradeRanks, item.id) : 0; const better = getEffectiveEquipmentStat(item.statBonus, ownRank) > equippedValue; return matchesFilter(item) && (!preferences.upgradesOnly || better) && (!preferences.affordableOnly || (unlocked && !has && item.purchasePrice !== null && item.purchasePrice <= gold)) && (!searchTerm || item.name.toLocaleLowerCase('en-US').includes(searchTerm)); });
   const groups = [...new Set(catalog.map(tierId))].map((id) => ({ id, items: filtered.filter((item) => tierId(item) === id) })).filter((group) => group.items.length > 0);
   const potionGroups = [
     { title: 'Health Potions', effect: 'heal', color: '#72bd96', background: '#1b352c', items: CONSUMABLES.filter((item) => item.effect === 'heal') },
@@ -71,10 +74,10 @@ export function MerchantView({ gold, owned, weaponId, armorId, inventory, consum
 
   return <main className="merchant-v163">
     <PageHeader icon={Store} title="Merchant" actions={<span className="merchant-gold"><Coins size={19} /><strong><CompactValue value={gold} unit="Gold" /></strong></span>} onBack={onBack} />
-    <Tabs label="Merchant categories" items={tabs} value={tab} onChange={(value) => { setTab(value as MerchantTab); setSearch(''); setFeedback(null); }} />
+    <Tabs label="Merchant categories" items={tabs} value={tab} onChange={(value) => { const next = value as MerchantTab; setTab(next); updatePreference({ tab: next }); setSearch(''); setFeedback(null); }} />
     {tab === 'Weapons' || tab === 'Armor' ? <>
       {equippedItem && <section className="merchant-current-equipment"><ItemVisual icon={equippedIcon} color={slot === 'weapon' ? '#9db4c9' : '#c4a47a'} background={slot === 'weapon' ? '#29323d' : '#393027'} size={25} artCategory="equipment" assetId={equippedItem.id} /><div><small>Currently Equipped</small><strong>{formatEquipmentName(equippedItem, equipmentUpgradeRanks)}</strong></div><b>{number(equippedValue)} {slot === 'weapon' ? 'ATK' : 'DEF'}</b></section>}
-      <div className="merchant-catalog-toolbar"><ItemFilters label="Equipment catalog filters" value={filter} options={['All', 'Unlocked', 'Affordable', 'Owned']} onChange={setFilter} /><label className="item-search"><Search size={17} /><input type="search" value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder={`Search ${tab.toLowerCase()}...`} aria-label={`Search ${tab.toLowerCase()}`} /></label></div>
+      <div className="merchant-catalog-toolbar"><ItemFilters label="Equipment catalog filters" value={filter} options={['All', 'Unlocked', 'Affordable', 'Owned']} onChange={setFilter} /><button type="button" className={`merchant-smart-filter${preferences.upgradesOnly ? ' active' : ''}`} aria-pressed={preferences.upgradesOnly} onClick={() => updatePreference({ upgradesOnly: !preferences.upgradesOnly })}><TrendingUp size={15} />Upgrades Only</button><button type="button" className={`merchant-smart-filter${preferences.affordableOnly ? ' active' : ''}`} aria-pressed={preferences.affordableOnly} onClick={() => updatePreference({ affordableOnly: !preferences.affordableOnly })}><Wallet size={15} />Affordable Only</button><label className="item-search"><Search size={17} /><input type="search" value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder={`Search ${tab.toLowerCase()}...`} aria-label={`Search ${tab.toLowerCase()}`} /></label></div>
       {feedback && <p className="merchant-feedback" role="status">{feedback}</p>}
       <div className="merchant-tier-list">{groups.map((group) => {
         const visual = group.id ? getDungeonVisual(group.id) : undefined;
@@ -83,7 +86,7 @@ export function MerchantView({ gold, owned, weaponId, armorId, inventory, consum
         const groupState = unlockedCount === 0 ? 'Locked' : unlockedCount === group.items.length ? 'Unlocked' : 'Partially Unlocked';
         const tierKey = group.id ?? 'town';
         const tierInitiallyUnlocked = group.items.some((item) => !item.unlockDungeonId || completedDungeonIds.includes(item.unlockDungeonId));
-        return <details className="merchant-tier-group" key={tierKey} open={tierOpen[tierKey] ?? tierInitiallyUnlocked} onToggle={(event) => { const isOpen = event.currentTarget.open; setTierOpen((current) => ({ ...current, [tierKey]: isOpen })); }}>
+        return <details className="merchant-tier-group" key={tierKey} open={tierOpen[tierKey] ?? tierInitiallyUnlocked} onToggle={(event) => { const isOpen = event.currentTarget.open; if (tierOpen[tierKey] !== isOpen) updatePreference({ tierOpen: { ...tierOpen, [tierKey]: isOpen } }); }}>
           <summary><span className="merchant-tier-icon" style={{ color: visual?.accent ?? '#d4b46a', background: visual?.background ?? '#30291b' }}><TierIcon size={22} /></span><span className="merchant-tier-heading"><strong>{tierName(group.id)}</strong><small>{group.items.length} {slot === 'weapon' ? 'weapons' : 'armor pieces'} · {groupState}</small></span><ChevronDown className="merchant-tier-chevron" size={19} /></summary>
           <div className="merchant-grid merchant-equipment-catalog-grid">{group.items.map((item) => {
             const has = owned.some((entry) => entry.itemId === item.id); const equipped = item.id === equippedId; const itemUnlocked = !item.unlockDungeonId || completedDungeonIds.includes(item.unlockDungeonId);
@@ -91,12 +94,12 @@ export function MerchantView({ gold, owned, weaponId, armorId, inventory, consum
             const prerequisite = DUNGEONS.find((dungeon) => dungeon.id === item.unlockDungeonId)?.name ?? item.unlockDungeonId;
             const statRank = has ? getEquipmentUpgradeRank(equipmentUpgradeRanks, item.id) : 0;
             const effectiveStat = getEffectiveEquipmentStat(item.statBonus, statRank);
-            const upgradeAvailable = !has && itemUnlocked && item.purchasePrice !== null && gold >= item.purchasePrice && effectiveStat > equippedValue;
+            const upgradeAvailable = itemUnlocked && effectiveStat > equippedValue;
             return <EquipmentCard key={item.id} item={item} visual={visual} status={status} className="merchant-equipment-catalog-card" price={item.purchasePrice} displayName={has ? formatEquipmentName(item, equipmentUpgradeRanks) : item.name} displayedStat={effectiveStat} canAfford={item.purchasePrice !== null && gold >= item.purchasePrice} comparison={effectiveStat - equippedValue} lockRequirement={prerequisite} upgradeAvailable={upgradeAvailable} onBuy={() => { if (!buy(item.id)) setFeedback('Equipment purchase failed.'); else setFeedback(`${item.name} purchased.`); }} />;
           })}</div>
         </details>;
       })}</div>
-      {groups.length === 0 && <p className="merchant-empty">No equipment matches this filter.</p>}
+      {groups.length === 0 && <div className="merchant-empty">{preferences.upgradesOnly && preferences.affordableOnly ? 'No affordable upgrades match your filters.' : preferences.upgradesOnly ? 'No equipment upgrades available.' : 'No equipment matches this filter.'}{(preferences.upgradesOnly || preferences.affordableOnly) && <button type="button" onClick={() => updatePreference({ upgradesOnly: false, affordableOnly: false })}>Clear filters</button>}</div>}
     </> : tab === 'Potions' ? <>
       <label className="item-search merchant-potion-search"><Search size={17} /><input type="search" value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder="Search potions..." aria-label="Search potions" /></label>
       {feedback && <p className="merchant-feedback" role="status">{feedback}</p>}

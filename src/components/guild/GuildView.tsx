@@ -30,7 +30,10 @@ export function GuildView(props: GuildViewProps) {
   const { guild, guildWriterActive, gold, completedDungeonIds } = props;
   const unlockedTalents = useExpeditionStore((state) => state.unlockedTalents);
   const lootSaleIncrease = getTalentBonuses(unlockedTalents, TALENTS).lootSaleIncrease;
-  const [tab, setTab] = useState<GuildTab>('explorers');
+  const guildPreferences = useExpeditionStore((state) => state.uiPreferences.guild);
+  const updateUiPreferences = useExpeditionStore((state) => state.updateUiPreferences);
+  const savedGuildTab = guildTabs.some((entry) => entry.id === guildPreferences.tab) ? guildPreferences.tab as GuildTab : 'explorers';
+  const [tab, setTab] = useState<GuildTab>(savedGuildTab);
   const capacity = getOpenGuildCapacity(completedDungeonIds, guild.openRecruitmentSlots);
   const active = guild.explorers.filter((explorer) => explorer.status === 'exploring').length;
   const pendingGold = guild.explorers.reduce((sum, explorer) => sum + explorer.pending.netGold, 0);
@@ -63,9 +66,9 @@ export function GuildView(props: GuildViewProps) {
         <div className="guild-v165-claim-copy"><span className="guild-v165-claim-icon"><PackageCheck size={21} /></span><div><strong>{hasPending ? 'Rewards Ready' : 'No Rewards Pending'}</strong><p>{hasPending ? <><CompactValue value={pendingGold} unit="Gold" /> · <CompactValue value={pendingXp} unit="Player XP" /> · {formatExactNumber(lootCount)} loot items{lootValue > 0 && <> · <CompactValue value={lootValue} unit="loot value" label="Estimated loot sale value" tooltipContent={<span style={{ whiteSpace: 'pre-line' }}>{lootSaleBreakdown}</span>} /></>}</> : 'Completed mission rewards will appear here.'}</p></div></div>
         <Button variant={hasPending ? 'success' : 'secondary'} disabled={!guildWriterActive || !hasPending} onClick={() => props.onClaim()}><PackageCheck size={17} />Claim All</Button>
       </section>
-      <Tabs items={guildTabs} value={tab} onChange={(value) => setTab(value as GuildTab)} label="Explorer's Guild sections" />
+      <Tabs items={guildTabs} value={tab} onChange={(value) => { const next = value as GuildTab; setTab(next); updateUiPreferences((current) => ({ ...current, guild: { ...current.guild, tab: next } })); }} label="Explorer's Guild sections" />
       <section className="guild-v165-tab-content" role="tabpanel" aria-label={guildTabs.find((item) => item.id === tab)?.label}>
-        {tab === 'explorers' && <GuildExplorersTab {...props} onOpenRecruitment={() => setTab('recruitment')} />}
+        {tab === 'explorers' && <GuildExplorersTab {...props} onOpenRecruitment={() => { setTab('recruitment'); updateUiPreferences((current) => ({ ...current, guild: { ...current.guild, tab: 'recruitment' } })); }} />}
         {tab === 'recruitment' && <GuildRecruitmentTab {...props} />}
         {tab === 'upgrades' && <GuildUpgradesTab {...props} />}
         {tab === 'rewards' && <GuildRewardsTab {...props} />}

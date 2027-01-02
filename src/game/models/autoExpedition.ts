@@ -22,4 +22,6 @@ export interface AutoExpeditionSession {
   nextStartAt: number | null;
   currentExpeditionId: string | null;
   recordedExpeditionIds: string[];
+  stopAfterCurrent: boolean;
+  recordingClosed: boolean;
 }

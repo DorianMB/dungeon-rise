@@ -68,3 +68,4 @@
   .merchant-v163 .merchant-equipment-catalog-grid>.merchant-equipment-catalog-card { width:100%; }
   .merchant-v163 .merchant-equipment-catalog-grid>.merchant-equipment-catalog-card .merchant-art { aspect-ratio:1 / 1; }
 }
+.merchant-smart-filter { min-height:34px; padding:6px 9px; display:inline-flex; align-items:center; gap:6px; color:var(--color-text-secondary); background:var(--color-surface); border:1px solid var(--color-border); border-radius:8px; font-size:12px; cursor:pointer; }.merchant-smart-filter.active { color:var(--color-primary); background:var(--color-primary-background); border-color:var(--color-primary); }.merchant-empty button { margin-left:10px; color:var(--color-primary); background:transparent; border:0; cursor:pointer; }
