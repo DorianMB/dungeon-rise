@@ -1,23 +1,24 @@
-import { ArrowDown, ArrowUp, Check, CheckCircle, Coins, Lock, Shield, ShoppingCart, Sword } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, CheckCircle, Coins, Lock, Shield, ShoppingCart, Sparkles, Sword } from 'lucide-react';
 import type { EquipmentDefinition } from '../game/models/item';
 import type { DungeonVisual } from './dungeonVisuals';
 import { ArtImage } from './ui/ArtImage';
 
 export type EquipmentCardStatus = 'available' | 'locked' | 'owned' | 'equipped';
-export function EquipmentCard({ item, visual, status, price, showPrice = true, canAfford = false, comparison, lockRequirement, sellPrice, displayName, displayedStat, onBuy, onEquip, onSell }: {
+export function EquipmentCard({ item, visual, status, price, showPrice = true, canAfford = false, comparison, lockRequirement, sellPrice, displayName, displayedStat, upgradeAvailable = false, className = '', onBuy, onEquip, onSell }: {
   item: EquipmentDefinition; visual?: DungeonVisual; status: EquipmentCardStatus; price?: number | null; showPrice?: boolean; canAfford?: boolean; comparison?: number;
-  displayName?: string; displayedStat?: number;
+  displayName?: string; displayedStat?: number; upgradeAvailable?: boolean; className?: string;
   lockRequirement?: string; sellPrice?: number | null; onBuy?: () => void; onEquip?: () => void; onSell?: () => void;
 }) {
   const Icon = item.slot === 'weapon' ? Sword : Shield;
   const statName = item.slot === 'weapon' ? 'ATK' : 'DEF';
   const itemPrice = price === undefined ? item.purchasePrice : price;
-  return <article className={`merchant-card gear-card equipment-card-v152 ${status === 'equipped' ? 'gear-equipped' : ''}`}>
-    <div className={`merchant-art ${item.slot}`} style={{ color: visual?.accent, background: visual?.background }}><ArtImage category="equipment" assetId={item.id} icon={Icon} alt={`${item.name} equipment artwork`} iconSize={48} /></div>
+  return <article className={`merchant-card gear-card equipment-card-v152 status-${status} ${status === 'equipped' ? 'gear-equipped' : ''} ${className}`}>
+    <div className={`merchant-art ${item.slot}`} style={{ color: visual?.accent, background: visual?.background }}><ArtImage category="equipment" assetId={item.id} icon={Icon} alt={`${item.name} equipment artwork`} iconSize={96} variant="item-card" objectFit="contain" /></div>
     <div className="gear-card-body">
       <h3>{displayName ?? item.name}</h3>
       <strong className={`gear-primary-stat ${item.slot}`}><Icon size={20} />{new Intl.NumberFormat('en-US').format(displayedStat ?? item.statBonus)} {statName}</strong>
       {comparison !== undefined && <p className={`gear-comparison ${comparison > 0 ? 'stat-up' : comparison < 0 ? 'stat-down' : 'stat-same'}`}>{comparison > 0 ? <ArrowUp size={16} /> : comparison < 0 ? <ArrowDown size={16} /> : null}{comparison > 0 ? '+' : ''}{comparison} {statName} vs equipped</p>}
+      {upgradeAvailable && <span className="merchant-upgrade-available"><Sparkles size={14} />Upgrade Available</span>}
       <div className="gear-card-divider" />
       {showPrice && itemPrice !== undefined && <p className="gear-price"><Coins />{itemPrice === null ? 'Starting gear' : `${new Intl.NumberFormat('en-US').format(itemPrice)} Gold`}</p>}
       {status === 'locked' && lockRequirement && <p className="merchant-lock-note"><Lock size={15} />Complete {lockRequirement} to unlock</p>}

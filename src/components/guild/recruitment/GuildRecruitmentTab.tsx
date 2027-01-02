@@ -26,6 +26,9 @@ export function GuildRecruitmentTab(props: GuildViewProps) {
   const nextUnlockName = nextUnlock ? DUNGEONS.find((dungeon) => dungeon.id === nextUnlock.id)?.name ?? nextUnlock.id : undefined;
   const selection = guild.recruitmentSelection;
   const refreshCost = selection ? RECRUITMENT_REFRESH_COST_PER_RANK * selection.dungeonRank : 0;
+  const bestPower = selection ? Math.max(...selection.candidates.map((candidate) => candidate.explorationPower)) : 0;
+  const bestSpeed = selection ? Math.max(...selection.candidates.map((candidate) => candidate.speed)) : 0;
+  const lowestCost = selection ? Math.min(...selection.candidates.map((candidate) => candidate.recruitmentCost)) : 0;
 
   return <div className="guild-v165-section-stack">
     <header className="guild-v165-section-heading"><div><h2>Recruitment</h2><p>Manage open positions and compare available explorers.</p></div></header>
@@ -43,13 +46,13 @@ export function GuildRecruitmentTab(props: GuildViewProps) {
     {modalOpen && selection && <Modal open title={<><Users size={21} />Recruit Explorer</>} className="guild-v165-recruitment-modal" onClose={() => setModalOpen(false)}>
       <div className="guild-v165-modal-meta"><span><Users size={16} />{occupied} / {capacity} slots occupied</span><span><Coins size={16} />{formatExactNumber(gold)} Gold available</span><span><Compass size={16} />Offers: Dungeon Rank {selection.dungeonRank}</span></div>
       {full && <p className="guild-v165-inline-notice"><LockKeyhole size={15} />Guild capacity reached. Unlock another slot or dismiss an explorer first.</p>}
-      <div className="guild-v165-candidate-grid">{selection.candidates.map((candidate) => <CandidateCard key={candidate.id} candidate={candidate} gold={gold} canRecruit={guildWriterActive && !full} onRecruit={(id) => { if (props.onRecruit(id)) setModalOpen(false); }} />)}</div>
+      <div className="guild-v165-candidate-grid">{selection.candidates.map((candidate) => <CandidateCard key={candidate.id} candidate={candidate} gold={gold} canRecruit={guildWriterActive && !full} highlights={{ power: candidate.explorationPower === bestPower, speed: candidate.speed === bestSpeed, cost: candidate.recruitmentCost === lowestCost }} onRecruit={(id) => { if (props.onRecruit(id)) setModalOpen(false); }} />)}</div>
       <footer className="guild-v165-modal-actions"><Button variant="secondary" disabled={!guildWriterActive || full || gold < refreshCost} title={full ? 'Guild capacity reached.' : gold < refreshCost ? `Need ${formatExactNumber(refreshCost)} Gold.` : undefined} onClick={props.onRefreshOffers}><RefreshCw size={16} />Refresh Candidates · {formatExactNumber(refreshCost)} Gold</Button><Button variant="ghost" onClick={() => setModalOpen(false)}>Close</Button></footer>
     </Modal>}
   </div>;
 }
 
-function CandidateCard({ candidate, gold, canRecruit, onRecruit }: { candidate: RecruitmentCandidate; gold: number; canRecruit: boolean; onRecruit: (id: string) => void }) {
+function CandidateCard({ candidate, gold, canRecruit, highlights, onRecruit }: { candidate: RecruitmentCandidate; gold: number; canRecruit: boolean; highlights: { power: boolean; speed: boolean; cost: boolean }; onRecruit: (id: string) => void }) {
   const rank = getExplorerRank(candidate.explorationPower);
   const rankIcon = rank === 'Veteran' ? Shield : rank === 'Trained' ? Swords : Compass;
   const RankIcon = rankIcon;
@@ -58,8 +61,8 @@ function CandidateCard({ candidate, gold, canRecruit, onRecruit }: { candidate: 
   return <article className="guild-v165-candidate-card" style={{ '--rank-color': RANK_COLORS[rank] } as React.CSSProperties}>
     <div className="guild-v165-candidate-portrait"><ArtImage category="portraits" assetId={getGuildPortraitId(candidate.id)} icon={UserRound} alt={`${candidate.name} portrait`} iconSize={52} /><span><RankIcon size={17} />{rank}</span></div>
     <div className="guild-v165-candidate-identity"><span>Level {progression.level}</span><h3>{candidate.name}</h3></div>
-    <div className="guild-v165-candidate-stats"><div><Swords size={16} /><span>Power</span><strong>{candidate.explorationPower}</strong></div><div><Timer size={16} /><span>Speed</span><strong>×{candidate.speed.toFixed(2)}</strong></div></div>
-    <div className="guild-v165-candidate-cost"><Coins size={16} /><span>Recruitment cost</span><strong>{formatExactNumber(candidate.recruitmentCost)} Gold</strong></div>
+    <div className="guild-v165-candidate-stats"><div className={highlights.power ? 'is-highlighted' : ''}><Swords size={16} /><span>Power</span><strong>{candidate.explorationPower}</strong>{highlights.power && <small>Highest Power</small>}</div><div className={highlights.speed ? 'is-highlighted' : ''}><Timer size={16} /><span>Speed</span><strong>×{candidate.speed.toFixed(2)}</strong>{highlights.speed && <small>Fastest</small>}</div></div>
+    <div className={`guild-v165-candidate-cost${highlights.cost ? ' is-highlighted' : ''}`}><Coins size={16} /><span>{highlights.cost ? 'Lowest Cost' : 'Recruitment cost'}</span><strong>{formatExactNumber(candidate.recruitmentCost)} Gold</strong></div>
     <Button className="guild-v165-full-button" disabled={!canRecruit || !canAfford} title={!canRecruit ? 'Guild capacity reached or this tab is read-only.' : !canAfford ? 'Not enough Gold.' : undefined} onClick={() => onRecruit(candidate.id)}><UserPlus size={16} />{!canRecruit ? 'Unavailable' : !canAfford ? 'Not Enough Gold' : 'Recruit'}</Button>
   </article>;
 }

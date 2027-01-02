@@ -152,6 +152,39 @@ function rollMission(dungeon: GuildDungeonDefinition, goldBonusPercent: number, 
   };
 }
 
+function expectedFlooredRange(min: number, max: number, bonusPercent: number): number {
+  if (!Number.isInteger(min) || !Number.isInteger(max) || max < min) return 0;
+  let total = 0;
+  for (let value = min; value <= max; value += 1) total += Math.floor(value * (100 + bonusPercent) / 100);
+  return total / (max - min + 1);
+}
+
+/** Pure expected player income per hour for an active explorer; this never rolls or advances a mission. */
+export function getExpectedGuildHourlyIncome(explorer: ExplorerState, upgrades: GuildState['upgrades']): {
+  durationMs: number;
+  missionsPerHour: number;
+  gold: number;
+  playerXp: number;
+  lootValue: number;
+} | null {
+  if (explorer.status !== 'exploring' || !explorer.dungeonId) return null;
+  const dungeon = getGuildDungeon(explorer.dungeonId);
+  if (!dungeon) return null;
+  const progression = getExplorerProgression(explorer, upgrades);
+  const durationMs = getMissionDurationMs({ speed: progression.effectiveSpeed }, dungeon);
+  const missionsPerHour = 3_600_000 / durationMs;
+  const goldPerMission = expectedFlooredRange(dungeon.directGold.min, dungeon.directGold.max, progression.goldBonusPercent) * GUILD_PLAYER_GOLD_SHARE;
+  const xpPerMission = expectedFlooredRange(dungeon.xp.min, dungeon.xp.max, progression.playerXpBonusPercent) * GUILD_PLAYER_XP_SHARE;
+  const lootValuePerMission = dungeon.guaranteedLoot.reduce((sum, entry) => {
+    const definition = LOOT_ITEMS.find((item) => item.id === entry.itemId);
+    return sum + (definition?.sellPrice ?? 0) * ((entry.min + entry.max) / 2) * (1 + progression.lootBonusPercent / 100) * GUILD_PLAYER_LOOT_SHARE;
+  }, 0) + dungeon.bonusLoot.reduce((sum, entry) => {
+    const definition = LOOT_ITEMS.find((item) => item.id === entry.itemId);
+    return sum + (definition?.sellPrice ?? 0) * entry.quantity * entry.chance * (1 + progression.lootBonusPercent / 100) * GUILD_PLAYER_LOOT_SHARE;
+  }, 0);
+  return { durationMs, missionsPerHour, gold: goldPerMission * missionsPerHour, playerXp: xpPerMission * missionsPerHour, lootValue: lootValuePerMission * missionsPerHour };
+}
+
 function addMissionRewards(pool: GuildRewardPool, dungeon: GuildDungeonDefinition, progression: ReturnType<typeof getExplorerProgression>, random: () => number): GuildRewardPool {
   const result = rollMission(dungeon, progression.goldBonusPercent, progression.playerXpBonusPercent, progression.lootBonusPercent, random);
   return {

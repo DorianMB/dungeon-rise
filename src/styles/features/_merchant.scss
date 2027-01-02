@@ -11,6 +11,59 @@
 .merchant-potion-prices { display:flex; flex-wrap:wrap; gap:16px; padding:7px 0; border-top:1px solid var(--color-border); border-bottom:1px solid var(--color-border); }.merchant-potion-buy-row { display:grid; grid-template-columns:minmax(115px,150px) minmax(150px,1fr); align-items:end; gap:12px; }.merchant-potion-buy { min-height:42px; display:flex; align-items:center; justify-content:center; gap:7px; color:#101620; background:var(--color-primary); border:1px solid var(--color-primary); border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }.merchant-potion-buy:disabled { color:var(--color-text-secondary); background:#303644; border-color:#303644; cursor:not-allowed; }
 .merchant-sale-overview { margin-bottom:14px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }.merchant-sale-overview>span { min-width:0; padding:13px; display:grid; gap:4px; background:var(--color-surface); border:1px solid var(--color-border); border-radius:10px; }.merchant-sale-overview strong { color:var(--color-text); font-size:15px; }.merchant-sale-overview small { color:var(--color-text-secondary); font-size:12px; }.merchant-sale-overview b { color:var(--color-primary); font-size:16px; font-variant-numeric:tabular-nums; }.merchant-sale-section { margin-top:14px; padding:14px; background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; }.merchant-sale-section>header { margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:12px; }.merchant-sale-section>header>div { min-width:0; }.merchant-sale-section h2 { margin:0; color:var(--color-text); font-size:18px; }.merchant-sale-section p { margin:4px 0 0; color:var(--color-text-secondary); font-size:12px; }.merchant-sell-all { min-height:42px; padding:8px 12px; display:inline-flex; align-items:center; justify-content:center; gap:7px; color:#101620; background:var(--color-primary); border:1px solid var(--color-primary); border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
 .merchant-sale-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }.merchant-sale-row { min-width:0; padding:9px; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:7px 10px; background:var(--color-surface-inset); border:1px solid var(--color-border); border-radius:9px; }.merchant-sale-row.protected { border-color:#80683d; }.merchant-sale-row>.loot-item-card.compact { grid-column:1/-1; }.merchant-sale-row>small { grid-column:1/-1; display:flex; align-items:center; gap:4px; color:var(--color-forge); font-size:11px; }.merchant-sale-actions { display:grid; gap:5px; }.merchant-sale-actions>span { color:var(--color-text-secondary); font-size:11px; text-align:right; font-variant-numeric:tabular-nums; }.merchant-sale-actions button { min-height:32px; display:flex; align-items:center; justify-content:center; gap:5px; padding:5px 8px; color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-border); border-radius:7px; font-size:11px; cursor:pointer; }.merchant-sale-actions button:hover { border-color:var(--color-primary); }.merchant-v163 button:focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; }
-@media (max-width: 1050px) { .merchant-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.merchant-potion-grid { grid-template-columns:1fr; } }
+@media (max-width: 1050px) { .merchant-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }.merchant-potion-grid { grid-template-columns:1fr; } }
 @media (max-width: 700px) { .merchant-v163 { width:calc(100% - 24px); padding-top:14px; }.merchant-grid,.merchant-sale-grid { grid-template-columns:1fr; }.merchant-catalog-toolbar .item-search { flex:1 1 100%; }.merchant-sale-overview { grid-template-columns:1fr; }.merchant-sale-section>header { align-items:flex-start; flex-direction:column; }.merchant-sell-all { width:100%; }.merchant-sale-row { grid-template-columns:minmax(0,1fr); }.merchant-sale-actions { grid-template-columns:1fr 1fr; }.merchant-sale-actions>span { display:none; } }
 @media (max-width: 460px) { .merchant-potion-card { grid-template-columns:56px minmax(0,1fr); }.merchant-potion-main { padding:10px; }.merchant-potion-main>header { flex-direction:column; }.merchant-potion-buy-row { grid-template-columns:1fr; }.merchant-potion-buy { width:100%; }.merchant-sale-actions { grid-template-columns:1fr; } }
+
+/* V1.7.4 catalog refinements */
+.merchant-upgrade-available { width:max-content; max-width:100%; padding:4px 7px; display:inline-flex; align-items:center; gap:5px; color:var(--color-success); background:color-mix(in srgb,var(--color-success) 9%,transparent); border:1px solid color-mix(in srgb,var(--color-success) 42%,transparent); border-radius:6px; font-size:11px; font-weight:600; }
+.equipment-card-v152.status-locked .merchant-art { filter:saturate(.62) brightness(.78); }
+.equipment-card-v152.status-locked .merchant-art .art-image-source { opacity:.78; }
+.merchant-v163 button:focus-visible,.merchant-v163 summary:focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; }
+@media (max-width:767px) {
+  .merchant-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .merchant-potion-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .merchant-potion-card { min-width:0; grid-template-columns:minmax(0,1fr); }
+  .merchant-potion-art { height:auto; min-height:0; aspect-ratio:1 / 1; border-right:0; border-bottom:1px solid var(--color-border); }
+  .merchant-potion-main { min-width:0; padding:10px; }
+  .merchant-potion-main>header { align-items:flex-start; flex-direction:column; gap:4px; }
+  .merchant-potion-buy-row { grid-template-columns:minmax(0,1fr); }
+  .merchant-potion-buy { width:100%; min-height:44px; padding:6px; font-size:12px; }
+  .merchant-potion-prices { display:grid; gap:4px; }
+}
+@media (max-width:420px) {
+  .merchant-grid { gap:8px; }
+  .merchant-potion-grid { gap:8px; }
+  .merchant-potion-main h3 { font-size:14px; }
+  .merchant-potion-main>p { font-size:11px; }
+  .merchant-potion-buy-row .quantity-selector { min-width:0; }
+  .merchant-potion-buy-row .quantity-presets { gap:3px; }
+}
+
+/* V1.7.4.1: large illustrated merchant cards follow LootItemCard framing. */
+.merchant-v163 .equipment-card-v152 .merchant-art { position:relative; width:100%; height:auto; min-height:0; aspect-ratio:1 / 1; flex:0 0 auto; overflow:hidden; background:var(--color-surface-inset)!important; border:0; }
+.merchant-v163 .equipment-card-v152 .merchant-art>.art-image { width:100%; height:100%; min-width:0; min-height:0; }
+.merchant-v163 .equipment-card-v152 .merchant-art .art-image-fallback svg { width:clamp(72px,8vw,104px); height:auto; }
+.merchant-v163 .equipment-card-v152 .merchant-art::after,.merchant-v163 .merchant-potion-art::after { position:absolute; z-index:1; inset:auto 0 0; height:18%; background:linear-gradient(to bottom,transparent,var(--color-surface)); content:''; pointer-events:none; }
+.merchant-v163 .merchant-potion-art { position:relative; width:100%; height:auto; min-height:0; aspect-ratio:1 / 1; overflow:hidden; background:var(--color-surface-inset)!important; border:0; border-radius:0; }
+.merchant-v163 .merchant-potion-art>.art-image { width:100%; height:100%; min-width:0; min-height:0; }
+.merchant-v163 .merchant-potion-art .art-image-fallback svg { width:clamp(72px,8vw,104px); height:auto; }
+.merchant-v163 .equipment-card-v152 .merchant-art .art-image-source,
+.merchant-v163 .merchant-potion-art .art-image-source { object-fit:contain; }
+.merchant-v163 .merchant-potion-grid { align-items:stretch; grid-auto-rows:1fr; }
+.merchant-v163 .merchant-potion-main { height:100%; display:flex; flex-direction:column; }
+.merchant-v163 .merchant-potion-buy-row { margin-top:auto; }
+@media (max-width:767px) {
+  .merchant-v163 .equipment-card-v152 .merchant-art .art-image-fallback svg,
+  .merchant-v163 .merchant-potion-art .art-image-fallback svg { width:clamp(58px,14vw,86px); }
+  .merchant-potion-main .quantity-stepper { grid-template-columns:30px minmax(0,1fr) 30px; gap:3px; }
+  .merchant-potion-main .quantity-stepper button { min-width:0; padding:0; }
+  .merchant-potion-main .quantity-presets button { min-width:0; flex:1 1 0; padding-inline:3px; }
+}
+
+/* V1.7.4.2: compact only the desktop Weapons and Armor catalog cards. */
+@media (min-width:768px) {
+  .merchant-v163 .merchant-equipment-catalog-grid { grid-template-columns:repeat(auto-fill,minmax(176px,190px)); justify-content:start; }
+  .merchant-v163 .merchant-equipment-catalog-grid>.merchant-equipment-catalog-card { width:100%; }
+  .merchant-v163 .merchant-equipment-catalog-grid>.merchant-equipment-catalog-card .merchant-art { aspect-ratio:1 / 1; }
+}

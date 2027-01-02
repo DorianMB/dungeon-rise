@@ -15,7 +15,33 @@
 .inventory-details { position:sticky; top:calc(var(--navbar-height) + 18px); max-height:calc(100vh - var(--navbar-height) - 36px); overflow:auto; }.inventory-details-empty { color:var(--color-text-secondary); }.item-detail-actions { margin:15px 0; display:grid; gap:8px; }.item-detail-actions button { min-height:40px; display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid transparent; border-radius:8px; font-weight:650; cursor:pointer; }.item-action-equip { color:#bcd8f0; background:#1b3045; border-color:#426383!important; }.item-action-sell { color:#efa5a5; background:var(--color-danger-background); border-color:#713f47!important; }
 .inventory-empty-state { min-height:200px; display:grid; place-content:center; justify-items:center; gap:8px; color:var(--color-text-muted); text-align:center; background:var(--color-surface); border:1px dashed var(--color-border); border-radius:12px; }.inventory-empty-state strong { color:var(--color-text); font-size:15px; }.inventory-empty-state span { font-size:13px; }
 @media (max-width: 1000px) { .inventory-workspace { grid-template-columns:minmax(0,1fr) 300px; gap:14px; }.item-toolbar { align-items:flex-start; }.item-toolbar .item-filters { flex-basis:100%; } }
-@media (max-width: 760px) { .inventory-v163 { width:calc(100% - 24px); padding-top:14px; }.inventory-workspace { grid-template-columns:minmax(0,1fr); }.inventory-details { position:static; max-height:none; }.inventory-equipped-summary>div { gap:8px; }.item-grid { grid-template-columns:repeat(auto-fill,minmax(138px,1fr)); } }
+@media (max-width: 767px) { .inventory-v163 { width:calc(100% - 24px); padding-top:14px; }.inventory-workspace { grid-template-columns:minmax(0,1fr); }.inventory-details { position:static; max-height:none; }.inventory-equipped-summary>div { gap:8px; }.item-grid { grid-template-columns:repeat(auto-fill,minmax(138px,1fr)); } }
 @media (max-width: 420px) { .inventory-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }.inventory-overview>div+div { padding-left:0; border-left:0; }.inventory-overview>div:first-child { grid-column:1/-1; padding-bottom:7px; border-bottom:1px solid var(--color-border); }.inventory-equipped-summary>div { grid-template-columns:1fr; }.item-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }.inventory-details { padding:13px; } }
 .inventory-loot-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),190px)); justify-content:start; }
-@media (max-width:760px) { .inventory-loot-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),190px)); } }
+@media (max-width:767px) { .inventory-loot-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),190px)); } }
+
+/* V1.7.4: compact two-column inventory and touch-friendly item details sheet */
+@media (max-width:767px) {
+  .inventory-workspace { display:block; }
+  .inventory-details-desktop { display:none; }
+  .inventory-v163 .item-grid,
+  .inventory-v163 .inventory-loot-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .inventory-v163 .item-card { min-width:0; width:100%; }
+  .inventory-v163 .item-card-art { aspect-ratio:1 / 1; }
+  .inventory-v163 .item-card-body { min-width:0; }
+  .inventory-v163 .item-card-body>strong { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere; }
+  .inventory-item-sheet-backdrop { z-index:1400; align-items:flex-end; padding:0; background:#05070bc9; }
+  .inventory-item-sheet { width:100%; max-width:none; max-height:85dvh; margin:0; padding:0 16px calc(16px + env(safe-area-inset-bottom)); overflow:hidden; border:1px solid var(--color-border); border-bottom:0; border-radius:18px 18px 0 0; background:var(--color-surface); box-shadow:0 -16px 50px #0008; }
+  .inventory-item-sheet::before { width:38px; height:4px; margin:10px auto 2px; display:block; border-radius:999px; background:var(--color-border-strong, #566171); content:''; }
+  .inventory-item-sheet .ui-modal-header { min-height:42px; padding:3px 0 8px; border-bottom:1px solid var(--color-border); }
+  .inventory-item-sheet .ui-modal-content { max-height:calc(85dvh - 70px); padding:12px 0 0; overflow-y:auto; overscroll-behavior:contain; }
+  .inventory-item-sheet .item-details-panel { position:static; max-height:none; margin:0; padding:0 0 14px; overflow:visible; border:0; background:transparent; }
+  .inventory-item-sheet .item-details-panel>h2 { display:none; }
+  .inventory-sheet-content { min-width:0; display:grid; gap:9px; }
+  .inventory-sheet-content>.item-visual { width:min(100%,220px); height:auto; aspect-ratio:1 / 1; justify-self:center; }
+  .inventory-sheet-content h3 { margin:2px 0 0; font-size:19px; overflow-wrap:anywhere; }
+}
+@media (max-width:360px) {
+  .inventory-v163 .item-grid,.inventory-v163 .inventory-loot-grid { gap:7px; }
+  .inventory-v163 .item-card-body { padding:9px; }
+}

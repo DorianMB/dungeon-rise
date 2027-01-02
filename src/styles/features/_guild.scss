@@ -292,3 +292,33 @@
 @media (prefers-reduced-motion: reduce) {
   .guild-v165 *, .guild-v165 *::before, .guild-v165 *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* V1.7.4: explorer income estimates, mobile detail sheet and recruitment comparisons */
+.guild-v174-hourly-income { min-width:0; }
+.guild-v174-income-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.guild-v174-income-grid>.ui-tooltip { min-width:0; }
+.guild-v174-income-grid>.ui-tooltip>span { min-width:0; min-height:58px; padding:8px; display:grid; grid-template-columns:16px minmax(0,1fr); align-content:center; gap:4px 6px; color:var(--guild-muted); background:var(--guild-inset); border:1px solid var(--guild-border); border-radius:8px; font-size:11px; }
+.guild-v174-income-grid>.ui-tooltip svg { color:var(--guild-gold); }
+.guild-v174-income-grid>.ui-tooltip b { grid-column:2; color:var(--guild-text); font-size:15px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.guild-v174-income-foot { margin:8px 0 0; color:var(--guild-muted); font-size:11px; line-height:1.45; }
+.guild-v174-income-help { width:20px; height:20px; display:grid; place-items:center; color:var(--guild-muted); border:1px solid var(--guild-border); border-radius:50%; font-size:12px; font-weight:700; }
+.guild-v174-income-idle { margin:0; color:var(--guild-muted); font-size:12px; }
+.guild-v165-candidate-stats>div.is-highlighted,.guild-v165-candidate-cost.is-highlighted { color:var(--guild-green); border-color:color-mix(in srgb,var(--guild-green) 52%,var(--guild-border)); }
+.guild-v165-candidate-stats>div>small { grid-column:1/-1; color:var(--guild-green); font-size:10px; font-weight:650; }
+.guild-v165-candidate-cost.is-highlighted>span { color:var(--guild-green); }
+.guild-v174-explorer-sheet-backdrop { z-index:1400; align-items:flex-end; padding:0; background:#05070bd1; }
+.guild-v174-explorer-sheet { width:100%; max-width:none; max-height:88dvh; margin:0; padding:0 12px calc(12px + env(safe-area-inset-bottom)); overflow:hidden; border:1px solid var(--guild-border); border-bottom:0; border-radius:18px 18px 0 0; background:var(--guild-surface); }
+.guild-v174-explorer-sheet .ui-modal-content { max-height:calc(88dvh - 65px); padding:10px 0 0; overflow-y:auto; overscroll-behavior:contain; }
+.guild-v174-explorer-sheet .guild-v165-explorer-details { width:100%; max-height:none; padding:0; border:0; background:transparent; }
+@media (max-width:767px) {
+  .guild-v165-explorers-layout { grid-template-columns:minmax(0,1fr); }
+  .guild-v174-income-grid { grid-template-columns:1fr; }
+  .guild-v174-income-grid>.ui-tooltip>span { min-height:46px; grid-template-columns:18px minmax(0,1fr) auto; }
+  .guild-v174-income-grid>.ui-tooltip b { grid-column:3; grid-row:1; }
+  .guild-v165-loot-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .guild-v165-loot-list>.loot-item-card { width:100%; min-width:0; }
+}
+@media (max-width:540px) {
+  .guild-v165-candidate-grid { grid-template-columns:minmax(0,1fr); }
+  .guild-v174-explorer-sheet .guild-v165-explorer-details { gap:9px; }
+}

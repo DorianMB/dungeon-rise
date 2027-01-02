@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.7.3
+- **Version du document :** 1.7.4.2
 - **Dernière mise à jour :** 2 janvier 2027
 - **Version du jeu validée :** V1.7.2 — Town & Exploration Overhaul (§46)
-- **Version cible du jeu :** V1.7.3 — Combat & Expedition Overhaul (§47)
-- **Statut :** V1.7.2 validée par le joueur ; V1.7.3 documentée et compilée (§47), en attente de playtest. Versions précédentes conservées dans l’historique de ce document.
+- **Version cible du jeu :** V1.7.4.2 — Blacksmith & Merchant Final Visual Hotfix (§50)
+- **Statut :** V1.7.2 validée par le joueur ; V1.7.3, V1.7.4, V1.7.4.1 et V1.7.4.2 documentées et compilées, en attente de playtest (§47–50). Versions précédentes conservées dans l’historique de ce document.
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1, le §46 l'overhaul Town & Exploration V1.7.2 et le §47 l'overhaul Combat & Expedition V1.7.3. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1, le §46 l'overhaul Town & Exploration V1.7.2, le §47 l'overhaul Combat & Expedition V1.7.3, le §48 l'overhaul Inventory, Merchant, Blacksmith & Guild V1.7.4, le §49 le hotfix V1.7.4.1 et le §50 le hotfix visuel V1.7.4.2. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -2864,6 +2864,52 @@ L'inter-salle garde l'ordre résultat, ressources, Last Combat Log, prochaine re
 Le rapport garde les états completed, ended/retreated et failed, les ressources, la durée, la progression, les déblocages, les transactions et les listes de loot déjà fournies par le jeu. Automatic Transactions est fermé par défaut et développe uniquement les lignes et listes existantes, sans exécuter d'action. Return to Exploration reste l'unique navigation du rapport et devient accessible en bas sur mobile. Aucun système ou contenu de gameplay, aucune nouvelle donnée persistée et aucune règle économique ne sont ajoutés.
 
 La version technique de `package.json` et `package-lock.json` est `1.7.3`. V1.7.2 est la dernière version validée par le joueur ; V1.7.3 est documentée et compilée, mais attend son playtest. Town et Exploration de V1.7.2 restent dans leur périmètre inchangé.
+
+## 48. V1.7.4 — Inventory, Merchant, Blacksmith & Guild Overhaul
+
+Ce lot améliore les quatre vues Inventory, Merchant, Blacksmith et Explorer's Guild sans modifier le gameplay, les prix, les récompenses, les conditions d'accès, les transactions ni le format de sauvegarde. Il réutilise `ArtImage`, les cartes d'objets, `LootItemCard`, `EquipmentCard`, `Tooltip`, `Modal`, `QuantitySelector`, `Tabs`, `Select` et les fonctions métier existantes.
+
+### 48.1. Inventory
+
+Les catégories Loot, Equipment et Consumables conservent leurs compteurs, recherche, filtres, tris, valeurs et actions. Les cartes utilisent les illustrations et le fondu partagés ; les équipements affichent leur statistique effective et leur rang de forge, les butins leur quantité et leurs valeurs, et les consommables leur effet et leur quantité. Sous 768 px, les cartes restent en grille de deux colonnes avec `minmax(0, 1fr)`, y compris à 320 px. Les détails sélectionnés s'ouvrent en bottom sheet tactile, avec backdrop, fermeture dédiée et Échap, scroll de page verrouillé/restauré, contenu interne défilant et inset inférieur sécurisé. Aucune fiche n'est ouverte automatiquement au chargement.
+
+### 48.2. Merchant
+
+Le marchand conserve Weapons, Armor, Potions et Sell Loot, les filtres et recherches, les groupes de donjon, les ventes protégées, les transactions en quantité et leurs gardes. Les comparaisons d'équipement utilisent le rang effectif porté ; un item catalogué non possédé est comparé au rang +0. `Upgrade Available` apparaît uniquement pour une pièce non possédée, débloquée, achetable avec le Gold courant et strictement supérieure à l'équipement porté. Les groupes déverrouillés commencent ouverts, les groupes verrouillés fermés, et un changement manuel de leur état n'est pas réappliqué à chaque rendu. Les items verrouillés gardent leur illustration visible, légèrement atténuée. Les cartes de potion passent en grille à deux colonnes compacte sur mobile.
+
+### 48.3. Blacksmith
+
+La liste, le panneau de détail, les coûts, les matériaux et la transaction d'amélioration gardent les fonctions métier existantes. Les cinq rangs sont accessibles avec clavier et tooltip ; chaque tooltip indique rang, statistique effective, gain, coût et état lorsque disponibles. Le panneau Required Materials distingue les ressources suffisantes et insuffisantes ; l'origine du trophée est exposée par le tooltip partagé. Les rangs futurs restent informatifs et le bouton principal ne peut acheter que le rang suivant. Le rang maximal masque le coût et l'action suivants comme auparavant.
+
+### 48.4. Explorer's Guild et revenu estimé
+
+Les quatre onglets, recrutements, missions, améliorations et récoltes existantes sont conservés. Les candidats mettent en évidence tous les ex æquo en meilleure puissance, vitesse et coût, sans recommandation globale. Les récompenses en attente continuent à utiliser `LootItemCard` et apparaissent en deux colonnes sur mobile. Les détails d'un explorateur sélectionné sont présentés dans une bottom sheet mobile ; les portraits conservent l'attribution déterministe et `ArtImage` garde son fallback Lucide lorsqu'un fichier est absent.
+
+`getExpectedGuildHourlyIncome` est une fonction pure, dérivée de l'explorateur actif, du donjon et des rangs d'amélioration. Elle utilise la durée effective issue de vitesse/niveau/améliorations, les bonus existants, les bornes de récompenses et les constantes de partage. Pour les plages entières de Gold et d'XP, elle moyenne les valeurs après `Math.floor`. L'espérance de loot inclut quantités garanties uniformes, butin probabiliste, bonus de quantité et parts joueur ; la valeur est une valeur de revente potentielle, distincte du Gold direct. Les parts appliquées sont sans biais en espérance et proviennent des constantes de données. Le calcul ne tire pas de nombres aléatoires, ne fait pas avancer les missions, ne crédite aucune récompense, n'altère pas l'historique et n'est pas sauvegardé. Un explorateur inactif affiche `No Active Mission` et zéro. Les détails donnent revenu exact, durée moyenne et missions théoriques par heure ; les valeurs sont recalculées seulement quand les attributs utiles changent, pas à chaque tick de progression.
+
+La version technique de `package.json` et `package-lock.json` est `1.7.4`. V1.7.4 ne démarre pas le lot suivant et ne change aucun schéma persistant.
+
+## 49. V1.7.4.1 — Inventory, Merchant & Blacksmith Hotfix
+
+Ce correctif ne change aucune mécanique, donnée d'équilibrage, transaction ou sauvegarde.
+
+Les nœuds de forge gardent chacun une boîte de 48 px sur desktop, 40 px sous 421 px et 36 px sous 361 px. Leurs wrappers Tooltip sont fixes et non-rétrécissables ; seules les quatre lignes de connexion s'étirent. Les nœuds restent alignés, carrés et accessibles au clavier, avec un état rempli, suivant ou verrouillé dérivé du rang réel.
+
+Les cartes d'armes, d'armures et de potions du marchand utilisent la même illustration carrée que les cartes Loot : image contenue et centrée, surface neutre, fallback Lucide agrandi en l'absence d'asset et fondu inférieur de 18 % vers le fond de la carte. Les couleurs de catégorie restent dans les icônes de fallback et les accents. Les prix de potions conservent l'unité, le total suit la quantité, et le bouton montre le coût de l'achat lorsqu'il est disponible.
+
+Dans Inventory, chaque panneau latéral permanent porte une classe dédiée desktop et est masqué sous 768 px. La grille occupe alors toute la largeur ; les détails existent uniquement dans la bottom sheet mobile. Le passage au desktop démonte la sheet, libère le scroll et conserve l'ID sélectionné. Les sélecteurs mobile utilisent `max-width: 767px`, sans masquer globalement le composant partagé `ItemDetailsPanel`.
+
+La version npm utilise `1.7.4+hotfix.1`, transformée par l'affichage existant en `V1.7.4.1`.
+
+## 50. V1.7.4.2 — Blacksmith & Merchant Final Visual Hotfix
+
+Ce correctif est visuel uniquement et ne change aucune fonctionnalité métier, prix, statistique, équilibrage, transaction ou sauvegarde.
+
+Le rail de rangs de la forge distingue explicitement les nœuds (`forge-rank-node`) des traits (`forge-rank-connector`). Sur desktop (768 px et plus), les nœuds mesurent 64 × 64 px avec texte 16 px et icône 18 px. Sous 768 px, les tailles précédentes restent en place : 48 px, puis 40 px sous 421 px et 36 px sous 361 px, avec les textes et icônes mobiles conservés. Les traits sont des lignes horizontales de 2 px, centrées sur les nœuds, en gris (#414653) ou cuivre (#C18A54) quand le rang relié est validé. Les cinq rangs restent contenus dans la largeur disponible.
+
+Seules les cartes d'armes et d'armures du catalogue Merchant deviennent compactes sur desktop. Leur grille utilise des colonnes de 176 à 190 px et s'aligne au début de la rangée au lieu d'étirer un petit groupe. Leur illustration carrée, son fondu, les données, comparaisons, badges, prix, déblocages, tooltips et boutons restent inchangés. Les cartes de potions, de vente, d'inventaire, de récompenses et d'expédition ne prennent pas cette variante ; mobile conserve les dimensions et la grille validées.
+
+La version npm utilise `1.7.4+hotfix.2`, transformée par l'affichage existant en `V1.7.4.2`.
 
 ### 47.5. Correctifs après playtest
 
