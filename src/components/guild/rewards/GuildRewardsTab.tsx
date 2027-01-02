@@ -5,6 +5,7 @@ import { formatCompactNumber, formatExactNumber } from '../../../utils/formatNum
 import { Button, EmptyState, Tooltip } from '../../ui';
 import { ItemCard, ItemDetailsPanel } from '../../items/ItemComponents';
 import { getPendingLootCount, getPendingLootValue, groupPendingLoot } from '../guildPresentation';
+import { lootVisual } from '../../lootItemCard';
 import type { GuildViewProps } from '../types';
 
 export function GuildRewardsTab({ guild, guildWriterActive, onClaim }: GuildViewProps) {
@@ -26,7 +27,7 @@ export function GuildRewardsTab({ guild, guildWriterActive, onClaim }: GuildView
       <RewardTotal icon={PackageOpen} label="Completed Missions" value={missions} tone="neutral" suffix="completed missions" />
     </section>
     <section className="guild-v165-reward-panel"><header><div><h3><Package size={18} />Grouped Loot</h3><p>{formatExactNumber(lootCount)} items · {formatCompactNumber(lootValue)} estimated sale value</p></div></header>
-      {loot.length ? <><div className="guild-v165-loot-list">{loot.map((entry) => <ItemCard key={entry.itemId} title={entry.name} icon={Package} color="#72BD96" background="#1B352C" quantity={entry.quantity} selected={selectedLootId === entry.itemId} onSelect={() => setSelectedLootId(selectedLootId === entry.itemId ? null : entry.itemId)} className="guild-v165-loot-card"><span>{formatExactNumber(entry.unitValue)} Gold each</span><strong>{formatExactNumber(entry.totalValue)} Gold</strong></ItemCard>)}</div>{selectedLoot && <ItemDetailsPanel title={selectedLoot.name} className="guild-v165-loot-details"><p>Pending quantity: <strong>×{formatExactNumber(selectedLoot.quantity)}</strong></p><p>Base value per item: <strong>{formatExactNumber(selectedLoot.unitValue)} Gold</strong></p><p>Total loot value: <strong>{formatExactNumber(selectedLoot.totalValue)} Gold</strong></p></ItemDetailsPanel>}</> : <p className="guild-v165-reward-empty"><PackageOpen size={18} />No loot is waiting to be claimed.</p>}
+      {loot.length ? <><div className="guild-v165-loot-list">{loot.map((entry) => { const visual = lootVisual(entry.itemId); return <ItemCard key={entry.itemId} title={entry.name} icon={visual.icon} color={visual.color} background={visual.background} artCategory="loot" assetId={entry.itemId} quantity={entry.quantity} selected={selectedLootId === entry.itemId} onSelect={() => setSelectedLootId(selectedLootId === entry.itemId ? null : entry.itemId)} className="guild-v165-loot-card"><span>{formatExactNumber(entry.unitValue)} Gold each</span><strong>{formatExactNumber(entry.totalValue)} Gold</strong></ItemCard>; })}</div>{selectedLoot && <ItemDetailsPanel title={selectedLoot.name} className="guild-v165-loot-details"><p>Pending quantity: <strong>×{formatExactNumber(selectedLoot.quantity)}</strong></p><p>Base value per item: <strong>{formatExactNumber(selectedLoot.unitValue)} Gold</strong></p><p>Total loot value: <strong>{formatExactNumber(selectedLoot.totalValue)} Gold</strong></p></ItemDetailsPanel>}</> : <p className="guild-v165-reward-empty"><PackageOpen size={18} />No loot is waiting to be claimed.</p>}
     </section>
     <section className="guild-v165-reward-panel"><header><div><h3>Rewards by Explorer</h3><p>Rewards are grouped by explorer and claimed through the existing guild transaction.</p></div></header>
       {explorersWithRewards.length ? <div className="guild-v165-explorer-reward-list">{explorersWithRewards.map((explorer) => {
@@ -43,5 +44,6 @@ export function GuildRewardsTab({ guild, guildWriterActive, onClaim }: GuildView
 }
 
 function RewardTotal({ icon: Icon, label, value, tone, suffix }: { icon: typeof Coins; label: string; value: number; tone: string; suffix: string }) {
-  return <article className={`guild-v165-reward-total tone-${tone}`}><div><Icon size={20} /><span>{label}</span></div><Tooltip content={`${formatExactNumber(value)} ${suffix}`}><strong>{formatCompactNumber(value)}</strong></Tooltip></article>;
+  const exact = `${formatExactNumber(value)} ${suffix}`;
+  return <article className={`guild-v165-reward-total tone-${tone}`}><div><Icon size={20} /><span>{label}</span></div><Tooltip content={exact} variant="stat" label={exact}><strong>{formatCompactNumber(value)}</strong></Tooltip></article>;
 }

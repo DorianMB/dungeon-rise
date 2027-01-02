@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { AlertCircle, ChartColumn, CheckCircle, Download, Info, LoaderCircle, Settings as SettingsIcon, Trash2, TriangleAlert, Upload } from 'lucide-react';
+import { AlertCircle, ChartColumn, CheckCircle, Download, Info, LoaderCircle, Settings as SettingsIcon, Trash2, TriangleAlert, Upload, WandSparkles } from 'lucide-react';
 import project from '../../package.json';
 import { Button, ConfirmDialog, PageContainer, PageHeader } from './ui';
+import { setReduceAnimationsPreference, useReduceAnimationsPreference } from '../utils/appearancePreferences';
 
 type SettingsDialog = 'import' | 'reset' | null;
 type SaveStatus = 'idle' | 'saving' | 'success' | 'error';
@@ -24,6 +25,7 @@ export function SettingsView({ lastSavedAt, saveStatus, saveError, onExportSave,
   const [candidate, setCandidate] = useState<string | null>(null);
   const [busy, setBusy] = useState<'export' | 'import' | 'reset' | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const reduceAnimations = useReduceAnimationsPreference();
   const date = lastSavedAt ? new Date(lastSavedAt) : null;
   const formattedDate = date && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(date) : null;
   const operationBusy = busy !== null;
@@ -72,6 +74,7 @@ export function SettingsView({ lastSavedAt, saveStatus, saveError, onExportSave,
 
   return <PageContainer size="narrow" className="settings-v166">
     <PageHeader icon={SettingsIcon} title="Settings" backDisabled={mutationBlocked} onBack={onBack} />
+    <section className="settings-v166-panel settings-appearance-panel"><header className="settings-v166-section-heading"><div><h2>Appearance</h2><p>Adjust decorative motion to your preference.</p></div></header><label className="settings-appearance-option"><span className="settings-appearance-icon"><WandSparkles size={19} aria-hidden="true" /></span><span className="settings-appearance-copy"><strong>Reduce Animations</strong><small>Reduce decorative transitions. System motion preferences are always respected.</small></span><input type="checkbox" aria-label="Reduce Animations" checked={reduceAnimations} onChange={(event) => setReduceAnimationsPreference(event.currentTarget.checked)} /></label></section>
     <section className="settings-v166-panel settings-v166-save"><header className="settings-v166-section-heading"><div><h2>Save Management</h2><p>Your local encrypted save and file actions.</p></div></header>
       <div className={`settings-v166-save-status is-${saveStatus === 'idle' ? lastSavedAt ? 'success' : 'empty' : saveStatus}`} role={saveStatus === 'error' ? 'alert' : 'status'}><span><SaveIcon size={20} className={saveStatus === 'saving' ? 'ui-spin' : ''} /></span><div><strong>{saveLabel}</strong><small>{saveStatus === 'saving' ? 'Writing progress to local storage.' : saveStatus === 'error' ? saveError ?? 'The save could not be written.' : formattedDate ? `Last saved ${formattedDate}` : 'No local save has been recorded yet.'}</small></div></div>
       <div className="settings-v166-action-row"><div><h3><Download size={18} />Export Save</h3><p>Download your encrypted save file.</p></div><Button variant="secondary" disabled={mutationBlocked} loading={busy === 'export'} onClick={() => void handleExport()}>{busy === 'export' ? 'Exporting...' : 'Export Save'}</Button></div>

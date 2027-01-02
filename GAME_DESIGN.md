@@ -2766,3 +2766,19 @@ En developpement, les ajouts, changements et suppressions de WebP invalident uni
 ### 43.2. Manifeste et livraison
 
 `ART_ASSETS.md` liste tous les IDs existants pour les six destinations Town, dix donjons, cinquante monstres, quarante equipements, onze consommables, quarante-sept loots, le portrait du joueur et trois portraits generiques de guilde, plus la banniere Town. Le manifeste indique chemin, dimensions recommandees, description disponible et etat de disponibilite. Dans cette livraison, l?illustration Town overview est disponible et les autres illustrations absentes restent marquees Pending ; les fallbacks Lucide continuent de fonctionner. Les versions `package.json` et `package-lock.json` sont `1.6.7.0`.
+
+## 44. V1.7.1 — Illustration & Shared UI Components
+
+### 44.1. Illustrations et composants d'objets
+
+Le manifeste automatique, les IDs métier, la convention WebP, la révision des URL, la résolution via `BASE_URL` et le HMR restent gérés par `build/artAssetDiscovery.ts`, `artAssetConfig.ts` et `artAssets.ts`. `ArtImage` conserve une icône Lucide dans un conteneur dimensionné pendant le chargement, révèle l'image après son chargement et garde le fallback en cas d'échec. Les états de réussite et d'erreur sont associés à la catégorie, l'ID et l'URL révisée ; un remplacement d'asset reçoit donc un nouvel état. Les images déjà chargées restent immédiatement visibles lors d'un remount cosmétique de portrait en combat.
+
+Les variantes de présentation `hero`, `landscape`, `combat`, `encounter`, `item-card`, `item-detail`, `thumbnail`, `loot` et `tooltip` sont des repères CSS responsives, sans imposer de grandes dimensions aux usages non refondus. Town et dungeons utilisent `cover`; monstres, portraits, équipements, consommables et loot utilisent `contain`. `ItemVisual`, `ItemCard` et `LootItemCard` réutilisent `ArtImage` et les fallbacks existants. Les cartes de loot contraignent le portrait dans un cadre carré avec overflow local, taille flexible et contenu séparé ; les grilles de butin gardent des cartes d'environ 170–190 px et n'étirent pas une carte seule. Les cartes de récompenses de guilde reçoivent leur vrai ID de loot et leur catégorie pour découvrir l'illustration disponible.
+
+### 44.2. Tooltips et ressources
+
+Le composant partagé `Tooltip` accepte du contenu React structuré et garde les usages texte. Il propose les variantes `simple`, `detailed`, `item`, `passive` et `stat`, un délai de survol/focus de 200 ms, une seule fiche active, ouverture au toucher, fermeture avec Escape ou clic extérieur, et un portail fixe repositionné selon le viewport. Son niveau d'affichage est inférieur aux modales. Les tooltips de butin exposent les données de l'objet, les quantités et valeurs exactes, la rareté et les notes trophée/forge disponibles. Les capacités passives conservent leur carte actuelle et ouvrent une fiche depuis leur icône avec description, condition réelle et état/progression disponible. Les ressources et totaux utilisent `formatCompactNumber` à l'écran et `formatExactNumber` dans leurs détails accessibles ; les valeurs métier ne sont pas transformées.
+
+### 44.3. Apparence, accessibilité et limites
+
+Settings expose l'option locale `Reduce Animations`, enregistrée indépendamment dans `localStorage` sous `dungeonrise:reduce-animations`. Elle ne change que des transitions décoratives. La préférence système `prefers-reduced-motion` demeure prioritaire et les timers, simulations, attaques et automatisations ne changent pas. Les tokens SCSS partagés regroupent les espacements, rayons, transitions, ombres, couches et tailles de miniatures. La police reste Roboto et les interfaces demeurent en anglais. Le chapitre ne comprend ni refonte des écrans planifiée dans les versions 1.7.2–1.7.6, ni nouvelles mécaniques, ni schéma de sauvegarde. Cette version est publiée dans les métadonnées comme `1.7.1`, mais n'est pas marquée validée par le joueur avant playtest.

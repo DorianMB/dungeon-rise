@@ -48,4 +48,6 @@
 @media (max-width:380px) { .expedition-header-position { gap:4px; }.expedition-header-position svg { width:14px; }.expedition-room-step { width:96px; }.expedition-resource>span { font-size:12px; }.expedition-resource strong { font-size:20px; }.next-encounter-stats>span { padding:6px; font-size:12px; }.summary-rewards { grid-template-columns:1fr; }.summary-rewards article { min-height:96px; }.transaction-row { grid-template-columns:34px minmax(0,1fr); gap:8px; }.transaction-icon { width:34px; height:34px; }.transaction-values { grid-column:2; justify-self:start; text-align:left; } }
 @media (prefers-reduced-motion:reduce) { .combatant-portrait-motion,.combat-effect-flash,.damage-number,.heal-number { animation-duration:1ms!important; animation-iteration-count:1!important; }.combat-health-fill,.expedition-loot-chevron { transition:none!important; } }
 
+.intermission-loot-found>div,.expedition-loot-items,.summary-loot-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),190px)); justify-content:start; align-content:start; }
+
 .expedition-consumable-countdown { margin: 8px 0 0; color: var(--color-text-secondary); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }

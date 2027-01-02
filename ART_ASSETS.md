@@ -4,6 +4,12 @@ This manifest is generated from the game data and the naming convention below. F
 
 Filename format: `{category-prefix}-{real-id}.webp`. The category folders and prefixes are centralized in `src/data/artAssetConfig.ts`.
 
+## Presentation and loading
+
+`ArtImage` keeps the category icon visible until its image has actually loaded. A failed or missing image uses the same fallback, and a replacement file gets a new Vite URL revision. Keep landscape art in `town` and `dungeons`; these use `object-fit: cover`. Monsters, portraits, equipment, consumables, and loot use `object-fit: contain` to preserve the subject. Presentation variants are `hero`, `landscape`, `combat`, `encounter`, `item-card`, `item-detail`, `thumbnail`, `loot`, and `tooltip`; their responsive dimensions are owned by SCSS, not by the asset manifest. Loot artwork sits inside a bounded square viewport, so it cannot cover its card's item name or values.
+
+Automatic discovery and HMR remain unchanged. Place new assets in the existing category folder with the filename shown in this manifest; no source registry edit is required. At this release, Town overview is the only available art file. Other entries remain pending and continue to show their Lucide fallback until matching WebP files are added.
+
 | Category | Entries | Pending | Available |
 |---|---:|---:|---:|
 | Town destinations | 6 | 6 | 0 |

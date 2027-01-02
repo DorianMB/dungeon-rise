@@ -5,7 +5,10 @@ import type { LucideIcon } from 'lucide-react';
 import { formatCompactNumber, formatExactNumber } from '../../utils/formatNumber';
 import type { ArtAssetCategory } from '../../data/artAssets';
 import { ArtImage } from './ArtImage';
+import type { ArtImageVariant } from './ArtImage';
+import { Tooltip } from './Tooltip';
 export { ArtImage } from './ArtImage';
+export { Tooltip } from './Tooltip';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'success' | 'danger' | 'ghost';
 export function Button({ variant = 'primary', size = 'standard', loading = false, disabled, className = '', children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: 'compact' | 'standard' | 'large'; loading?: boolean }) {
@@ -96,17 +99,12 @@ export function ConfirmDialog({ open, title, message, confirmLabel, onConfirm, o
   </Modal>;
 }
 
-export function Tooltip({ content, children, className = '' }: { content: string; children: ReactNode; className?: string }) {
-  const id = useId();
-  return <span className={`ui-tooltip${className ? ` ${className}` : ''}`} tabIndex={0} aria-describedby={id}><span>{children}</span><span className="ui-tooltip-content" id={id} role="tooltip">{content}</span></span>;
-}
-
 export function EmptyState({ icon: Icon, title, description, action }: { icon?: LucideIcon; title: string; description?: string; action?: ReactNode }) {
   return <section className="ui-empty-state"><span>{Icon && <Icon size={28} aria-hidden="true" />}</span><h3>{title}</h3>{description && <p>{description}</p>}{action}</section>;
 }
 
-export function IllustrationFrame({ alt, src, icon: Icon, tone = 'neutral', className = '', category = 'town', assetId = '', loading = 'lazy', fetchPriority = 'auto' }: { alt: string; src?: string; icon?: LucideIcon; tone?: 'neutral' | 'weapon' | 'armor' | 'enemy' | 'gold' | 'experience' | 'success' | 'defense' | 'forge'; className?: string; category?: ArtAssetCategory; assetId?: string; loading?: 'eager' | 'lazy'; fetchPriority?: 'high' | 'low' | 'auto' }) {
-  return <ArtImage className={`ui-illustration-frame ui-illustration-frame-${tone}${className ? ` ${className}` : ''}`} category={category} assetId={assetId} src={src} icon={Icon ?? ImageIcon} iconSize={48} alt={alt} loading={loading} fetchPriority={fetchPriority} />;
+export function IllustrationFrame({ alt, src, icon: Icon, tone = 'neutral', className = '', category = 'town', assetId = '', loading = 'lazy', fetchPriority = 'auto', variant, objectFit, objectPosition }: { alt: string; src?: string; icon?: LucideIcon; tone?: 'neutral' | 'weapon' | 'armor' | 'enemy' | 'gold' | 'experience' | 'success' | 'defense' | 'forge'; className?: string; category?: ArtAssetCategory; assetId?: string; loading?: 'eager' | 'lazy'; fetchPriority?: 'high' | 'low' | 'auto'; variant?: ArtImageVariant; objectFit?: 'cover' | 'contain'; objectPosition?: string }) {
+  return <ArtImage className={`ui-illustration-frame ui-illustration-frame-${tone}${className ? ` ${className}` : ''}`} category={category} assetId={assetId} src={src} icon={Icon ?? ImageIcon} iconSize={48} alt={alt} loading={loading} fetchPriority={fetchPriority} variant={variant} objectFit={objectFit} objectPosition={objectPosition} />;
 }
 
 export function SectionHeader({ icon: Icon, title, description, action, className = '' }: { icon?: LucideIcon; title: string; description?: string; action?: ReactNode; className?: string }) {
@@ -124,8 +122,8 @@ export function PageContainer({ children, size = 'standard', className = '' }: {
 export type ResourceTone = 'gold' | 'experience' | 'talent' | 'success' | 'danger' | 'defense' | 'forge';
 export function ResourceDisplay({ label, value, icon: Icon, tone = 'gold', exactLabel, compact = false, className = '' }: { label: string; value: number; icon: LucideIcon; tone?: ResourceTone; exactLabel?: string; compact?: boolean; className?: string }) {
   const exact = `${formatExactNumber(value)} ${exactLabel ?? label}`;
-  return <Tooltip content={exact} className={`ui-resource ui-resource-${tone}${compact ? ' is-compact' : ''}${className ? ` ${className}` : ''}`}>
-    <span className="ui-resource-icon"><Icon size={compact ? 17 : 19} aria-hidden="true" /></span><strong className="ui-tabular-numeric">{formatCompactNumber(value)}</strong><span className="ui-resource-label">{label}</span>
+  return <Tooltip content={exact} label={exact} className={`ui-resource ui-resource-${tone}${compact ? ' is-compact' : ''}${className ? ` ${className}` : ''}`}>
+    <span className="ui-resource-value"><span className="ui-resource-icon"><Icon size={compact ? 17 : 19} aria-hidden="true" /></span><strong className="ui-tabular-numeric">{formatCompactNumber(value)}</strong><span className="ui-resource-label">{label}</span></span>
   </Tooltip>;
 }
 

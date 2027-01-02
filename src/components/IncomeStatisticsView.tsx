@@ -40,5 +40,6 @@ export function IncomeStatisticsView({ statistics, onBack }: { statistics: Incom
 }
 
 function TotalCard({ icon: Icon, label, value, tone }: { icon: typeof Coins; label: string; value: number; tone: 'gold' | 'loot' | 'xp' }) {
-  return <article className={`income-v166-total tone-${tone}`}><Icon size={25} /><Tooltip content={formatExactNumber(value)}><strong>{formatCompactNumber(value)}</strong></Tooltip><span>{label}</span></article>;
+  const exact = formatExactNumber(value);
+  return <article className={`income-v166-total tone-${tone}`}><Icon size={25} /><Tooltip content={<div className="ui-tooltip-stat-content"><strong>{label}</strong><dl><div><dt>Exact total</dt><dd>{exact}</dd></div></dl></div>} variant="stat" label={`${label}: ${exact}`}><strong>{formatCompactNumber(value)}</strong></Tooltip><span>{label}</span></article>;
 }

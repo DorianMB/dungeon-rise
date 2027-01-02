@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { Droplet, Flame, Hammer, HeartPulse, Shield, ShieldAlert, ShieldPlus, Zap } from 'lucide-react';
 import type { MonsterPassiveState } from '../game/models/combat';
 import type { MonsterPassiveDefinition } from '../game/models/monster';
+import { Tooltip } from './ui';
 
 const ICONS = { Zap, Shield, Hammer, Flame, HeartPulse, Droplet, ShieldPlus, ShieldAlert } as const;
 
@@ -28,10 +29,12 @@ export function MonsterPassiveView({ ability, state, compact = false }: { abilit
     status = state.active ? `Active · +${state.defenseBonus} DEF` : 'Ready';
   }
   const active = status?.startsWith('Active') || status === 'Next Attack';
+  const triggerText = ability.trigger.type === 'health-below' ? `Below ${Math.round(ability.trigger.ratio * 100)}% HP` : ability.trigger.type === 'first-incoming-attack' ? 'First incoming attack' : ability.trigger.type === 'every-nth-attack' ? `Every ${ability.trigger.count} attacks` : ability.trigger.type === 'every-first-n-attacks' ? `First ${ability.trigger.count} attacks` : ability.trigger.type === 'after-nth-player-hit' ? `After surviving ${ability.trigger.count} player hits` : `After a nonlethal attack · up to ${ability.trigger.maxActivations} times`;
+  const tooltipContent = <div className="ui-tooltip-passive-content"><header><Icon size={28} aria-hidden="true" /><div><strong>{ability.name}</strong><span>Passive Ability</span></div></header><p>{ability.description}</p><dl><div><dt>Trigger</dt><dd>{triggerText}</dd></div>{status && <div><dt>Current Status</dt><dd>{status}</dd></div>}{cycleProgress !== undefined && <div><dt>Progress</dt><dd>{cycleProgress} of 3</dd></div>}</dl></div>;
   return <section className={`monster-passive ${compact ? 'compact' : ''} ${active ? 'is-active' : ''}`} style={{ '--passive-color': ability.display.color } as CSSProperties} aria-label={`Passive Ability: ${ability.name}`}>
     <h3>Passive Ability</h3>
     <div className="monster-passive-content">
-      <Icon className="monster-passive-icon" size={compact ? 17 : 20} aria-hidden="true" />
+      <Tooltip content={tooltipContent} variant="passive" label={`More information about ${ability.name}`} className="monster-passive-info-trigger"><Icon className="monster-passive-icon" size={compact ? 17 : 20} aria-hidden="true" /></Tooltip>
       <div className="monster-passive-copy">
         <strong>{ability.name}</strong>
         <p>{ability.description}</p>
