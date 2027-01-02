@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.7.4.2
+- **Version du document :** 1.7.5.1
 - **Dernière mise à jour :** 2 janvier 2027
 - **Version du jeu validée :** V1.7.2 — Town & Exploration Overhaul (§46)
-- **Version cible du jeu :** V1.7.4.2 — Blacksmith & Merchant Final Visual Hotfix (§50)
-- **Statut :** V1.7.2 validée par le joueur ; V1.7.3, V1.7.4, V1.7.4.1 et V1.7.4.2 documentées et compilées, en attente de playtest (§47–50). Versions précédentes conservées dans l’historique de ce document.
+- **Version cible du jeu :** V1.7.5.1 — Talent Tree Visual Hotfix (§52)
+- **Statut :** V1.7.2 validée par le joueur ; V1.7.3 à V1.7.5.1 documentées et compilées, en attente de playtest (§47–52). Versions précédentes conservées dans l’historique de ce document.
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1, le §46 l'overhaul Town & Exploration V1.7.2, le §47 l'overhaul Combat & Expedition V1.7.3, le §48 l'overhaul Inventory, Merchant, Blacksmith & Guild V1.7.4, le §49 le hotfix V1.7.4.1 et le §50 le hotfix visuel V1.7.4.2. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1, le §46 l'overhaul Town & Exploration V1.7.2, le §47 l'overhaul Combat & Expedition V1.7.3, le §48 l'overhaul Inventory, Merchant, Blacksmith & Guild V1.7.4, le §49 le hotfix V1.7.4.1, le §50 le hotfix visuel V1.7.4.2, le §51 la refonte des talents V1.7.5 et le §52 le correctif visuel de l'arbre de talents V1.7.5.1. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -2914,3 +2914,29 @@ La version npm utilise `1.7.4+hotfix.2`, transformée par l'affichage existant e
 ### 47.5. Correctifs après playtest
 
 Les listes Loot Found, Expedition Loot, Loot Secured et Loot Lost utilisent deux colonnes de même largeur sur mobile, sans modifier la grille desktop ni les autres vues de loot. La barre d'actions inter-salle renouvelle son verrou anti-double-clic pour chaque paire expédition/salle. Ainsi, si une transition synchrone vers une salle au trésor conserve le composant inter-salle monté, le verrou de la salle précédente n'empêche pas la décision suivante ; les gardes de transition métier, dont `automationTransitionInFlight`, restent actives. Aucun Gold, XP ou loot n'est recalculé ou attribué par ce correctif.
+
+## 51. V1.7.5 — Talents Overhaul
+
+Cette livraison refond uniquement l’ergonomie de consultation de l’arbre existant. Les 128 définitions, coûts, IDs, prérequis, effets, transactions et sauvegardes restent inchangés. Chaque rendu monte seulement la branche sélectionnée ; les comptes et la progression sont calculés depuis `TALENTS`, et les connexions proviennent des véritables prérequis.
+
+Les quatre onglets de branche affichent compte acquis, progression et nombre de talents immédiatement achetables selon le solde de TP. Une branche conserve sa dernière sélection pendant la session. Le résumé montre trois effets principaux issus des talents acquis et garde les autres effets dans « All Branch Effects ». La progression globale compte les talents acquis séparément des TP investis et du coût total.
+
+Les talents statistiques forment un serpentin dont le nombre de colonnes s’adapte à la largeur mesurée ; les connexions entre rangs et changements de ligne suivent les prérequis réels. Les nœuds affichent l’icône d’effet, nom/rang réel, effet principal, coût et état. Les talents spéciaux restent dans des chaînes compactes ; les embranchements Rewards et Automation d’Exploration restent après Swift Expeditions II. Les états Purchased, Available, Not Enough Points, Locked et Selected ont des présentations distinctes. Les nœuds utilisent le Tooltip partagé, sans attribut `title` natif.
+
+Après une transaction réussie par l’action existante `unlockTalent`, l’interface lit les IDs post-transaction dans Zustand. Un unique successeur dont tous les prérequis sont satisfaits est automatiquement sélectionné, même si son coût excède les TP restants. Plusieurs successeurs sont présentés dans « Choose Your Next Talent » sans en acheter aucun ; aucun successeur laisse le talent acquis sélectionné. Une transaction refusée ne change pas la sélection et aucune action d’achat n’est déclenchée par un effet React. Les états de branche, sélection, sous-chemin et bottom sheet restent locaux à l’interface.
+
+Le panneau de détails compare Attack, Defense, Maximum HP et Attack Interval avec `calculatePlayerStats`, les équipements équipés et leurs rangs de forge réels, sans bonus temporaire d’expédition. Les autres effets réutilisent les bonus calculés ; pour un talent déjà acquis, la prévisualisation ne l’ajoute pas une seconde fois. Description et effet ne sont pas répétés. Les prérequis réels restent consultables et ne déclenchent jamais un achat.
+
+À 767 px et moins, les branches s’affichent en grille 2 × 2, l’arbre prend la largeur disponible et les sous-onglets Stats, Special, Rewards et Automation restent sans débordement horizontal. Le panneau desktop est retiré de la disposition ; la fiche sélectionnée s’ouvre dans une bottom sheet basée sur `Modal`, avec focus piégé/restauré, Échap, contenu défilable et achat sticky. Un achat successif garde la fiche ouverte. Les transitions et le défilement respectent Reduce Animations et `prefers-reduced-motion` ; un seul Toast de résultat est conservé.
+
+Les critères de validation couvrent les 128 talents, les quatre branches, les coûts/prérequis, les achats linéaires et les embranchements, les comparaisons de stats, les sauvegardes existantes, le clavier et les largeurs de 1920 à 320 px. Les scénarios manuels navigateur restent à exécuter avant validation joueur. Les versions npm de `package.json` et `package-lock.json` sont `1.7.5`.
+
+## 52. V1.7.5.1 — Talent Tree Visual Hotfix
+
+Ce correctif ne change aucune définition de talent, statistique, condition de déblocage, transaction ni donnée sauvegardée.
+
+Les rangées de talents statistiques utilisent une grille explicite dont le nombre de colonnes reste calculé selon la largeur disponible. Les rangées normales occupent les colonnes depuis la gauche ; les rangées inversées sont alignées depuis la droite. Une rangée incomplète garde ainsi ses emplacements de colonnes sans créer de cartes vides interactives, et les traits ne sont rendus que pour les liens de prérequis réels. La largeur retenue par colonne tient compte de la carte et de son connecteur afin d’éviter leur chevauchement.
+
+Les nœuds spéciaux, dont les branches Rewards et Automation, ainsi que leurs wrappers Tooltip, occupent toute la largeur de leur colonne. Ils gardent leur hauteur et leur icône existantes, avec une zone centrale flexible pour les noms longs et une indication d’état distincte du coût à droite. Les nœuds compacts linéaires et la racine conservent leur largeur dédiée. Les connecteurs verticaux restent centrés.
+
+La version technique npm de `package.json` et `package-lock.json` est `1.7.5+hotfix.1`, affichée comme `V1.7.5.1` par le formateur de version existant.

@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, PointerEvent, ReactElement, ReactNode } from 'react';
 
 export type TooltipVariant = 'simple' | 'detailed' | 'item' | 'passive' | 'stat';
 type TooltipPlacement = 'top' | 'bottom';
@@ -15,7 +15,7 @@ function setActiveTooltip(id: string | null) {
   for (const listener of tooltipListeners) listener();
 }
 
-export function Tooltip({ content, children, className = '', variant = 'simple', placement = 'top', delay = 200, label }: {
+export function Tooltip({ content, children, className = '', variant = 'simple', placement = 'top', delay = 200, label, interactiveTrigger = true }: {
   content: ReactNode;
   children: ReactNode;
   className?: string;
@@ -23,6 +23,7 @@ export function Tooltip({ content, children, className = '', variant = 'simple',
   placement?: TooltipPlacement;
   delay?: number;
   label?: string;
+  interactiveTrigger?: boolean;
 }) {
   const generatedId = useId();
   const id = `ui-tooltip-${generatedId}`;
@@ -35,10 +36,10 @@ export function Tooltip({ content, children, className = '', variant = 'simple',
   const openedId = useSyncExternalStore(subscribeToTooltip, getActiveTooltip, () => null);
   const open = openedId === id;
 
-  const clearTimer = () => {
+  const clearTimer = useCallback(() => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     timerRef.current = null;
-  };
+  }, []);
   const openAfterDelay = () => {
     clearTimer();
     timerRef.current = window.setTimeout(() => setActiveTooltip(id), delay);
@@ -47,9 +48,9 @@ export function Tooltip({ content, children, className = '', variant = 'simple',
     clearTimer();
     timerRef.current = window.setTimeout(() => setActiveTooltip(null), 120);
   };
-  const close = () => { clearTimer(); setActiveTooltip(null); };
+  const close = useCallback(() => { clearTimer(); setActiveTooltip(null); }, [clearTimer]);
 
-  useEffect(() => () => clearTimer(), []);
+  useEffect(() => () => clearTimer(), [clearTimer]);
 
   useEffect(() => {
     if (!open) return;
@@ -94,7 +95,7 @@ export function Tooltip({ content, children, className = '', variant = 'simple',
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', close, true);
     };
-  }, [open, placement]);
+  }, [close, open, placement]);
 
   const onTriggerPointerEnter = (event: PointerEvent<HTMLSpanElement>) => {
     touchInputRef.current = event.pointerType === 'touch';
@@ -104,14 +105,19 @@ export function Tooltip({ content, children, className = '', variant = 'simple',
     if (event.pointerType === 'mouse' || event.pointerType === 'pen') closeAfterDelay();
   };
   const onTriggerKeyDown = (event: KeyboardEvent<HTMLSpanElement>) => {
+    if (!interactiveTrigger) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       setActiveTooltip(open ? null : id);
     }
   };
 
-  return <span ref={triggerRef} className={`ui-tooltip${className ? ` ${className}` : ''}`} role="button" tabIndex={0} aria-haspopup="true" aria-label={label} aria-describedby={open ? id : undefined} aria-expanded={open} onPointerEnter={onTriggerPointerEnter} onPointerLeave={onTriggerPointerLeave} onFocus={() => { if (!suppressNextFocusOpenRef.current) openAfterDelay(); suppressNextFocusOpenRef.current = false; }} onBlur={closeAfterDelay} onClick={(event) => { if (touchInputRef.current || event.detail === 0) setActiveTooltip(open ? null : id); touchInputRef.current = false; }} onKeyDown={onTriggerKeyDown}>
-    {children}
+  const describedChildren = !interactiveTrigger && isValidElement(children)
+    ? cloneElement(children as ReactElement<{ 'aria-describedby'?: string }>, { 'aria-describedby': open ? id : undefined })
+    : children;
+
+  return <span ref={triggerRef} className={`ui-tooltip${className ? ` ${className}` : ''}`} role={interactiveTrigger ? 'button' : undefined} tabIndex={interactiveTrigger ? 0 : undefined} aria-haspopup={interactiveTrigger ? 'true' : undefined} aria-label={interactiveTrigger ? label : undefined} aria-describedby={interactiveTrigger && open ? id : undefined} aria-expanded={interactiveTrigger ? open : undefined} onPointerEnter={onTriggerPointerEnter} onPointerLeave={onTriggerPointerLeave} onFocus={() => { if (!suppressNextFocusOpenRef.current) openAfterDelay(); suppressNextFocusOpenRef.current = false; }} onBlur={closeAfterDelay} onClick={(event) => { if (interactiveTrigger && (touchInputRef.current || event.detail === 0)) setActiveTooltip(open ? null : id); touchInputRef.current = false; }} onKeyDown={onTriggerKeyDown}>
+    {describedChildren}
     {open && createPortal(<div ref={tooltipRef} className={`ui-tooltip-popup ui-tooltip-${variant}`} id={id} role="tooltip" style={position} onPointerEnter={clearTimer} onPointerLeave={closeAfterDelay}>{content}</div>, document.body)}
   </span>;
 }

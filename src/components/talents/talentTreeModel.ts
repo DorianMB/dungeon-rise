@@ -92,6 +92,38 @@ export function getTalentIcon(talent: TalentDefinition): LucideIcon {
   return specialIcons[talent.id] ?? Sparkles;
 }
 
+export function talentEffectSummary(talent: TalentDefinition): string {
+  const effect = talent.effect;
+  const whole = (value: number) => new Intl.NumberFormat('en-US').format(value);
+  const percent = (value: number) => `${Math.round(value * 100)}%`;
+  if (effect.type === 'stat') return `+${whole(effect.amount)} ${effect.stat === 'attack' ? 'ATK' : effect.stat === 'defense' ? 'DEF' : 'HP'}`;
+  if (effect.type === 'attack-interval-reduction') return `−${percent(effect.amount)} Attack Interval`;
+  if (effect.type === 'boss-attack') return `+${whole(effect.amount)} Boss ATK`;
+  if (effect.type === 'opening-strike') return `+${whole(effect.amount)} Opening Damage`;
+  if (effect.type === 'first-hit-reduction') return `−${whole(effect.amount)} First Hit Damage`;
+  if (effect.type === 'boss-damage-reduction') return `−${whole(effect.amount)} Boss Damage`;
+  if (effect.type === 'enemy-interval-increase') return `+${percent(effect.amount)} Enemy Interval`;
+  if (effect.type === 'regular-damage-reduction') return `−${whole(effect.amount)} Monster Damage`;
+  if (effect.type === 'potion-healing') return `+${whole(effect.amount)} Potion Healing`;
+  if (effect.type === 'victory-healing') return `+${whole(effect.amount)} Victory Healing`;
+  if (effect.type === 'treasure-healing') return `+${whole(effect.amount)} Treasure Healing`;
+  if (effect.type === 'potion-price-reduction') return `−${percent(effect.amount)} Potion Price`;
+  if (effect.type === 'xp-reward-increase') return `+${percent(effect.amount)} XP`;
+  if (effect.type === 'loot-sale-increase') return `+${percent(effect.amount)} Loot Value`;
+  if (effect.type === 'treasure-item') return `+${whole(effect.quantity)} Treasure Item`;
+  if (effect.type === 'loot-chance-increase') return `+${percent(effect.amount)} Loot Chance`;
+  if (effect.type === 'gold-reward-increase') return `+${percent(effect.amount)} Gold`;
+  if (effect.type === 'combat-speed-unlock') return `Unlocks ×${effect.speed} Speed`;
+  if (effect.type === 'automation-auto-advance') return 'Unlocks Auto Advance';
+  if (effect.type === 'automation-safe-passage') return 'Unlocks Safe Passage';
+  if (effect.type === 'automation-field-medic') return 'Unlocks Field Medic';
+  if (effect.type === 'automation-battle-preparation') return 'Unlocks Battle Preparation';
+  if (effect.type === 'automation-endless-expeditions') return 'Unlocks Endless Expeditions';
+  if (effect.type === 'automation-loot-trader') return 'Unlocks Loot Trader';
+  if (effect.type === 'automation-stockkeeper') return 'Unlocks Stockkeeper';
+  return 'Unlocks Guild Steward';
+}
+
 export function isTalentPurchased(talent: TalentDefinition, unlocked: readonly string[]): boolean {
   return unlocked.includes(talent.id);
 }
@@ -101,4 +133,8 @@ export function talentStatus(talent: TalentDefinition, unlocked: readonly string
   if (!talent.prerequisites.every((id) => unlocked.includes(id))) return 'locked';
   if (availablePoints < talent.cost) return 'not-enough-points';
   return 'available';
+}
+
+export function findNextAvailableTalent(branch: TalentBranch, unlocked: readonly string[], availablePoints: number): TalentDefinition | undefined {
+  return TALENTS.find((talent) => talent.branch === branch && !unlocked.includes(talent.id) && talent.cost <= availablePoints && talent.prerequisites.every((id) => unlocked.includes(id)));
 }

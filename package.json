@@ -1,7 +1,7 @@
 {
   "name": "dungeon-rise",
   "private": true,
-  "version": "1.7.4+hotfix.2",
+  "version": "1.7.5+hotfix.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
