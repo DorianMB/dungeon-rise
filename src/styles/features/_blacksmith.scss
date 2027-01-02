@@ -43,5 +43,5 @@
 @media (max-width:767px) { .blacksmith-rank-track-v163 { --forge-node-size:48px; }.blacksmith-rank-track-v163>.ui-tooltip>.forge-rank-node>small { font-size:12px; }.blacksmith-rank-track-v163>.ui-tooltip>.forge-rank-node>svg { width:12px; height:12px; flex-basis:12px; } }
 @media (max-width:420px) { .blacksmith-rank-track-v163 { --forge-node-size:40px; }.blacksmith-rank-track-v163>.ui-tooltip>.forge-rank-node { font-size:11px; }.blacksmith-rank-track-v163>.ui-tooltip>.forge-rank-node>small { font-size:11px; } }
 @media (max-width:360px) { .blacksmith-rank-track-v163 { --forge-node-size:36px; } }
-.blacksmith-detail-panel { position:sticky; top:calc(var(--navbar-height) + 18px); max-height:calc(100vh - var(--navbar-height) - 36px); overflow:auto; overscroll-behavior:contain; }
+.blacksmith-detail-panel { position:sticky; top:calc(var(--navbar-height) + 18px); max-height:calc(100vh - var(--navbar-height) - 36px); max-height:calc(100dvh - var(--navbar-height) - 36px); overflow:auto; overscroll-behavior:contain; }
 @media (max-width:900px) { .blacksmith-detail-panel { position:static; max-height:none; overflow:visible; } }

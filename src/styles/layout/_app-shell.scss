@@ -1,6 +1,7 @@
-.app-frame { min-height: 100vh; padding-top: var(--navbar-height); background: var(--color-background); }
+.app-frame { width: 100%; min-width: 0; min-height: 100vh; min-height: 100dvh; padding-top: var(--navbar-height); background: var(--color-background); }
 
-.app-content { min-height: calc(100vh - var(--navbar-height)); }
+.app-content { width: 100%; min-width: 0; min-height: calc(100vh - var(--navbar-height)); min-height: calc(100dvh - var(--navbar-height)); }
+.app-screen-loading { width:min(calc(100% - var(--page-gutter) * 2),1280px); min-height:calc(100vh - var(--navbar-height)); min-height:calc(100dvh - var(--navbar-height)); margin:24px auto; display:grid; place-content:center; justify-items:center; gap:10px; color:var(--color-text-secondary); }
 
 .app-content > .town-hub,
 .app-content > .exploration-view,

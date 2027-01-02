@@ -6,12 +6,16 @@ import type { AutoExpeditionSession } from '../game/models/autoExpedition';
 
 export function AutoExpeditionPanel({ session, onStopAfter, onResume, onSwitchManual, onDismiss, canDismiss = false }: { session: AutoExpeditionSession; onStopAfter: () => void; onResume: () => void; onSwitchManual: () => void; onDismiss: () => void; canDismiss?: boolean }) {
   const [now, setNow] = useState(() => performance.now());
-  useEffect(() => { const timer = window.setInterval(() => setNow(performance.now()), 250); return () => window.clearInterval(timer); }, []);
+  const active = session.status === 'running' || session.status === 'saving-result' || session.status === 'countdown';
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => setNow(performance.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [active]);
   const dungeonName = DUNGEONS.find((dungeon) => dungeon.id === session.dungeonId)?.name ?? session.dungeonId;
   const seconds = Math.max(0, Math.floor(((session.endedAt ?? now) - session.startedAt) / 1000));
   const countdown = session.nextStartAt === null ? 0 : Math.max(0, Math.ceil((session.nextStartAt - now) / 1000));
   const loot = session.lootSecured.map((entry) => `${LOOT_ITEMS.find((item) => item.id === entry.itemId)?.name ?? entry.itemId} ×${entry.quantity}`).join(', ');
-  const active = session.status === 'running' || session.status === 'saving-result' || session.status === 'countdown';
   return <section className={`auto-expedition-panel ${active ? 'session-active' : 'session-finished'}`} aria-label="Auto Expedition session">
     <header className="auto-expedition-heading"><span className={`auto-expedition-status ${active ? 'running' : session.status === 'completed' ? 'completed' : 'stopped'}`}>{active ? <Repeat2 size={15} /> : session.status === 'completed' ? <CheckCircle size={15} /> : <AlertCircle size={15} />}{active ? session.stopAfterCurrent ? 'STOPPING AFTER EXPEDITION' : session.status === 'countdown' ? 'RELAUNCHING' : 'RUNNING' : session.status === 'completed' ? 'COMPLETED' : 'STOPPED'}</span><div><small>AUTOMATION SESSION</small><h2>{active ? 'Auto Expedition' : 'Session Summary'}</h2><span>{dungeonName}</span></div>{active ? <div className="auto-expedition-controls">{session.stopAfterCurrent ? <button type="button" className="auto-expedition-resume" onClick={onResume}><Repeat2 size={15} />Resume Repeat</button> : session.currentExpeditionId && <button type="button" className="auto-expedition-stop-after" onClick={onStopAfter} title="Finish the current expedition, then stop the repeat session."><StopCircle size={15} />Stop after expedition</button>}<button type="button" className="auto-expedition-manual" onClick={onSwitchManual} title="Keep the current expedition and return to manual decisions."><Hand size={15} />Switch to manual</button></div> : canDismiss && <button type="button" className="auto-expedition-dismiss" onClick={onDismiss}>Dismiss</button>}</header>
     <div className="auto-expedition-primary-stats"><article><Repeat2 size={17} /><span>Expeditions</span><strong>{session.completedExpeditions} / {session.repeatMode === 'unlimited' ? 'Unlimited' : session.expeditionLimit}</strong></article><article><Coins size={17} /><span>Gold secured</span><strong>{session.goldSecured}</strong></article><article><Sparkles size={17} /><span>XP earned</span><strong>{session.xpEarned}</strong></article><article><Clock3 size={17} /><span>Session duration</span><strong>{Math.floor(seconds / 60)}m {seconds % 60}s</strong></article></div>

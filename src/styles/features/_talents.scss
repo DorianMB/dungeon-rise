@@ -110,7 +110,7 @@
 .talent-fork-path .talent-node-copy strong { font-size: 11px; }
 .talent-fork-path .talent-node-cost { font-size: 9px; }
 .talent-mobile-paths, .talent-mobile-fork { display: none; }
-.talent-details-panel { position: sticky; top: calc(var(--navbar-height) + 18px); max-height: calc(100vh - var(--navbar-height) - 36px); padding: 18px; overflow: auto; }
+.talent-details-panel { position: sticky; top: calc(var(--navbar-height) + 18px); max-height: calc(100vh - var(--navbar-height) - 36px); max-height: calc(100dvh - var(--navbar-height) - 36px); padding: 18px; overflow: auto; }
 .talent-detail-heading { display: flex; align-items: center; gap: 10px; }
 .talent-detail-icon { width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center; border: 1px solid var(--color-border); border-radius: 10px; }
 .talent-detail-heading > div { min-width: 0; }
@@ -326,7 +326,7 @@
   .talent-stat-turn { width:56px; }
   .talent-mobile-fork>.talent-node-tooltip { width:min(250px,100%); margin:0 auto; }
   .talent-details-sheet-backdrop { z-index:var(--z-modal); padding:0; display:flex; align-items:flex-end; }
-  .talent-details-sheet { position:relative; width:100%; max-height:85dvh; margin:0; overflow:auto; border-radius:16px 16px 0 0; overscroll-behavior:contain; }
+  .talent-details-sheet { position:relative; width:100%; max-height:85vh; max-height:85dvh; margin:0; overflow:auto; border-radius:16px 16px 0 0; overscroll-behavior:contain; }
   .talent-details-sheet::before { position:absolute; z-index:3; top:7px; left:calc(50% - 18px); width:36px; height:4px; background:var(--color-text-muted); border-radius:99px; content:''; }
   .talent-details-sheet>.ui-modal-header { position:sticky; z-index:2; top:0; min-height:48px; padding:17px 13px 8px; background:var(--color-surface); }
   .talent-details-sheet>.ui-modal-header h2 { font-size:15px; }.talent-details-sheet>.ui-modal-content { padding:0 12px; }
@@ -339,5 +339,5 @@
   .talent-tree-main-heading { gap:8px; }.talent-next-button { width:100%; justify-content:center; }
   .talent-tree-graph { padding:6px; }.talent-tree-path { padding:6px; }
   .talent-fork-columns { grid-template-columns:1fr; }
-  .talent-details-sheet { max-height:85dvh; }
+  .talent-details-sheet { max-height:85vh; max-height:85dvh; }
 }

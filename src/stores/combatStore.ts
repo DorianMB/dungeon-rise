@@ -19,7 +19,7 @@ export const useCombatStore = create<CombatStore>((set, get) => {
     const realDelta = Math.max(0, timestamp - previous);
     if (state.status === 'running' && !state.paused && realDelta > 0) {
       const next = advanceCombat(state, realDelta * state.combatSpeed, state.names);
-      const combined = [...state.combatLogEvents, ...next.newEvents];
+      const combined = next.newEvents.length > 0 ? [...state.combatLogEvents, ...next.newEvents] : state.combatLogEvents;
       const truncated = state.combatLogTruncated || combined.length > 2000;
       set({ ...next, combatLogEvents: combined.slice(-2000), combatLogTruncated: truncated, realElapsedMs: state.realElapsedMs + realDelta, lastFrameTime: timestamp });
     } else set({ lastFrameTime: timestamp });

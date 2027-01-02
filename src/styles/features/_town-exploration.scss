@@ -113,7 +113,7 @@
 .dungeon-automation-menu > summary::-webkit-details-marker { display: none; }
 .dungeon-automation-menu > summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .dungeon-automation-menu[open] > summary { border-color: var(--color-primary); }
-.dungeon-automation-popover { position: absolute; z-index: 4; right: 0; bottom: calc(100% + 7px); width: min(280px, calc(100vw - 32px)); max-height: min(420px, calc(100dvh - 24px)); padding: 5px; display: grid; overflow-y: auto; background: var(--color-surface-elevated); border: 1px solid var(--color-border); border-radius: 9px; box-shadow: 0 12px 30px rgb(0 0 0 / 35%); }
+.dungeon-automation-popover { position: absolute; z-index: 4; right: 0; bottom: calc(100% + 7px); width: min(280px, calc(100vw - 32px)); max-height: min(420px, calc(100vh - 24px)); max-height: min(420px, calc(100dvh - 24px)); padding: 5px; display: grid; overflow-y: auto; background: var(--color-surface-elevated); border: 1px solid var(--color-border); border-radius: 9px; box-shadow: 0 12px 30px rgb(0 0 0 / 35%); }
 .dungeon-automation-popover button { min-height: 42px; padding: 8px 9px; display: grid; gap: 3px; color: var(--color-text); text-align: left; background: transparent; border: 0; border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; }
 .dungeon-automation-popover button:hover:not(:disabled), .dungeon-automation-popover button:focus-visible:not(:disabled) { color: var(--color-primary); background: var(--color-surface); }
 .dungeon-automation-popover button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
@@ -121,7 +121,7 @@
 .dungeon-automation-popover button small { color: var(--color-text-muted); font-size: 11px; line-height: 1.35; }
 
 .automation-settings-drawer-backdrop { padding: 0; display: flex; justify-content: flex-end; align-items: stretch; }
-.ui-modal.automation-settings-drawer { width: min(600px, 100vw); height: 100dvh; max-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px 0 0 14px; box-shadow: -18px 0 60px rgb(0 0 0 / 35%); }
+.ui-modal.automation-settings-drawer { width: min(600px, 100vw); height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px 0 0 14px; box-shadow: -18px 0 60px rgb(0 0 0 / 35%); }
 .automation-settings-drawer .ui-modal-header { min-height: 68px; flex: 0 0 auto; }
 .automation-settings-drawer .ui-modal-header h2 { color: var(--color-text); }
 .automation-drawer-title { display: inline-flex; align-items: center; gap: 9px; }

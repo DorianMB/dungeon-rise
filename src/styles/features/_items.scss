@@ -54,7 +54,7 @@
 .loot-item-card.compact { min-width:0; }
 .loot-item-card-tooltip { width:100%; display:block; }
 .loot-item-card-tooltip.is-compact { width:min(100%,320px); flex:1 1 260px; }
-.ui-tooltip-popup { max-height:calc(100vh - 24px); overflow:auto; overscroll-behavior:contain; }
+.ui-tooltip-popup { max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); overflow:auto; overscroll-behavior:contain; }
 .loot-item-card.compact { min-width:0; padding:9px; display:grid; grid-template-columns:42px minmax(0,1fr) auto; align-items:center; gap:8px; color:var(--color-text); background:var(--color-surface-inset); border:1px solid var(--color-border); border-radius:9px; }.loot-item-card.compact .loot-item-icon { width:40px; height:40px; border-radius:7px; }.loot-item-card.compact .loot-item-icon>.art-image { width:100%; height:100%; max-width:100%; }.loot-item-card.compact .loot-item-copy { min-width:0; display:grid; gap:3px; }.loot-item-card.compact .loot-item-copy>strong { overflow:hidden; color:var(--color-text); font-size:13px; text-overflow:ellipsis; white-space:nowrap; }.loot-item-card.compact .loot-item-copy>small,.loot-item-card.compact .loot-item-copy>span { color:var(--color-text-secondary); font-size:11px; }.loot-item-card.compact .item-quantity-badge { position:static; }.loot-item-card.compact .loot-item-total { grid-column:2/-1; display:flex; align-items:center; gap:5px; color:var(--color-primary); font-size:12px; font-variant-numeric:tabular-nums; }
 .loot-item-card.default,.loot-item-card-tooltip { height:100%; }
 .loot-item-card.default .loot-item-info { min-height:112px; }

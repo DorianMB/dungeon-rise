@@ -55,9 +55,9 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
   if (snapshot.status !== 'running' || deltaMs <= 0) return snapshot;
   const player = { ...snapshot.player };
   const enemy = { ...snapshot.enemy, stats: { ...snapshot.enemy.stats } };
-  const events = [...snapshot.events];
+  let events = snapshot.events;
   const newEvents: CombatEvent[] = [];
-  let passiveStates = snapshot.passiveStates.map((state) => ({ ...state }));
+  let passiveStates = snapshot.passiveStates;
   let remaining = deltaMs;
   let elapsedMs = snapshot.elapsedMs;
   let status: CombatStatus = 'running';
@@ -66,7 +66,12 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
   let playerHitCount = snapshot.playerHitCount;
   let enemyAttackCount = snapshot.enemyAttackCount;
 
-  const addEvent = (event: Omit<CombatEvent, 'id'>) => { const identified = { ...event, id: ++eventId }; events.push(identified); newEvents.push(identified); };
+  const addEvent = (event: Omit<CombatEvent, 'id'>) => {
+    const identified = { ...event, id: ++eventId };
+    if (events === snapshot.events) events = [...events];
+    events.push(identified);
+    newEvents.push(identified);
+  };
   const passiveMessage = (message: string | undefined, fallback: string) => (message ?? fallback).replaceAll('{monster}', names.enemy);
   const setPassiveState = (nextState: MonsterPassiveState) => {
     passiveStates = passiveStates.map((state) => state.passiveId === nextState.passiveId ? nextState : state);
@@ -212,7 +217,7 @@ export function advanceCombat(snapshot: CombatSnapshot, deltaMs: number, names: 
     }
     if (untilAttack === 0 && !playerDue && !enemyDue) break;
   }
-  return { status, player, enemy, elapsedMs, events: events.slice(-10), newEvents, rules: snapshot.rules, playerAttackCount, playerHitCount, enemyAttackCount, passiveStates };
+  return { status, player, enemy, elapsedMs, events: newEvents.length > 0 ? events.slice(-10) : snapshot.events, newEvents, rules: snapshot.rules, playerAttackCount, playerHitCount, enemyAttackCount, passiveStates };
 }
 
 export function getAttackProgress(combatant: CombatantState): number { return Math.min(1, combatant.attackProgressMs / combatant.stats.attackIntervalMs); }

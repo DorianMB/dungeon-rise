@@ -45,6 +45,7 @@ export interface OfflineProgressSummary {
 }
 let processedGuildTimeMs = Date.now();
 let uiPreferenceSaveTimer: number | undefined;
+let saveStatusResetTimer: number | undefined;
 let performingAutomationTransition = false;
 const equipmentUpgradeTransactionsInFlight = new Set<string>();
 
@@ -1065,6 +1066,7 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
   },
   resetFromExternalDeletion: () => {
     latestPersistRequest += 1;
+    window.clearTimeout(saveStatusResetTimer);
     processedGuildTimeMs = Date.now();
     useCombatStore.getState().reset();
     useCombatStore.getState().setAllowedSpeeds([1]);
@@ -1075,7 +1077,11 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     const requestId = ++latestPersistRequest; const state = get(); set({ saveStatus: 'saving', saveError: null });
     try {
       const savedAt = await saveGame({ gold: state.gold, totalXp: state.totalXp, inventory: state.inventory, consumables: state.consumables, ownedEquipment: state.ownedEquipment, equipmentUpgradeRanks: sanitizeEquipmentUpgradeRanks(state.equipmentUpgradeRanks, state.ownedEquipment, EQUIPMENT), equippedWeaponId: state.equippedWeaponId, equippedArmorId: state.equippedArmorId, completedDungeonIds: state.completedDungeonIds, combatSpeed: state.combatSpeed, level: getLevelFromXp(state.totalXp), availableTalentPoints: getAvailableTalentPoints(getLevelFromXp(state.totalXp), state.unlockedTalents, TALENTS), unlockedTalents: state.unlockedTalents, activeExpedition: markerFromState(state), guild: state.guild, guildProcessedAtMs: Math.max(0, Math.floor(processedGuildTimeMs)), automationSettings: state.automationSettings, lastEconomySettlementId: state.lastEconomySettlementId, xpRemainder: state.xpRemainder, incomeStatistics: state.incomeStatistics, uiPreferences: state.uiPreferences });
-      if (requestId === latestPersistRequest) { set({ saveStatus: 'success', saveError: null, lastSavedAt: savedAt, needsSaveMigration: false }); window.setTimeout(() => { if (requestId === latestPersistRequest && get().saveStatus === 'success') set({ saveStatus: 'idle' }); }, 3000); }
+      if (requestId === latestPersistRequest) {
+        set({ saveStatus: 'success', saveError: null, lastSavedAt: savedAt, needsSaveMigration: false });
+        window.clearTimeout(saveStatusResetTimer);
+        saveStatusResetTimer = window.setTimeout(() => { if (requestId === latestPersistRequest && get().saveStatus === 'success') set({ saveStatus: 'idle' }); }, 3000);
+      }
       return true;
     } catch (error) { if (requestId === latestPersistRequest) set({ saveStatus: 'error', saveError: error instanceof Error ? error.message : 'Unable to save game.' }); return false; }
   },
@@ -1101,10 +1107,12 @@ export const useExpeditionStore = create<ExpeditionStore>((set, get) => ({
     useCombatStore.getState().setAllowedSpeeds(allowedSpeeds);
     useCombatStore.getState().selectSpeed(combatSpeed);
     set({ gold: imported.gold, totalXp: imported.totalXp, combatSpeed, inventory: imported.inventory, consumables: imported.consumables, ownedEquipment: imported.ownedEquipment, equipmentUpgradeRanks, equippedWeaponId: imported.equippedWeaponId, equippedArmorId: imported.equippedArmorId, completedDungeonIds: imported.completedDungeonIds, level, availableTalentPoints, unlockedTalents, guild: importedGuild, guildProcessedAtMs: processedGuildTimeMs, automationSettings: imported.automationSettings, incomeStatistics: imported.incomeStatistics, xpRemainder: imported.xpRemainder, uiPreferences: imported.uiPreferences, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: imported.lastEconomySettlementId ?? null, economySettlementInFlight: false, economySettlementReport: null, offlineSummary: null, offlineProgressCalculating: false, offlineProgressError: null, needsSaveMigration: false, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: imported.activeExpedition !== null, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'success', saveError: null, lastSavedAt: savedAt });
-    latestPersistRequest += 1; window.setTimeout(() => { if (get().saveStatus === 'success') set({ saveStatus: 'idle' }); }, 3000);
+    latestPersistRequest += 1;
+    window.clearTimeout(saveStatusResetTimer);
+    saveStatusResetTimer = window.setTimeout(() => { if (get().saveStatus === 'success') set({ saveStatus: 'idle' }); }, 3000);
   },
   resetProgress: async () => {
-    latestPersistRequest += 1; await deleteSavedGame(); processedGuildTimeMs = Date.now(); useCombatStore.getState().reset(); useCombatStore.getState().setAllowedSpeeds([1]); useCombatStore.getState().selectSpeed(1);
+    latestPersistRequest += 1; window.clearTimeout(saveStatusResetTimer); await deleteSavedGame(); processedGuildTimeMs = Date.now(); useCombatStore.getState().reset(); useCombatStore.getState().setAllowedSpeeds([1]); useCombatStore.getState().selectSpeed(1);
     set({ gold: PLAYER.initialState.gold, totalXp: PLAYER.initialState.totalXp, combatSpeed: 1, inventory: [], consumables: [], ownedEquipment: PLAYER.initialState.ownedEquipment.map((item) => ({ ...item })), equipmentUpgradeRanks: {}, equippedWeaponId: PLAYER.initialState.equippedWeaponId, equippedArmorId: PLAYER.initialState.equippedArmorId, completedDungeonIds: [], level: 1, availableTalentPoints: 0, unlockedTalents: [], guild: createEmptyGuildState(), guildProcessedAtMs: processedGuildTimeMs, incomeStatistics: createEmptyIncomeStatistics(), xpRemainder: 0, automationSettings: DEFAULT_AUTOMATION_SETTINGS, uiPreferences: DEFAULT_UI_PREFERENCES, automationArmed: false, automationNotice: null, automationFeedback: [], automationPrediction: null, automationTransitionDueAt: null, automationTransitionInFlight: false, autoExpeditionSession: null, lastEconomySettlementId: null, economySettlementInFlight: false, economySettlementReport: null, offlineProgressCalculating: false, offlineProgressError: null, offlineSummary: null, needsSaveMigration: false, expedition: null, activeExpeditionMarker: null, expeditionAbandoned: false, lastLoot: [], lastLostLoot: [], lootValue: 0, hydrated: true, saveStatus: 'idle', saveError: null, lastSavedAt: null });
   },
   setCombatSpeed: (speed) => {

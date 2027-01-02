@@ -9,7 +9,7 @@ html, body, #root { min-height: 100%; }
 ::-webkit-scrollbar-thumb:active { background: var(--color-primary); }
 ::-webkit-scrollbar-corner { background: var(--color-scrollbar-track); }
 
-body { overflow-x: clip; background: var(--color-background); color: var(--color-text); }
+body { background: var(--color-background); color: var(--color-text); }
 
 button, a, input, select, textarea, [tabindex]:not([tabindex='-1']) { -webkit-tap-highlight-color: transparent; }
 

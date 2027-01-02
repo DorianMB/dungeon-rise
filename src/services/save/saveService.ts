@@ -215,7 +215,8 @@ async function decodeEnvelope(serialized: string): Promise<SaveData> {
   throw new Error(`Save schema version ${version} is not supported.`);
 }
 export async function saveGame(data: SaveSnapshot): Promise<string> {
-  const savedAt = new Date().toISOString(); const snapshot = { ...data, schemaVersion: CURRENT_SCHEMA_VERSION, savedAt };
+  const savedAt = new Date().toISOString();
+  const snapshot: SaveData = JSON.parse(JSON.stringify({ ...data, schemaVersion: CURRENT_SCHEMA_VERSION, savedAt })) as SaveData;
   const resetToken = localStorage.getItem(RESET_TOKEN_KEY);
   await enqueueWrite(async () => {
     const write = async () => {

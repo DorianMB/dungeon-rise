@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { AlertCircle, ArrowLeft, Gem, LoaderCircle, Swords, UserRound } from 'lucide-react';
 import { getMonsterCategory } from './game/models/monster';
 import { EQUIPMENT } from './data/equipment';
@@ -14,10 +15,6 @@ import { getRoomMonster } from './game/models/dungeon';
 import { getMonsterVisual } from './components/monsterIcons';
 import { LOOT_ITEMS } from './data/loot';
 import { inventoryValue } from './game/systems/inventory/inventory';
-import { MerchantView } from './components/MerchantView';
-import { InventoryView } from './components/InventoryView';
-import { TalentTreeView } from './components/TalentTreeView';
-import { SettingsView } from './components/SettingsView';
 import { SaveRecoveryActions } from './components/SaveRecoveryActions';
 import { validateSaveFile } from './services/save/saveService';
 import { getAvailableTalentPoints, getLevelProgressPercent, getXpIntoCurrentLevel, getXpRequiredForCurrentLevel, getTalentBonuses } from './game/systems/progression/progression';
@@ -25,7 +22,6 @@ import { TALENTS } from './data/talents';
 import { Toast, type ToastVariant } from './components/Toast';
 import { MONSTER_PASSIVE_ABILITIES } from './data/monsterAbilities';
 import { getMonsterPassiveState } from './game/systems/combat/passives';
-import { GuildView } from './components/GuildView';
 import { flushGuildScheduler, retryGuildScheduler, startGuildScheduler } from './game/systems/guild/guildScheduler';
 import { TownView } from './components/TownView';
 import { ExplorationView } from './components/ExplorationView';
@@ -33,8 +29,6 @@ import { ExpeditionSummaryView } from './components/ExpeditionSummaryView';
 import { WelcomeBackModal } from './components/WelcomeBackModal';
 import { startPersonalAutomationScheduler } from './game/systems/exploration/automationScheduler';
 import { AutoExpeditionPanel } from './components/AutoExpeditionPanel';
-import { IncomeStatisticsView } from './components/IncomeStatisticsView';
-import { BlacksmithView } from './components/BlacksmithView';
 import { formatEquipmentName } from './game/systems/blacksmith/blacksmith';
 import { AppNavbar } from './components/AppNavbar';
 import { NavigationDrawer, type AppRoute } from './components/NavigationDrawer';
@@ -45,12 +39,119 @@ import { ExpeditionRoomTrack } from './components/expedition/ExpeditionRoomTrack
 import { ExpeditionIntermission } from './components/expedition/ExpeditionIntermission';
 import type { CombatLogSnapshot } from './game/models/combat';
 
+const MerchantView = lazy(() => import('./components/MerchantView').then((module) => ({ default: module.MerchantView })));
+const InventoryView = lazy(() => import('./components/InventoryView').then((module) => ({ default: module.InventoryView })));
+const TalentTreeView = lazy(() => import('./components/TalentTreeView').then((module) => ({ default: module.TalentTreeView })));
+const SettingsView = lazy(() => import('./components/SettingsView').then((module) => ({ default: module.SettingsView })));
+const GuildView = lazy(() => import('./components/GuildView').then((module) => ({ default: module.GuildView })));
+const IncomeStatisticsView = lazy(() => import('./components/IncomeStatisticsView').then((module) => ({ default: module.IncomeStatisticsView })));
+const BlacksmithView = lazy(() => import('./components/BlacksmithView').then((module) => ({ default: module.BlacksmithView })));
+
 type VisualEffect = CombatVisualEffect;
+type AppScreen = AppRoute;
 type AppToast = { id: number; revision: number; variant: ToastVariant; title: string; message?: string; duration?: number; priority: boolean; group: string; fromLevel?: number; toLevel?: number; talentPoints?: number };
 
 function App() {
-  const { status, player, enemy, events, combatLogEvents, combatLogTruncated, tickAt, setPaused, combatSpeed, passiveStates } = useCombatStore();
-  const expeditionState = useExpeditionStore();
+  const [screen, setScreen] = useState<AppScreen>('town');
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const { status, playerHp, enemyId, events, combatLogEvents, combatLogTruncated, tickAt, setPaused, combatSpeed, passiveStates } = useCombatStore(useShallow((state) => ({
+    status: state.status,
+    playerHp: state.player.currentHp,
+    enemyId: state.enemy.id,
+    events: state.events,
+    combatLogEvents: state.combatLogEvents,
+    combatLogTruncated: state.combatLogTruncated,
+    tickAt: state.tickAt,
+    setPaused: state.setPaused,
+    combatSpeed: state.combatSpeed,
+    passiveStates: state.passiveStates,
+  })));
+  const expeditionState = useExpeditionStore(useShallow((state) => ({
+    activeExpeditionMarker: state.activeExpeditionMarker,
+    armAutomation: state.armAutomation,
+    assignExplorer: state.assignExplorer,
+    autoExpeditionSession: state.autoExpeditionSession,
+    automationArmed: state.automationArmed,
+    automationFeedback: state.automationFeedback,
+    automationNotice: state.automationNotice,
+    automationPrediction: state.automationPrediction,
+    automationSettings: state.automationSettings,
+    automationTransitionDueAt: state.automationTransitionDueAt,
+    automationTransitionInFlight: state.automationTransitionInFlight,
+    availableTalentPoints: state.availableTalentPoints,
+    buyConsumable: state.buyConsumable,
+    buyEquipment: state.buyEquipment,
+    claimExplorerRewards: state.claimExplorerRewards,
+    collectTreasure: state.collectTreasure,
+    completedDungeonIds: state.completedDungeonIds,
+    consumables: state.consumables,
+    continueExpedition: state.continueExpedition,
+    dismissAutoExpeditionSession: state.dismissAutoExpeditionSession,
+    dismissExpeditionAbandoned: state.dismissExpeditionAbandoned,
+    dismissExplorer: state.dismissExplorer,
+    dismissOfflineSummary: state.dismissOfflineSummary,
+    economySettlementInFlight: state.economySettlementInFlight,
+    economySettlementReport: state.economySettlementReport,
+    ensureRecruitmentSelection: state.ensureRecruitmentSelection,
+    equipEquipment: state.equipEquipment,
+    equipmentUpgradeRanks: state.equipmentUpgradeRanks,
+    equippedArmorId: state.equippedArmorId,
+    equippedWeaponId: state.equippedWeaponId,
+    expeditionAbandoned: state.expeditionAbandoned,
+    expedition: state.expedition,
+    exportSave: state.exportSave,
+    foundGuild: state.foundGuild,
+    gold: state.gold,
+    guildWriterActive: state.guildWriterActive,
+    hydrate: state.hydrate,
+    hydrated: state.hydrated,
+    importSave: state.importSave,
+    incomeStatistics: state.incomeStatistics,
+    inventory: state.inventory,
+    lastLoot: state.lastLoot,
+    lastLostLoot: state.lastLostLoot,
+    lastSavedAt: state.lastSavedAt,
+    level: state.level,
+    offlineProgressCalculating: state.offlineProgressCalculating,
+    offlineProgressError: state.offlineProgressError,
+    offlineSummary: state.offlineSummary,
+    ownedEquipment: state.ownedEquipment,
+    recruitExplorer: state.recruitExplorer,
+    recruitmentSlotUnlockInFlight: state.recruitmentSlotUnlockInFlight,
+    refreshRecruitmentSelection: state.refreshRecruitmentSelection,
+    recallExplorer: state.recallExplorer,
+    renameExplorer: state.renameExplorer,
+    resetProgress: state.resetProgress,
+    resolveCombat: state.resolveCombat,
+    resumeRepeatSession: state.resumeRepeatSession,
+    returnToTown: state.returnToTown,
+    saveError: state.saveError,
+    saveStatus: state.saveStatus,
+    sellAllOrdinaryLoot: state.sellAllOrdinaryLoot,
+    sellEquipment: state.sellEquipment,
+    sellLoot: state.sellLoot,
+    setCombatSpeed: state.setCombatSpeed,
+    startAutoExpeditionSession: state.startAutoExpeditionSession,
+    startExpedition: state.startExpedition,
+    startPreparedCombatManually: state.startPreparedCombatManually,
+    stopAfterCurrentExpedition: state.stopAfterCurrentExpedition,
+    stopAutoExpeditionSession: state.stopAutoExpeditionSession,
+    switchToManual: state.switchToManual,
+    totalXp: state.totalXp,
+    uiPreferences: state.uiPreferences,
+    unlockRecruitmentSlot: state.unlockRecruitmentSlot,
+    unlockedTalents: state.unlockedTalents,
+    unlockTalent: state.unlockTalent,
+    updateAutomationSettings: state.updateAutomationSettings,
+    updateUiPreferences: state.updateUiPreferences,
+    upgradeEquipment: state.upgradeEquipment,
+    upgradeGuild: state.upgradeGuild,
+    xpRemainder: state.xpRemainder,
+  })));
+  const guild = useExpeditionStore((state) => !state.expedition && (screen === 'town' || screen === 'guild') ? state.guild : null);
+  const guildFounded = useExpeditionStore((state) => state.guild.founded);
+  const guildUnlocked = useExpeditionStore((state) => state.guild.founded || state.completedDungeonIds.includes(GUILD_CREATION_DUNGEON_ID));
+  const pendingGuildRewards = useExpeditionStore((state) => state.guild.explorers.reduce((count, explorer) => count + (explorer.pending.completedMissions > 0 || explorer.pending.netGold > 0 || explorer.pending.xp > 0 || explorer.pending.loot.length > 0 ? 1 : 0), 0));
   const { expedition } = expeditionState;
   const talentBonuses = getTalentBonuses(expeditionState.unlockedTalents, TALENTS);
   const playerStats = calculatePlayerStats(PLAYER.baseStats, { ...PLAYER.initialState, equippedWeaponId: expeditionState.equippedWeaponId, equippedArmorId: expeditionState.equippedArmorId }, EQUIPMENT, talentBonuses, { attack: expedition?.temporaryAttackBonus, defense: expedition?.temporaryDefenseBonus }, expeditionState.equipmentUpgradeRanks);
@@ -64,9 +165,6 @@ function App() {
     if (!expeditionState.hydrated) return;
     return startPersonalAutomationScheduler();
   }, [expeditionState.hydrated]);
-  type AppScreen = AppRoute;
-  const [screen, setScreen] = useState<AppScreen>('town');
-  const [navigationOpen, setNavigationOpen] = useState(false);
   const [incomeReturnScreen, setIncomeReturnScreen] = useState<AppScreen>('town');
   const openIncomeStatistics = (origin: AppScreen) => { setIncomeReturnScreen(origin); setScreen('income-statistics'); };
   const [toasts, setToasts] = useState<AppToast[]>([]);
@@ -131,16 +229,16 @@ function App() {
   const seenEventId = useRef(0);
   const effectTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
-    let frame = 0;
+    let frame: number | undefined;
     const update = (now: number) => {
       tickAt(now);
       frame = requestAnimationFrame(update);
     };
     const visibility = () => setPaused(document.hidden && !useExpeditionStore.getState().automationArmed, performance.now());
     document.addEventListener('visibilitychange', visibility);
-    frame = requestAnimationFrame(update);
-    return () => { cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', visibility); };
-  }, [setPaused, tickAt]);
+    if (status === 'running') frame = requestAnimationFrame(update);
+    return () => { if (frame !== undefined) cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', visibility); };
+  }, [setPaused, status, tickAt]);
 
   useEffect(() => {
     if (events.length === 0) { seenEventId.current = 0; return; }
@@ -153,19 +251,19 @@ function App() {
     let enemyPassiveFlash: VisualEffect['passiveFlash'];
     for (const event of newEvents) {
       if (event.type === 'passive') {
-        if (event.attackerId === enemy.id && event.passiveAction === 'attack') enemyFx = { key: event.id, attack: true, damage: null, passiveFlash: event.passiveId };
-        else if (event.targetId === enemy.id && event.passiveId) { enemyPassiveFlash = event.passiveId; enemyFx = event.passiveAction === 'healed' ? { key: event.id, attack: false, damage: null, healing: event.damage, passiveFlash: enemyPassiveFlash } : { key: event.id, attack: false, damage: null, passiveFlash: enemyPassiveFlash }; }
+        if (event.attackerId === enemyId && event.passiveAction === 'attack') enemyFx = { key: event.id, attack: true, damage: null, passiveFlash: event.passiveId };
+        else if (event.targetId === enemyId && event.passiveId) { enemyPassiveFlash = event.passiveId; enemyFx = event.passiveAction === 'healed' ? { key: event.id, attack: false, damage: null, healing: event.damage, passiveFlash: enemyPassiveFlash } : { key: event.id, attack: false, damage: null, passiveFlash: enemyPassiveFlash }; }
         continue;
       }
       if (event.type !== 'attack' || event.attackerId === undefined || event.targetId === undefined || event.damage === undefined) continue;
       if (event.attackerId === 'player') playerFx = { key: event.id, attack: true, damage: null };
-      if (event.attackerId === enemy.id) enemyFx = { key: event.id, attack: true, damage: null, heavyStrike: event.heavyStrike };
+      if (event.attackerId === enemyId) enemyFx = { key: event.id, attack: true, damage: null, heavyStrike: event.heavyStrike };
       if (event.targetId === 'player') playerFx = { key: event.id, attack: false, damage: event.damage, heavyStrike: event.heavyStrike };
-      if (event.targetId === enemy.id) { enemyDamage = event.damage; enemyFx = { key: event.id, attack: false, damage: enemyDamage, passiveFlash: enemyPassiveFlash }; }
+      if (event.targetId === enemyId) { enemyDamage = event.damage; enemyFx = { key: event.id, attack: false, damage: enemyDamage, passiveFlash: enemyPassiveFlash }; }
     }
     setPlayerEffect(playerFx);
     setEnemyEffect(enemyFx);
-  }, [events]);
+  }, [events, enemyId]);
 
   useEffect(() => {
     if (!playerEffect && !enemyEffect) return;
@@ -193,8 +291,8 @@ function App() {
     resolvedCombatId.current = key;
     const monster = getRoomMonster(expedition.rooms[expedition.currentRoomIndex], MONSTERS);
     if (monster) setLastCombatLog({ expeditionId: expedition.id, roomIndex: expedition.currentRoomIndex, enemyId: monster.id, enemyName: monster.name, events: [...useCombatStore.getState().combatLogEvents], truncated: useCombatStore.getState().combatLogTruncated });
-    expeditionState.resolveCombat(status, player.currentHp, useCombatStore.getState().realElapsedMs);
-  }, [status, expedition, expeditionState, player.currentHp]);
+    expeditionState.resolveCombat(status, playerHp, useCombatStore.getState().realElapsedMs);
+  }, [status, expedition, expeditionState, playerHp]);
 
   useEffect(() => {
     if (status !== 'running') return;
@@ -210,17 +308,14 @@ function App() {
 
   const weapon = EQUIPMENT.find((item) => item.id === expeditionState.equippedWeaponId);
   const armor = EQUIPMENT.find((item) => item.id === expeditionState.equippedArmorId);
-  const active = status !== 'idle';
-  const playerState = active ? player : { id: 'player', stats: playerStats, currentHp: playerStats.maxHp, attackProgressMs: 0 };
-  const enemyState = active ? enemy : currentMonster ? { id: currentMonster.id, stats: currentMonster.stats, currentHp: currentMonster.stats.maxHp, attackProgressMs: 0 } : enemy;
+  const playerState = { id: 'player', stats: playerStats, currentHp: playerStats.maxHp, attackProgressMs: 0 };
+  const enemyState = currentMonster ? { id: currentMonster.id, stats: currentMonster.stats, currentHp: currentMonster.stats.maxHp, attackProgressMs: 0 } : { id: 'enemy', stats: { maxHp: 1, attack: 0, defense: 0, attackIntervalMs: 1 }, currentHp: 0, attackProgressMs: 0 };
   const activeAutoSession = Boolean(expeditionState.autoExpeditionSession && ['running', 'saving-result', 'countdown'].includes(expeditionState.autoExpeditionSession.status));
   const navigationBlocked = Boolean(expedition || expeditionState.activeExpeditionMarker || expeditionState.automationArmed || activeAutoSession);
   const isResultScreen = expedition?.phase === 'result';
-  const guildUnlocked = expeditionState.guild.founded || expeditionState.completedDungeonIds.includes(GUILD_CREATION_DUNGEON_ID);
   const blacksmithUnlocked = expeditionState.completedDungeonIds.includes(BLACKSMITH_UNLOCK_DUNGEON_ID);
   const guildRequirement = DUNGEONS.find((dungeon) => dungeon.id === GUILD_CREATION_DUNGEON_ID)?.name ?? GUILD_CREATION_DUNGEON_ID;
   const blacksmithRequirement = DUNGEONS.find((dungeon) => dungeon.id === BLACKSMITH_UNLOCK_DUNGEON_ID)?.name ?? BLACKSMITH_UNLOCK_DUNGEON_ID;
-  const pendingGuildRewards = expeditionState.guild.explorers.reduce((count, explorer) => count + (explorer.pending.completedMissions > 0 || explorer.pending.netGold > 0 || explorer.pending.xp > 0 || explorer.pending.loot.length > 0 ? 1 : 0), 0);
   const navigateTo = (destination: AppScreen) => {
     if (navigationBlocked || (destination === 'blacksmith' && !blacksmithUnlocked)) return;
     if (destination === 'income-statistics') {
@@ -242,15 +337,18 @@ function App() {
     {toasts.length > 0 && <div className={`toast-stack${expedition && expedition.phase !== 'result' ? ' is-expedition' : ''}`} aria-label="Notifications">{toasts.map((toast) => <Toast key={toast.id} stacked variant={toast.variant} title={toast.title} message={toast.message} duration={toast.duration} restartKey={toast.revision} onClose={() => dismissToast(toast.id)} />)}</div>}
     {expeditionState.offlineSummary && <WelcomeBackModal summary={expeditionState.offlineSummary} onContinue={() => { expeditionState.dismissOfflineSummary(); navigateTo('town'); }} />}
     {expedition?.phase === 'result' ? <>{expeditionState.autoExpeditionSession && <AutoExpeditionPanel session={expeditionState.autoExpeditionSession} onStopAfter={expeditionState.stopAfterCurrentExpedition} onResume={expeditionState.resumeRepeatSession} onSwitchManual={expeditionState.switchToManual} canDismiss={expeditionState.autoExpeditionSession.recordingClosed || ((expeditionState.autoExpeditionSession.status === 'stopped' || expeditionState.autoExpeditionSession.status === 'completed') && (expeditionState.autoExpeditionSession.currentExpeditionId !== expedition.id || expeditionState.autoExpeditionSession.recordedExpeditionIds.includes(expedition.id)))} onDismiss={expeditionState.dismissAutoExpeditionSession} />}<ExpeditionSummaryView expedition={expedition} previouslyCompletedDungeonIds={progressBeforeExpedition.current?.expeditionId === expedition.id ? progressBeforeExpedition.current.completedDungeonIds : expeditionState.completedDungeonIds} completedDungeonIds={expeditionState.completedDungeonIds} loot={expedition.result === 'failed' ? expeditionState.lastLostLoot : expeditionState.lastLoot} lootValue={adjustedLootSale(inventoryValue(expedition.result === 'failed' ? expeditionState.lastLostLoot : expeditionState.lastLoot, LOOT_ITEMS), talentBonuses.lootSaleIncrease)} economyReport={expeditionState.economySettlementInFlight ? null : expeditionState.economySettlementReport} automationNotice={expeditionState.automationNotice} onReturnToExploration={() => { if (expeditionState.autoExpeditionSession && ['running', 'saving-result', 'countdown'].includes(expeditionState.autoExpeditionSession.status)) expeditionState.stopAutoExpeditionSession('Automation stopped manually by returning to exploration.'); useExpeditionStore.setState({ expedition: null, automationArmed: false, automationNotice: null, automationTransitionDueAt: null, automationPrediction: null, autoExpeditionSession: null }); setScreen('exploration'); setNavigationOpen(false); window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }} /></> : !expedition ? (
-      screen === 'town' ? <TownView completedDungeonIds={expeditionState.completedDungeonIds} talentPoints={expeditionState.availableTalentPoints} gold={expeditionState.gold} inventory={expeditionState.inventory} ownedEquipment={expeditionState.ownedEquipment} equipmentUpgradeRanks={expeditionState.equipmentUpgradeRanks} equippedWeaponId={expeditionState.equippedWeaponId} equippedArmorId={expeditionState.equippedArmorId} unlockedTalents={expeditionState.unlockedTalents} guild={expeditionState.guild} talentBonuses={talentBonuses} blacksmithUnlocked={blacksmithUnlocked} blacksmithCanUse={!expeditionState.economySettlementInFlight} onNavigate={navigateTo} />
-      : screen === 'exploration' ? <ExplorationView completedDungeonIds={expeditionState.completedDungeonIds} consumables={expeditionState.consumables} automationSettings={expeditionState.automationSettings} unlockedTalents={expeditionState.unlockedTalents} guildFounded={expeditionState.guild.founded} automationNotice={expeditionState.automationNotice} automationPrediction={expeditionState.automationPrediction} preferences={expeditionState.uiPreferences.exploration} onPreferences={(update) => expeditionState.updateUiPreferences((current) => ({ ...current, exploration: update(current.exploration) }))} onAutomationSettings={expeditionState.updateAutomationSettings} onStartExpedition={(dungeonId, automated) => { resolvedCombatId.current = null; void expeditionState.startExpedition(dungeonId, undefined, automated); }} onStartRepeatSession={(dungeonId) => { resolvedCombatId.current = null; void expeditionState.startAutoExpeditionSession(dungeonId); }} onBack={() => navigateTo('town')} />
+      <Suspense fallback={<div className="app-screen-loading" role="status"><LoaderCircle className="loading-icon" size={22} /><span>Loading...</span></div>}>
+      {screen === 'town' ? <TownView completedDungeonIds={expeditionState.completedDungeonIds} talentPoints={expeditionState.availableTalentPoints} gold={expeditionState.gold} inventory={expeditionState.inventory} ownedEquipment={expeditionState.ownedEquipment} equipmentUpgradeRanks={expeditionState.equipmentUpgradeRanks} equippedWeaponId={expeditionState.equippedWeaponId} equippedArmorId={expeditionState.equippedArmorId} unlockedTalents={expeditionState.unlockedTalents} guild={guild ?? useExpeditionStore.getState().guild} talentBonuses={talentBonuses} blacksmithUnlocked={blacksmithUnlocked} blacksmithCanUse={!expeditionState.economySettlementInFlight} onNavigate={navigateTo} />
+      : screen === 'exploration' ? <ExplorationView completedDungeonIds={expeditionState.completedDungeonIds} consumables={expeditionState.consumables} automationSettings={expeditionState.automationSettings} unlockedTalents={expeditionState.unlockedTalents} guildFounded={guildFounded} automationNotice={expeditionState.automationNotice} automationPrediction={expeditionState.automationPrediction} preferences={expeditionState.uiPreferences.exploration} onPreferences={(update) => expeditionState.updateUiPreferences((current) => ({ ...current, exploration: update(current.exploration) }))} onAutomationSettings={expeditionState.updateAutomationSettings} onStartExpedition={(dungeonId, automated) => { resolvedCombatId.current = null; void expeditionState.startExpedition(dungeonId, undefined, automated); }} onStartRepeatSession={(dungeonId) => { resolvedCombatId.current = null; void expeditionState.startAutoExpeditionSession(dungeonId); }} onBack={() => navigateTo('town')} />
       : screen === 'merchant' ? <MerchantView gold={expeditionState.gold} owned={expeditionState.ownedEquipment} weaponId={expeditionState.equippedWeaponId} armorId={expeditionState.equippedArmorId} inventory={expeditionState.inventory} consumables={expeditionState.consumables} buy={expeditionState.buyEquipment} buyConsumable={expeditionState.buyConsumable} sell={expeditionState.sellLoot} sellAllOrdinary={expeditionState.sellAllOrdinaryLoot} unlockedTalents={expeditionState.unlockedTalents} completedDungeonIds={expeditionState.completedDungeonIds} equipmentUpgradeRanks={expeditionState.equipmentUpgradeRanks} preferences={expeditionState.uiPreferences.merchant} onPreferences={(update) => expeditionState.updateUiPreferences((current) => ({ ...current, merchant: update(current.merchant) }))} onBack={() => navigateTo('town')} />
       : screen === 'blacksmith' ? <BlacksmithView gold={expeditionState.gold} owned={expeditionState.ownedEquipment} ranks={expeditionState.equipmentUpgradeRanks} inventory={expeditionState.inventory} weaponId={expeditionState.equippedWeaponId} armorId={expeditionState.equippedArmorId} canUse={!expeditionState.expedition && !expeditionState.activeExpeditionMarker && !expeditionState.automationArmed && !(expeditionState.autoExpeditionSession && ['running', 'saving-result', 'countdown'].includes(expeditionState.autoExpeditionSession.status))} onUpgrade={expeditionState.upgradeEquipment} onBack={() => navigateTo('town')} />
       : screen === 'inventory' ? <InventoryView inventory={expeditionState.inventory} consumables={expeditionState.consumables} stats={playerStats} unlockedTalents={expeditionState.unlockedTalents} owned={expeditionState.ownedEquipment} ranks={expeditionState.equipmentUpgradeRanks} weaponId={expeditionState.equippedWeaponId} armorId={expeditionState.equippedArmorId} equip={expeditionState.equipEquipment} sell={expeditionState.sellEquipment} preferences={expeditionState.uiPreferences.inventory} onPreferences={(update) => expeditionState.updateUiPreferences((current) => ({ ...current, inventory: update(current.inventory) }))} onBack={() => navigateTo('town')} />
       : screen === 'talents' ? <TalentTreeView level={expeditionState.level} availablePoints={expeditionState.availableTalentPoints} unlocked={expeditionState.unlockedTalents} calculateStats={calculateTalentPreviewStats} onUnlock={(id) => { if (!expeditionState.unlockTalent(id)) return false; return useExpeditionStore.getState().unlockedTalents; }} onBack={() => navigateTo('town')} />
       : screen === 'settings' ? <SettingsView lastSavedAt={expeditionState.lastSavedAt} saveStatus={expeditionState.saveStatus} saveError={expeditionState.saveError} onExportSave={expeditionState.exportSave} validateImport={async (serialized) => { await validateSaveFile(serialized); }} onImportSave={expeditionState.importSave} onResetProgress={expeditionState.resetProgress} onImported={() => { setScreen('town'); const state = useExpeditionStore.getState(); previousLevel.current = state.level; const abandoned = state.expeditionAbandoned; showToast(abandoned ? 'warning' : 'success', 'Save imported successfully', abandoned ? 'The interrupted expedition was discarded; secured progress was kept.' : undefined); state.dismissExpeditionAbandoned(); }} onReset={() => { setScreen('town'); previousLevel.current = 1; showToast('success', 'Progress reset', 'Your new adventure is ready.'); }} onIncomeStatistics={() => openIncomeStatistics('settings')} onBack={() => navigateTo('town')} />
       : screen === 'income-statistics' ? <IncomeStatisticsView statistics={expeditionState.incomeStatistics} onBack={() => navigateTo(incomeReturnScreen)} />
-      : <GuildView guild={expeditionState.guild} guildWriterActive={expeditionState.guildWriterActive} gold={expeditionState.gold} completedDungeonIds={expeditionState.completedDungeonIds} recruitmentSlotUnlockInFlight={expeditionState.recruitmentSlotUnlockInFlight} onIncomeStatistics={() => openIncomeStatistics('guild')} onUnlockSlot={expeditionState.unlockRecruitmentSlot} onFound={expeditionState.foundGuild} onEnsureOffers={expeditionState.ensureRecruitmentSelection} onRecruit={(candidateId) => { flushGuildScheduler(); return expeditionState.recruitExplorer(candidateId); }} onRefreshOffers={() => { flushGuildScheduler(); return expeditionState.refreshRecruitmentSelection(); }} onAssign={(explorerId, dungeonId) => { flushGuildScheduler(); return expeditionState.assignExplorer(explorerId, dungeonId); }} onRecall={(explorerId) => { flushGuildScheduler(); return expeditionState.recallExplorer(explorerId); }} onRename={(explorerId, name) => { flushGuildScheduler(); return expeditionState.renameExplorer(explorerId, name); }} onDismiss={(explorerId) => { flushGuildScheduler(); return expeditionState.dismissExplorer(explorerId); }} onClaim={(explorerId) => { flushGuildScheduler(); return expeditionState.claimExplorerRewards(explorerId); }} onUpgrade={(upgradeId) => { flushGuildScheduler(); return expeditionState.upgradeGuild(upgradeId); }} onBack={() => navigateTo('town')} />
+      : <GuildView guild={guild ?? useExpeditionStore.getState().guild} guildWriterActive={expeditionState.guildWriterActive} gold={expeditionState.gold} completedDungeonIds={expeditionState.completedDungeonIds} recruitmentSlotUnlockInFlight={expeditionState.recruitmentSlotUnlockInFlight} onIncomeStatistics={() => openIncomeStatistics('guild')} onUnlockSlot={expeditionState.unlockRecruitmentSlot} onFound={expeditionState.foundGuild} onEnsureOffers={expeditionState.ensureRecruitmentSelection} onRecruit={(candidateId) => { flushGuildScheduler(); return expeditionState.recruitExplorer(candidateId); }} onRefreshOffers={() => { flushGuildScheduler(); return expeditionState.refreshRecruitmentSelection(); }} onAssign={(explorerId, dungeonId) => { flushGuildScheduler(); return expeditionState.assignExplorer(explorerId, dungeonId); }} onRecall={(explorerId) => { flushGuildScheduler(); return expeditionState.recallExplorer(explorerId); }} onRename={(explorerId, name) => { flushGuildScheduler(); return expeditionState.renameExplorer(explorerId, name); }} onDismiss={(explorerId) => { flushGuildScheduler(); return expeditionState.dismissExplorer(explorerId); }} onClaim={(explorerId) => { flushGuildScheduler(); return expeditionState.claimExplorerRewards(explorerId); }} onUpgrade={(upgradeId) => { flushGuildScheduler(); return expeditionState.upgradeGuild(upgradeId); }} onBack={() => navigateTo('town')} />
+      }
+      </Suspense>
     ) : <>
       {expeditionState.autoExpeditionSession && <AutoExpeditionPanel session={expeditionState.autoExpeditionSession} onStopAfter={expeditionState.stopAfterCurrentExpedition} onResume={expeditionState.resumeRepeatSession} onSwitchManual={expeditionState.switchToManual} canDismiss={expeditionState.autoExpeditionSession.recordingClosed || ((expeditionState.autoExpeditionSession.status === 'stopped' || expeditionState.autoExpeditionSession.status === 'completed') && (expeditionState.autoExpeditionSession.currentExpeditionId !== expedition.id || expeditionState.autoExpeditionSession.recordedExpeditionIds.includes(expedition.id)))} onDismiss={expeditionState.dismissAutoExpeditionSession} />}
       <div className="expedition-shell"><ExpeditionHeader expedition={expedition} mode={activeAutoSession ? 'Repeat Session' : expeditionState.automationArmed ? 'Automated' : 'Manual'} canEnableAutomation={expedition.phase === 'decision' && !expeditionState.automationArmed && !activeAutoSession && expeditionState.unlockedTalents.includes('auto-advance') && expeditionState.automationSettings.autoAdvance && expeditionState.completedDungeonIds.includes(expedition.dungeonId)} disabled={expeditionState.automationTransitionInFlight} onEnableAutomation={() => expeditionState.armAutomation()} onStopAutomation={expeditionState.switchToManual} showStopAutomation={!activeAutoSession} combatSpeed={combatSpeed} availableSpeeds={talentBonuses.combatSpeeds} showCombatSpeed={expedition.phase === 'room' && currentRoom?.type !== 'treasure'} onSpeedChange={expeditionState.setCombatSpeed} /><ExpeditionRoomTrack expedition={expedition} />
@@ -259,7 +357,8 @@ function App() {
       {expedition.phase === 'room' && currentRoom?.type === 'treasure' && <section className="room-decision"><Gem size={32} /><h2>Treasure Found</h2><p>{getTreasureReward(expedition.dungeonId).goldReward} Gold added to expedition rewards.</p><button className="combat-button" onClick={() => expeditionState.collectTreasure()}>Continue</button><button className="secondary-button" onClick={() => { expeditionState.collectTreasure(); expeditionState.returnToTown(); }}>Return to Town</button></section>}
       {expedition.phase === 'room' && currentRoom && currentRoom.type !== 'treasure' && currentMonster && <CombatView player={playerState} enemy={enemyState} playerLevel={expeditionState.level} weaponName={weapon ? formatEquipmentName(weapon, expeditionState.equipmentUpgradeRanks) : 'Unknown Weapon'} armorName={armor ? formatEquipmentName(armor, expeditionState.equipmentUpgradeRanks) : 'Unknown Armor'} weapon={weapon} armor={armor} equipmentRanks={expeditionState.equipmentUpgradeRanks} monsterId={currentMonster.id} monsterName={currentMonster.name} monsterCategory={getMonsterCategory(currentMonster)} showBossIntro={activeBossIntro === `${expedition.id}:${expedition.currentRoomIndex}`} playerIcon={UserRound} monsterIcon={getMonsterVisual(currentMonster.id).icon} monsterColor={getMonsterVisual(currentMonster.id).color} monsterGoldReward={adjustedMonsterGold(currentMonster.goldReward, talentBonuses.goldRewardIncrease, expedition.goldRemainder)} monsterXpReward={adjustedMonsterXp(currentMonster.xpReward, talentBonuses.xpRewardIncrease, expeditionState.xpRemainder)} playerAttack={playerState.stats.attack + (currentRoom.type === 'boss' ? talentBonuses.bossAttack : 0)} enemyAttackTone={enrageActive ? 'tone-enrage passive-stat-highlight' : undefined} enemyIntervalTone={frenzyActive ? 'tone-frenzy passive-stat-highlight' : undefined} speed={combatSpeed} playerEffect={playerEffect} enemyEffect={enemyEffect} enemyPassives={currentMonsterPassives.map((ability) => ({ ability, state: getMonsterPassiveState(passiveStates, ability.id) }))} status={status} logEvents={combatLogEvents} logTruncated={combatLogTruncated} attackBonus={expedition.temporaryAttackBonus} defenseBonus={expedition.temporaryDefenseBonus} automationArmed={expeditionState.automationArmed} showAutomationControl={!expeditionState.autoExpeditionSession} autoRetreatHp={expeditionState.automationSettings.autoRetreatHp} hpRetreatThreshold={expeditionState.automationSettings.hpRetreatThreshold} avoidPredictedDefeat={expeditionState.automationSettings.avoidPredictedDefeat} automationFeedback={expeditionState.automationFeedback} prediction={expeditionState.automationPrediction?.roomIndex === expedition.currentRoomIndex ? { roomIndex: expeditionState.automationPrediction.roomIndex, value: expeditionState.automationPrediction.prediction } : null} onStopAutomation={expeditionState.switchToManual} />}
       </div>
-    </>}    </div>
+    </>}
+    </div>
     <NavigationDrawer open={navigationOpen} active={screen} lockedReason={isResultScreen ? 'Return to Exploration to restore normal navigation.' : null} expeditionActive={navigationBlocked} blacksmithUnlocked={blacksmithUnlocked} blacksmithRequirement={blacksmithRequirement} guildUnlocked={guildUnlocked} guildRequirement={guildRequirement} talentPoints={expeditionState.availableTalentPoints} pendingGuildRewards={pendingGuildRewards} onClose={() => setNavigationOpen(false)} onNavigate={navigateTo} />
   </div>;
 }
