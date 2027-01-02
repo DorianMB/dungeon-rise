@@ -15,8 +15,9 @@ export function TalentOverallProgress({ unlocked }: { unlocked: readonly string[
     const invested = TALENTS.reduce((sum, talent) => sum + (unlocked.includes(talent.id) ? talent.cost : 0), 0);
     return { acquired: count, spent: invested, progress: TALENT_COUNT ? count / TALENT_COUNT * 100 : 0 };
   }, [unlocked]);
-  return <section className="talent-overall-card talent-overall-progress" aria-label="Overall talent tree progress">
-    <header><strong>Overall Progress</strong><span>{acquired} / {TALENT_COUNT} talents</span></header><div className="talent-progress-track" role="progressbar" aria-label="Overall talent progress" aria-valuemin={0} aria-valuemax={TALENT_COUNT} aria-valuenow={acquired}><span style={{ width: `${progress}%` }} /></div><footer><span>{spent} TP invested</span><span>{TALENT_TOTAL_COST} TP total cost</span></footer>
+  const completed = acquired === TALENT_COUNT;
+  return <section className={`talent-overall-card talent-overall-progress${completed ? ' is-completed' : ''}`} aria-label="Overall talent tree progress">
+    <header><strong>{completed ? 'Talent Tree Completed' : 'Overall Progress'}</strong><span>{acquired} / {TALENT_COUNT} talents</span></header><div className="talent-progress-track" role="progressbar" aria-label="Overall talent progress" aria-valuemin={0} aria-valuemax={TALENT_COUNT} aria-valuenow={acquired}><span style={{ width: `${progress}%` }} /></div><footer><span>{spent} TP invested</span><span>{TALENT_TOTAL_COST} TP total cost</span>{completed && <span className="talent-completed-bonus">All permanent bonuses active</span>}</footer>
   </section>;
 }
 

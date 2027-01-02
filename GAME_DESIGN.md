@@ -1,15 +1,15 @@
 # Dungeonrise — Game Design Document
 
-- **Version du document :** 1.7.5.1
+- **Version du document :** 1.7.6.1
 - **Dernière mise à jour :** 2 janvier 2027
 - **Version du jeu validée :** V1.7.2 — Town & Exploration Overhaul (§46)
-- **Version cible du jeu :** V1.7.5.1 — Talent Tree Visual Hotfix (§52)
-- **Statut :** V1.7.2 validée par le joueur ; V1.7.3 à V1.7.5.1 documentées et compilées, en attente de playtest (§47–52). Versions précédentes conservées dans l’historique de ce document.
+- **Version cible du jeu :** V1.7.6.1 — Visual Bugfixes (§53)
+- **Statut :** V1.7.2 validée par le joueur ; V1.7.3 à V1.7.6.1 documentées et compilées, en attente de playtest (§47–53). Versions précédentes conservées dans l’historique de ce document.
 - **Source de départ :** GDD v1.3 conservé, issu du dépôt DorianMB/dungeon-rise, branche master, commit cbd274a ; complété par les décisions et confirmations du joueur
 - **Langue de ce document :** français
 - **Langue du jeu :** anglais
 
-> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1, le §46 l'overhaul Town & Exploration V1.7.2, le §47 l'overhaul Combat & Expedition V1.7.3, le §48 l'overhaul Inventory, Merchant, Blacksmith & Guild V1.7.4, le §49 le hotfix V1.7.4.1, le §50 le hotfix visuel V1.7.4.2, le §51 la refonte des talents V1.7.5 et le §52 le correctif visuel de l'arbre de talents V1.7.5.1. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
+> Ce document constitue le cahier des charges de Dungeonrise. Les §1–28 conservent les règles historiques V1.0–V1.4.3 ; les §29–35 spécifient V1.5, les §36–42 couvrent les lots V1.6.0–V1.6.6, le §43 définit la fondation des assets artistiques V1.6.7.0, le §44 décrit Illustration & Shared UI Components V1.7.1, le §45 le correctif Visual Foundation V1.7.1.1, le §46 l'overhaul Town & Exploration V1.7.2, le §47 l'overhaul Combat & Expedition V1.7.3, le §48 l'overhaul Inventory, Merchant, Blacksmith & Guild V1.7.4, le §49 le hotfix V1.7.4.1, le §50 le hotfix visuel V1.7.4.2, le §51 la refonte des talents V1.7.5, le §52 le correctif visuel de l'arbre de talents V1.7.5.1 et le §53 les correctifs visuels V1.7.6.1. Les règles plus récentes priment sur les règles incompatibles uniquement à compter du lot correspondant ; garder toutes les autres règles, tables et fonctionnalités. Respecter l'ordre des lots. Ne pas développer des lots futurs par anticipation. Les chiffres de contenu nouveaux sont le calibrage initial proposé pour le playtest : ils ne représentent pas des résultats mesurés. Vérifier les fichiers réels et leurs IDs avant chaque édition. Les modifications locales éventuellement postérieures à la dernière version de ce GDD doivent être fusionnées, jamais écrasées sans examen.
 ---
 
 ## 1. Vision du jeu
@@ -2940,3 +2940,19 @@ Les rangées de talents statistiques utilisent une grille explicite dont le nomb
 Les nœuds spéciaux, dont les branches Rewards et Automation, ainsi que leurs wrappers Tooltip, occupent toute la largeur de leur colonne. Ils gardent leur hauteur et leur icône existantes, avec une zone centrale flexible pour les noms longs et une indication d’état distincte du coût à droite. Les nœuds compacts linéaires et la racine conservent leur largeur dédiée. Les connecteurs verticaux restent centrés.
 
 La version technique npm de `package.json` et `package-lock.json` est `1.7.5+hotfix.1`, affichée comme `V1.7.5.1` par le formateur de version existant.
+
+## 53. V1.7.6.1 — Visual Bugfixes
+
+Cette livraison corrige l'affichage sans changer l'équilibrage, les mécaniques de gameplay, les récompenses, les statistiques d'objets, les talents, les transactions ni la structure des sauvegardes. La version npm est `1.7.6.1`, affichée comme `V1.7.6.1`.
+
+Les variantes compactes d'illustration dans les lignes de vente et la liste du Blacksmith sont contraintes aux dimensions de leur case. Les cartes de loot ordinaires et les trophées réservent les mêmes lignes au nom, au badge de trophée, à la valeur unitaire et au total ; les prix restent alignés en bas. Le trophée reste identifiable par son badge et sa bordure, tandis que sa rareté, son rôle de matériau et sa protection de vente automatique sont consultables dans le Tooltip partagé. Les cartes remplissent la hauteur de leur ligne et les grilles mobiles gardent deux colonnes lorsque la largeur le permet.
+
+Le composant de notification partagé expose les variantes success, error, warning, info et loading, ferme une notification au clic, termine sa fermeture par une transition courte et nettoie ses minuteries sans les relancer aux rendus ordinaires. Le conteneur ne capture pas les clics hors des notifications, respecte les safe areas, se place au-dessus de la barre d'actions lors d'une expédition active et les animations suivent `prefers-reduced-motion`. L'application garde au plus deux notifications ordinaires, regroupe une montée de niveau par son ID de groupe et met à jour son intervalle de niveaux ainsi que ses points de talent depuis les changements réels du store. Les notifications importantes restent prioritaires.
+
+`CompactValue` réutilise le formateur compact et le Tooltip commun : les nombres abrégés exposent leur valeur exacte et leur unité. Les statistiques de combat, quantités, rangs et valeurs de transaction gardent leur précision. Les estimations de revente de Town, Inventory, Merchant, Guild et des récompenses d'expédition appliquent le bonus actif une seule fois à l'aide de `adjustedLootSale`. Leurs détails distinguent valeur de base, bonus, valeur estimée et Gold réellement détenu. La protection des trophées contre la vente automatique reste inchangée. Les statistiques historiques Income Statistics continuent de représenter la valeur de base des loots sécurisés.
+
+Dans Inventory, Guild Explorers et Blacksmith, le panneau suit le premier élément réellement visible si la sélection sort du filtre et disparaît si aucun résultat n'existe. Sur mobile, une sélection automatique ne lance pas la bottom sheet ; une fiche invalide est fermée. Les talents acquis affichent leur effet actif sans comparaison identique ; l'arbre complet et Town indiquent l'achèvement. Les améliorations de guilde au rang maximal ne montrent plus de gain futur nul, et l'équipement de forge au rang +5 garde ses cinq nœuds, son rang maximal et sa statistique effective sans coût fictif.
+
+Combat et Next Encounter utilisent le même badge compact de capacité passive. Next Encounter ne présente pas d'état d'activation futur et conserve les informations de salles révélées par le système existant. Les ajustements d'interface ne changent aucun effet de capacité ni calcul de combat.
+
+La compilation de production passe avec `npm.cmd run build`. Les vérifications responsive et d'interaction dans un navigateur restent à effectuer manuellement avant validation visuelle.

@@ -14,7 +14,7 @@ import { LootItemCard } from './LootItemCardView';
 import { EquipmentCard } from './EquipmentCard';
 import { formatEquipmentName, getEffectiveEquipmentStat, getEquipmentUpgradeRank } from '../game/systems/blacksmith/blacksmith';
 import { ConfirmationModal } from './ConfirmationModal';
-import { PageHeader, Tabs } from './ui';
+import { CompactValue, PageHeader, Tabs } from './ui';
 import { ItemFilters, ItemPrice, ItemVisual, QuantitySelector } from './items/ItemComponents';
 
 type MerchantTab = 'Weapons' | 'Armor' | 'Potions' | 'Sell Loot';
@@ -70,7 +70,7 @@ export function MerchantView({ gold, owned, weaponId, armorId, inventory, consum
   ];
 
   return <main className="merchant-v163">
-    <PageHeader icon={Store} title="Merchant" actions={<span className="merchant-gold"><Coins size={19} /><strong>{number(gold)}</strong><span>Gold</span></span>} onBack={onBack} />
+    <PageHeader icon={Store} title="Merchant" actions={<span className="merchant-gold"><Coins size={19} /><strong><CompactValue value={gold} unit="Gold" /></strong></span>} onBack={onBack} />
     <Tabs label="Merchant categories" items={tabs} value={tab} onChange={(value) => { setTab(value as MerchantTab); setSearch(''); setFeedback(null); }} />
     {tab === 'Weapons' || tab === 'Armor' ? <>
       {equippedItem && <section className="merchant-current-equipment"><ItemVisual icon={equippedIcon} color={slot === 'weapon' ? '#9db4c9' : '#c4a47a'} background={slot === 'weapon' ? '#29323d' : '#393027'} size={25} artCategory="equipment" assetId={equippedItem.id} /><div><small>Currently Equipped</small><strong>{formatEquipmentName(equippedItem, equipmentUpgradeRanks)}</strong></div><b>{number(equippedValue)} {slot === 'weapon' ? 'ATK' : 'DEF'}</b></section>}

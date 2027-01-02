@@ -3,7 +3,7 @@ import { Castle, ChartColumn, Coins, Compass, Lock, PackageCheck, Sparkles, Swor
 import { GUILD_CREATION_COST, GUILD_CREATION_DUNGEON_ID } from '../../data/guild';
 import { DUNGEONS } from '../../data/dungeons';
 import { formatCompactNumber, formatExactNumber } from '../../utils/formatNumber';
-import { Button, PageContainer, PageHeader, Tabs, Tooltip } from '../ui';
+import { Button, CompactValue, PageContainer, PageHeader, Tabs, Tooltip } from '../ui';
 import { getOpenGuildCapacity } from '../../game/systems/guild/guild';
 import { GuildExplorersTab } from './explorers/GuildExplorersTab';
 import { GuildRecruitmentTab } from './recruitment/GuildRecruitmentTab';
@@ -11,6 +11,10 @@ import { GuildUpgradesTab } from './upgrades/GuildUpgradesTab';
 import { GuildRewardsTab } from './rewards/GuildRewardsTab';
 import type { GuildViewProps } from './types';
 import { getPendingLootCount, getPendingLootValue } from './guildPresentation';
+import { adjustedLootSale } from '../../game/formulas/stats';
+import { getTalentBonuses } from '../../game/systems/progression/progression';
+import { TALENTS } from '../../data/talents';
+import { useExpeditionStore } from '../../stores/expeditionStore';
 
 type GuildTab = 'explorers' | 'recruitment' | 'upgrades' | 'rewards';
 const guildTabs = [
@@ -24,13 +28,17 @@ function exact(value: number, label: string) { return `${formatExactNumber(value
 
 export function GuildView(props: GuildViewProps) {
   const { guild, guildWriterActive, gold, completedDungeonIds } = props;
+  const unlockedTalents = useExpeditionStore((state) => state.unlockedTalents);
+  const lootSaleIncrease = getTalentBonuses(unlockedTalents, TALENTS).lootSaleIncrease;
   const [tab, setTab] = useState<GuildTab>('explorers');
   const capacity = getOpenGuildCapacity(completedDungeonIds, guild.openRecruitmentSlots);
   const active = guild.explorers.filter((explorer) => explorer.status === 'exploring').length;
   const pendingGold = guild.explorers.reduce((sum, explorer) => sum + explorer.pending.netGold, 0);
   const pendingXp = guild.explorers.reduce((sum, explorer) => sum + explorer.pending.xp, 0);
   const pendingLoot = useMemo(() => guild.explorers.flatMap((explorer) => explorer.pending.loot.map((entry) => ({ ...entry }))), [guild.explorers]);
-  const lootValue = getPendingLootValue(pendingLoot);
+  const baseLootValue = getPendingLootValue(pendingLoot);
+  const lootValue = adjustedLootSale(baseLootValue, lootSaleIncrease);
+  const lootSaleBreakdown = `Base total value: ${formatExactNumber(baseLootValue)} Gold${lootSaleIncrease > 0 ? `\nSale value bonus: +${formatExactNumber(lootSaleIncrease * 100)}%\nBonus value: ${formatExactNumber(lootValue - baseLootValue)} Gold` : ''}\nEstimated sale value: ${formatExactNumber(lootValue)} Gold`;
   const lootCount = getPendingLootCount(pendingLoot);
   const hasPending = pendingGold > 0 || pendingXp > 0 || lootCount > 0;
   const unlocked = completedDungeonIds.includes(GUILD_CREATION_DUNGEON_ID);
@@ -52,7 +60,7 @@ export function GuildView(props: GuildViewProps) {
         <OverviewCard icon={Sparkles} label="Pending Player XP" value={formatCompactNumber(pendingXp)} detail="Ready to claim" tone="xp" exactValue={exact(pendingXp, 'Player XP')} />
       </section>
       <section className={`guild-v165-claimbar${hasPending ? ' has-rewards' : ''}`} aria-label="Claim guild rewards">
-        <div className="guild-v165-claim-copy"><span className="guild-v165-claim-icon"><PackageCheck size={21} /></span><div><strong>{hasPending ? 'Rewards Ready' : 'No Rewards Pending'}</strong><p>{hasPending ? <>{formatCompactNumber(pendingGold)} Gold · {formatCompactNumber(pendingXp)} Player XP · {formatExactNumber(lootCount)} loot items{lootValue > 0 && <> · <Tooltip content={exact(lootValue, 'Gold loot value')}><span>{formatCompactNumber(lootValue)} loot value</span></Tooltip></>}</> : 'Completed mission rewards will appear here.'}</p></div></div>
+        <div className="guild-v165-claim-copy"><span className="guild-v165-claim-icon"><PackageCheck size={21} /></span><div><strong>{hasPending ? 'Rewards Ready' : 'No Rewards Pending'}</strong><p>{hasPending ? <><CompactValue value={pendingGold} unit="Gold" /> · <CompactValue value={pendingXp} unit="Player XP" /> · {formatExactNumber(lootCount)} loot items{lootValue > 0 && <> · <CompactValue value={lootValue} unit="loot value" label="Estimated loot sale value" tooltipContent={<span style={{ whiteSpace: 'pre-line' }}>{lootSaleBreakdown}</span>} /></>}</> : 'Completed mission rewards will appear here.'}</p></div></div>
         <Button variant={hasPending ? 'success' : 'secondary'} disabled={!guildWriterActive || !hasPending} onClick={() => props.onClaim()}><PackageCheck size={17} />Claim All</Button>
       </section>
       <Tabs items={guildTabs} value={tab} onChange={(value) => setTab(value as GuildTab)} label="Explorer's Guild sections" />

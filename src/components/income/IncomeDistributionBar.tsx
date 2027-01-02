@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { IncomeStatistics, IncomeTotals } from '../../game/models/incomeStatistics';
-import { formatCompactNumber, formatExactNumber } from '../../utils/formatNumber';
-import { Tooltip } from '../ui';
+import { formatExactNumber } from '../../utils/formatNumber';
+import { CompactValue, Tooltip } from '../ui';
 import { INCOME_SOURCES } from './incomeSources';
 
 export function IncomeDistributionBar({ metric, title, icon: Icon, statistics, total }: { metric: keyof IncomeTotals; title: string; icon: LucideIcon; statistics: IncomeStatistics; total: number }) {
@@ -12,7 +12,7 @@ export function IncomeDistributionBar({ metric, title, icon: Icon, statistics, t
   });
   const noData = total <= 0;
   return <article className="income-v166-distribution" aria-label={`${title} distribution`}>
-    <header><span><Icon size={18} />{title}</span><strong>{noData ? 'No data yet' : `${formatCompactNumber(total)} total`}</strong></header>
+    <header><span><Icon size={18} />{title}</span><strong>{noData ? 'No data yet' : <CompactValue value={total} unit="total" />}</strong></header>
     <div className={`income-v166-distribution-track${noData ? ' is-empty' : ''}`} role="img" aria-label={noData ? `${title}: no data yet` : `${title} by source: ${entries.map((entry) => `${entry.label} ${entry.percent.toFixed(1)} percent (${formatExactNumber(entry.value)})`).join(', ')}`}>
       {!noData && entries.map((entry) => entry.value > 0 && <div key={entry.id} className="income-v166-segment-item" style={{ flex: `0 0 ${entry.percent}%` }}><Tooltip content={`${entry.label}: ${formatExactNumber(entry.value)} (${entry.percent.toFixed(1)}%)`} className="income-v166-segment-tooltip"><span className="income-v166-segment" style={{ backgroundColor: entry.color }}>{entry.percent >= 16 ? `${entry.percent.toFixed(0)}%` : ''}</span></Tooltip></div>)}
     </div>

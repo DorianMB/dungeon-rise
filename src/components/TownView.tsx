@@ -22,9 +22,9 @@ import { ArtImage, PageContainer, ProgressBar, Tooltip } from './ui';
 
 export type TownDestination = 'town' | 'exploration' | 'inventory' | 'merchant' | 'talents' | 'guild' | 'blacksmith';
 
-function TownResource({ label, value, icon: Icon, tone }: { label: string; value: number; icon: LucideIcon; tone: 'gold' | 'experience' | 'success' }) {
+function TownResource({ label, value, icon: Icon, tone, tooltipContent }: { label: string; value: number; icon: LucideIcon; tone: 'gold' | 'experience' | 'success'; tooltipContent?: string }) {
   const exact = `${formatExactNumber(value)} ${label}`;
-  return <Tooltip content={exact} label={exact} className={`town-resource-tooltip town-resource-${tone}`}><span className={`town-resource town-resource-${tone}`} aria-label={exact}><Icon size={16} aria-hidden="true" /><strong>{formatCompactNumber(value)}</strong><span>{label}</span></span></Tooltip>;
+  return <Tooltip content={tooltipContent ? <span style={{ whiteSpace: 'pre-line' }}>{tooltipContent}</span> : exact} label={exact} className={`town-resource-tooltip town-resource-${tone}`}><span className={`town-resource town-resource-${tone}`} aria-label={exact}><Icon size={16} aria-hidden="true" /><strong>{formatCompactNumber(value)}</strong><span>{label}</span></span></Tooltip>;
 }
 
 export function TownView({ completedDungeonIds, talentPoints, gold, inventory, ownedEquipment, equipmentUpgradeRanks, equippedWeaponId, equippedArmorId, unlockedTalents, guild, talentBonuses, blacksmithUnlocked, blacksmithCanUse, onNavigate }: {
@@ -49,7 +49,8 @@ export function TownView({ completedDungeonIds, talentPoints, gold, inventory, o
   const guildRequirement = DUNGEONS.find((dungeon) => dungeon.id === GUILD_CREATION_DUNGEON_ID)?.name ?? GUILD_CREATION_DUNGEON_ID;
   const blacksmithRequirement = DUNGEONS.find((dungeon) => dungeon.id === BLACKSMITH_UNLOCK_DUNGEON_ID)?.name ?? BLACKSMITH_UNLOCK_DUNGEON_ID;
   const lootQuantity = inventory.reduce((total, entry) => total + entry.quantity, 0);
-  const lootValue = adjustedLootSale(inventoryValue(inventory, LOOT_ITEMS), talentBonuses.lootSaleIncrease);
+  const baseLootValue = inventoryValue(inventory, LOOT_ITEMS);
+  const lootValue = adjustedLootSale(baseLootValue, talentBonuses.lootSaleIncrease);
   const unlockedAndUnowned = useMemo(() => {
     const ownedIds = new Set(ownedEquipment.map((entry) => entry.itemId));
     const currentStatBySlot = {
@@ -82,7 +83,9 @@ export function TownView({ completedDungeonIds, talentPoints, gold, inventory, o
   const pendingGold = guild.explorers.reduce((total, explorer) => total + explorer.pending.netGold, 0);
   const pendingXp = guild.explorers.reduce((total, explorer) => total + explorer.pending.xp, 0);
   const pendingLoot = guild.explorers.flatMap((explorer) => explorer.pending.loot);
-  const pendingLootValue = adjustedLootSale(inventoryValue(pendingLoot, LOOT_ITEMS), talentBonuses.lootSaleIncrease);
+  const pendingBaseLootValue = inventoryValue(pendingLoot, LOOT_ITEMS);
+  const pendingLootValue = adjustedLootSale(pendingBaseLootValue, talentBonuses.lootSaleIncrease);
+  const saleBreakdown = (base: number, estimated: number) => `Base total value: ${formatExactNumber(base)} Gold${talentBonuses.lootSaleIncrease > 0 ? `\nSale value bonus: +${formatExactNumber(talentBonuses.lootSaleIncrease * 100)}%\nBonus value: ${formatExactNumber(estimated - base)} Gold` : ''}\nEstimated sale value: ${formatExactNumber(estimated)} Gold`;
   const pendingLootQuantity = pendingLoot.reduce((total, entry) => total + entry.quantity, 0);
   const guildHasRewards = pendingGold > 0 || pendingXp > 0 || pendingLootQuantity > 0;
   const openGuildSeats = Math.max(0, guildCapacity - guild.explorers.length);
@@ -98,7 +101,7 @@ export function TownView({ completedDungeonIds, talentPoints, gold, inventory, o
 
       <TownNavigationCard icon={Backpack} title="Inventory" tone="blue" artAssetId="inventory" onClick={() => onNavigate('inventory')}>
         <span className="town-detail-line"><strong>{lootQuantity}</strong> loot items</span>
-        <TownResource label="estimated Gold value" value={lootValue} icon={Coins} tone="gold" />
+        <TownResource label="estimated Gold value" value={lootValue} icon={Coins} tone="gold" tooltipContent={saleBreakdown(baseLootValue, lootValue)} />
       </TownNavigationCard>
 
       <TownNavigationCard icon={Store} title="Merchant" tone="gold" artAssetId="merchant" onClick={() => onNavigate('merchant')}>
@@ -106,7 +109,7 @@ export function TownView({ completedDungeonIds, talentPoints, gold, inventory, o
       </TownNavigationCard>
 
       <TownNavigationCard icon={Sparkles} title="Talents" tone="purple" artAssetId="talents" onClick={() => onNavigate('talents')}>
-        <span className={`town-detail-line town-talent-points${talentPoints > 0 ? ' has-points' : ''}`}><strong>{talentPoints}</strong> talent point{talentPoints === 1 ? '' : 's'} available</span>
+        {purchasedTalentCount === TALENTS.length ? <span className="town-detail-line town-talents-completed">All talents unlocked</span> : <span className={`town-detail-line town-talent-points${talentPoints > 0 ? ' has-points' : ''}`}><strong>{talentPoints}</strong> talent point{talentPoints === 1 ? '' : 's'} available</span>}
         <span className="town-detail-muted">{purchasedTalentCount} / {TALENTS.length} talents unlocked</span>
         <ProgressBar value={purchasedTalentCount} max={TALENTS.length} variant="experience" label="Talent unlock progress" />
       </TownNavigationCard>
@@ -115,7 +118,7 @@ export function TownView({ completedDungeonIds, talentPoints, gold, inventory, o
         {!guildUnlocked ? <><span className="town-detail-line">Foundation cost: <strong>{formatExactNumber(GUILD_CREATION_COST)} Gold</strong></span><span className="town-detail-muted">{gold >= GUILD_CREATION_COST ? 'You have enough Gold to found the Guild.' : 'Earn more Gold to found the Guild.'}</span></> : !guild.founded ? <><span className="town-detail-line">Guild available · Foundation <strong>{formatExactNumber(GUILD_CREATION_COST)} Gold</strong></span><span className={`town-detail-muted${gold >= GUILD_CREATION_COST ? ' is-ready' : ''}`}>{gold >= GUILD_CREATION_COST ? 'Ready to found' : 'Not enough Gold yet'}</span></> : <>
           <span className="town-detail-line"><strong>{activeExplorers} / {guild.explorers.length}</strong> active / recruited{openGuildSeats > 0 ? ` · ${openGuildSeats} seats open` : ''}</span>
           {guildHasRewards && <span className="town-guild-rewards-ready">Rewards Ready</span>}
-          <span className="town-guild-pending"><TownResource label="Gold ready" value={pendingGold} icon={Coins} tone="gold" /><TownResource label="XP ready" value={pendingXp} icon={Sparkles} tone="experience" /><TownResource label="Loot value" value={pendingLootValue} icon={Backpack} tone="success" /></span>
+          <span className="town-guild-pending"><TownResource label="Gold ready" value={pendingGold} icon={Coins} tone="gold" /><TownResource label="XP ready" value={pendingXp} icon={Sparkles} tone="experience" /><TownResource label="Loot value" value={pendingLootValue} icon={Backpack} tone="success" tooltipContent={saleBreakdown(pendingBaseLootValue, pendingLootValue)} /></span>
         </>}
       </TownNavigationCard>
 

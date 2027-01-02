@@ -20,7 +20,7 @@ import { TalentTreeView } from './components/TalentTreeView';
 import { SettingsView } from './components/SettingsView';
 import { SaveRecoveryActions } from './components/SaveRecoveryActions';
 import { validateSaveFile } from './services/save/saveService';
-import { getLevelProgressPercent, getXpIntoCurrentLevel, getXpRequiredForCurrentLevel, getTalentBonuses } from './game/systems/progression/progression';
+import { getAvailableTalentPoints, getLevelProgressPercent, getXpIntoCurrentLevel, getXpRequiredForCurrentLevel, getTalentBonuses } from './game/systems/progression/progression';
 import { TALENTS } from './data/talents';
 import { Toast, type ToastVariant } from './components/Toast';
 import { MONSTER_PASSIVE_ABILITIES } from './data/monsterAbilities';
@@ -46,7 +46,7 @@ import { ExpeditionIntermission } from './components/expedition/ExpeditionInterm
 import type { CombatLogSnapshot } from './game/models/combat';
 
 type VisualEffect = CombatVisualEffect;
-type AppToast = { id: number; variant: ToastVariant; title: string; message?: string; duration?: number };
+type AppToast = { id: number; revision: number; variant: ToastVariant; title: string; message?: string; duration?: number; priority: boolean; group: string; fromLevel?: number; toLevel?: number; talentPoints?: number };
 
 function App() {
   const { status, player, enemy, events, combatLogEvents, combatLogTruncated, tickAt, setPaused, combatSpeed, passiveStates } = useCombatStore();
@@ -71,22 +71,42 @@ function App() {
   const openIncomeStatistics = (origin: AppScreen) => { setIncomeReturnScreen(origin); setScreen('income-statistics'); };
   const [toasts, setToasts] = useState<AppToast[]>([]);
   const toastSequence = useRef(0);
-  const showToast = useCallback((variant: ToastVariant, title: string, message?: string, duration?: number) => {
-    const next = { id: ++toastSequence.current, variant, title, message, duration };
-    setToasts((current) => [...current, next].slice(-3));
+  const showToast = useCallback((variant: ToastVariant, title: string, message?: string, duration = variant === 'error' ? 0 : 3000, priority = variant === 'error') => {
+    const group = `${variant}:${title}`;
+    setToasts((current) => {
+      const existing = current.find((toast) => toast.group === group);
+      const next = existing ? { ...existing, revision: existing.revision + 1, message, duration, priority } : { id: ++toastSequence.current, revision: 0, variant, title, message, duration, priority, group };
+      const retained = current.filter((toast) => toast.group !== group);
+      const combined = [...retained, next];
+      const ordinary = combined.filter((toast) => !toast.priority).slice(-2);
+      return [...combined.filter((toast) => toast.priority), ...ordinary];
+    });
+  }, []);
+  const showLevelUpToast = useCallback((fromLevel: number, toLevel: number, talentPoints: number) => {
+    setToasts((current) => {
+      const existing = current.find((toast) => toast.group === 'level-up');
+      const from = existing?.fromLevel ?? fromLevel;
+      const points = (existing?.talentPoints ?? 0) + talentPoints;
+      const message = `Level ${from} → ${toLevel}${points > 0 ? `\n+${points} Talent Points` : ''}`;
+      const next: AppToast = { id: existing?.id ?? ++toastSequence.current, revision: (existing?.revision ?? -1) + 1, variant: 'success', title: 'Level Up!', message, duration: 3000, priority: false, group: 'level-up', fromLevel: from, toLevel, talentPoints: points };
+      const combined = [...current.filter((toast) => toast.group !== 'level-up'), next];
+      return [...combined.filter((toast) => toast.priority), ...combined.filter((toast) => !toast.priority).slice(-2)];
+    });
   }, []);
   const dismissToast = useCallback((id: number) => setToasts((current) => current.filter((toast) => toast.id !== id)), []);
   const previousLevel = useRef<number | null>(null);
   useEffect(() => {
     if (!expeditionState.hydrated) return;
     if (previousLevel.current !== null && expeditionState.level > previousLevel.current) {
-      showToast('success', 'Level Up!', `Level ${expeditionState.level}`, 3000);
+      const previous = previousLevel.current;
+      const gainedPoints = getAvailableTalentPoints(expeditionState.level, expeditionState.unlockedTalents, TALENTS) - getAvailableTalentPoints(previous, expeditionState.unlockedTalents, TALENTS);
+      showLevelUpToast(previous, expeditionState.level, Math.max(0, gainedPoints));
     }
     previousLevel.current = expeditionState.level;
-  }, [expeditionState.hydrated, expeditionState.level, showToast]);
+  }, [expeditionState.hydrated, expeditionState.level, expeditionState.unlockedTalents, showLevelUpToast]);
   useEffect(() => {
     if (!expeditionState.expeditionAbandoned) return;
-    showToast('warning', 'Expedition Abandoned', 'The interrupted expedition was discarded; secured progress was kept.');
+    showToast('warning', 'Expedition Abandoned', 'The interrupted expedition was discarded; secured progress was kept.', 0, true);
     expeditionState.dismissExpeditionAbandoned();
   }, [expeditionState.expeditionAbandoned, expeditionState.dismissExpeditionAbandoned, showToast]);
   const currentRoom = expedition?.rooms[expedition.currentRoomIndex];
@@ -219,7 +239,7 @@ function App() {
   return <div className="app-frame">
     <AppNavbar level={expeditionState.level} levelXp={getXpIntoCurrentLevel(expeditionState.totalXp)} levelXpRequired={getXpRequiredForCurrentLevel(expeditionState.totalXp)} levelProgress={getLevelProgressPercent(expeditionState.totalXp)} gold={expeditionState.gold} totalXp={expeditionState.totalXp} talentPoints={expeditionState.availableTalentPoints} saveStatus={expeditionState.saveStatus} saveError={expeditionState.saveError} navigationOpen={navigationOpen} navigationDisabled={Boolean(isResultScreen)} settingsDisabled={navigationBlocked} onToggleNavigation={() => setNavigationOpen((open) => !open)} onSettings={() => navigateTo('settings')} />
     <div className="app-content">
-    {toasts.length > 0 && <div className="toast-stack" aria-label="Notifications">{toasts.map((toast) => <Toast key={toast.id} stacked variant={toast.variant} title={toast.title} message={toast.message} duration={toast.duration} onClose={() => dismissToast(toast.id)} />)}</div>}
+    {toasts.length > 0 && <div className={`toast-stack${expedition && expedition.phase !== 'result' ? ' is-expedition' : ''}`} aria-label="Notifications">{toasts.map((toast) => <Toast key={toast.id} stacked variant={toast.variant} title={toast.title} message={toast.message} duration={toast.duration} restartKey={toast.revision} onClose={() => dismissToast(toast.id)} />)}</div>}
     {expeditionState.offlineSummary && <WelcomeBackModal summary={expeditionState.offlineSummary} onContinue={() => { expeditionState.dismissOfflineSummary(); navigateTo('town'); }} />}
     {expedition?.phase === 'result' ? <>{expeditionState.autoExpeditionSession && <AutoExpeditionPanel session={expeditionState.autoExpeditionSession} onStop={expeditionState.stopAutomation} canDismiss={(expeditionState.autoExpeditionSession.status === 'stopped' || expeditionState.autoExpeditionSession.status === 'completed') && (expeditionState.autoExpeditionSession.currentExpeditionId !== expedition.id || expeditionState.autoExpeditionSession.recordedExpeditionIds.includes(expedition.id))} onDismiss={expeditionState.dismissAutoExpeditionSession} />}<ExpeditionSummaryView expedition={expedition} previouslyCompletedDungeonIds={progressBeforeExpedition.current?.expeditionId === expedition.id ? progressBeforeExpedition.current.completedDungeonIds : expeditionState.completedDungeonIds} completedDungeonIds={expeditionState.completedDungeonIds} loot={expedition.result === 'failed' ? expeditionState.lastLostLoot : expeditionState.lastLoot} lootValue={adjustedLootSale(inventoryValue(expedition.result === 'failed' ? expeditionState.lastLostLoot : expeditionState.lastLoot, LOOT_ITEMS), talentBonuses.lootSaleIncrease)} economyReport={expeditionState.economySettlementInFlight ? null : expeditionState.economySettlementReport} automationNotice={expeditionState.automationNotice} onReturnToExploration={() => { if (expeditionState.autoExpeditionSession && ['running', 'saving-result', 'countdown'].includes(expeditionState.autoExpeditionSession.status)) expeditionState.stopAutoExpeditionSession('Automation stopped manually by returning to exploration.'); useExpeditionStore.setState({ expedition: null, automationArmed: false, automationNotice: null, automationTransitionDueAt: null, automationPrediction: null, autoExpeditionSession: null }); setScreen('exploration'); setNavigationOpen(false); window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }} /></> : !expedition ? (
       screen === 'town' ? <TownView completedDungeonIds={expeditionState.completedDungeonIds} talentPoints={expeditionState.availableTalentPoints} gold={expeditionState.gold} inventory={expeditionState.inventory} ownedEquipment={expeditionState.ownedEquipment} equipmentUpgradeRanks={expeditionState.equipmentUpgradeRanks} equippedWeaponId={expeditionState.equippedWeaponId} equippedArmorId={expeditionState.equippedArmorId} unlockedTalents={expeditionState.unlockedTalents} guild={expeditionState.guild} talentBonuses={talentBonuses} blacksmithUnlocked={blacksmithUnlocked} blacksmithCanUse={!expeditionState.economySettlementInFlight} onNavigate={navigateTo} />

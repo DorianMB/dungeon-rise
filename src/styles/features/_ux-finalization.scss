@@ -144,7 +144,13 @@
 .toast-copy p { margin: 3px 0 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 .toast-close { width: 32px; height: 32px; flex: 0 0 32px; display: grid; place-items: center; color: var(--color-text-secondary); background: transparent; border: 1px solid transparent; border-radius: 7px; cursor: pointer; }
 .toast-close:hover { color: var(--color-text); background: #ffffff0a; border-color: var(--color-border); }
-.toast-stack { position: fixed; z-index: 1500; top: calc(var(--navbar-height) + 16px); right: 20px; width: min(360px, calc(100vw - 32px)); display: grid; gap: 8px; pointer-events: none; }
+.toast-stack { position: fixed; z-index: 1500; top: calc(var(--navbar-height) + env(safe-area-inset-top, 0px) + 16px); right: 20px; width: min(360px, calc(100vw - 32px)); display: grid; gap: 8px; pointer-events: none; }
+.toast-stack>.toast { width:100%; min-width:0; pointer-events:auto; animation:toast-enter 180ms ease-out both; }
+.toast-stack>.toast.is-closing { animation:toast-exit 180ms ease-in both; pointer-events:none; }
+.toast-stack.is-expedition { top:auto; bottom:calc(var(--expedition-action-bar-height, 140px) + 12px + env(safe-area-inset-bottom, 0px)); }
+.toast-copy p { white-space:pre-line; }
+@keyframes toast-enter { from { opacity:0; transform:translate(8px,-4px); } to { opacity:1; transform:translate(0,0); } }
+@keyframes toast-exit { to { opacity:0; transform:translate(8px,-4px); } }
 .toast.is-stacked { position: relative; inset: auto; width: 100%; min-height: 58px; padding: 11px 12px; transform: none; pointer-events: auto; }
 .toast.is-stacked .toast-copy p { margin-top: 3px; }
 .toast.is-stacked .toast-close { min-width: 32px; }
@@ -192,7 +198,7 @@
   .offline-v166-metric > span { font-size: 11px; }
   .offline-v166-metric > strong { font-size: 16px; }
   .offline-v166-time-comparison { gap: 14px; }
-  .toast-stack { top: calc(var(--navbar-height) + 10px); right: 12px; width: calc(100vw - 24px); }
+  .toast-stack { top: calc(var(--navbar-height) + env(safe-area-inset-top, 0px) + 10px); right: 12px; width: calc(100vw - 24px); }
 }
 @media (max-width: 360px) {
   .offline-v166-metrics { grid-template-columns: minmax(0, 1fr); }

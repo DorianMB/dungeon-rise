@@ -21,7 +21,7 @@ function describeEffect(ability: MonsterPassiveDefinition): string {
   }
 }
 
-export function MonsterPassiveView({ ability, state, compact = false, showHeading = true }: { ability: MonsterPassiveDefinition; state?: MonsterPassiveState; compact?: boolean; showHeading?: boolean }) {
+export function MonsterPassiveView({ ability, state, compact = false, showHeading = true, className = '' }: { ability: MonsterPassiveDefinition; state?: MonsterPassiveState; compact?: boolean; showHeading?: boolean; className?: string }) {
   const Icon = ICONS[ability.display.icon];
   let status: string | undefined;
   let cycleProgress: number | undefined;
@@ -42,7 +42,7 @@ export function MonsterPassiveView({ ability, state, compact = false, showHeadin
   const activationMaximum = ability.id === 'regeneration' ? ability.trigger.count : ability.id === 'life-drain' ? ability.trigger.maxActivations : undefined;
   const tooltipContent = <div className="ui-tooltip-passive-content"><header><Icon size={28} aria-hidden="true" /><div><strong>{ability.name}</strong><span>Passive Ability</span></div></header><p>{ability.description}</p><dl><div><dt>Effect</dt><dd>{describeEffect(ability)}</dd></div><div><dt>Trigger</dt><dd>{triggerText}</dd></div>{status && <div><dt>Current Status</dt><dd>{status}</dd></div>}{cycleProgress !== undefined && cycleMaximum !== undefined && <div><dt>Progress</dt><dd>{cycleProgress} / {cycleMaximum}</dd></div>}{remainingActivations !== undefined && activationMaximum !== undefined && <div><dt>Activations left</dt><dd>{remainingActivations} / {activationMaximum}</dd></div>}</dl></div>;
 
-  return <section className={`monster-passive${compact ? ' compact' : ''}${active ? ' is-active' : ''}`} style={{ '--passive-color': ability.display.color } as CSSProperties} aria-label={`Passive Ability: ${ability.name}`}>
+  return <section className={`monster-passive${compact ? ' compact' : ''}${active ? ' is-active' : ''}${className ? ` ${className}` : ''}`} style={{ '--passive-color': ability.display.color } as CSSProperties} aria-label={`Passive Ability: ${ability.name}`}>
     {showHeading && <h3>Passive Ability</h3>}
     <Tooltip content={tooltipContent} variant="passive" label={`More information about ${ability.name}`} className="monster-passive-tooltip-line"><span className="monster-passive-row"><Icon className="monster-passive-icon" size={19} aria-hidden="true" /><strong>{ability.name}</strong>{badgeStatus && <span className={`monster-passive-status ${active ? 'active' : badgeStatus.toLowerCase().replaceAll(' ', '-')}`}>{badgeStatus}</span>}<Info className="monster-passive-info-icon" size={15} aria-hidden="true" /></span></Tooltip>
   </section>;

@@ -271,6 +271,12 @@
 .talent-effect-delta>strong>span>small { color:var(--color-text-secondary); font-size:9px; font-weight:500; }
 .talent-effect-delta>b { justify-self:end; color:var(--color-success); font-size:12px; }
 .talent-prerequisite-list button { min-height:40px; }
+.talent-overall-progress.is-completed { border-color:color-mix(in srgb,var(--color-success) 52%,var(--color-border)); }
+.talent-overall-progress.is-completed .talent-progress-track>span { background:var(--color-success); }
+.talent-completed-bonus { color:var(--color-success)!important; font-weight:650; }
+.talent-effect-active>div { min-height:54px; padding:10px 12px; display:flex; flex-wrap:wrap; align-items:center; gap:7px; color:var(--color-success); background:var(--color-success-background); border:1px solid #315540; border-radius:8px; }
+.talent-effect-active>div>strong { color:var(--color-success); }
+.talent-effect-active>div>span { width:100%; color:var(--color-text); font-size:12px; }
 .talent-next-choices { margin-top:14px; padding:10px; display:grid; gap:7px; background:var(--color-surface-inset); border:1px solid var(--branch-accent); border-radius:9px; }
 .talent-next-choices>h3 { margin:0; color:var(--branch-accent); font-size:12px; }.talent-next-choices>p { margin:0; color:var(--color-text-secondary); font-size:10px; line-height:1.4; }
 .talent-next-choices>button { min-width:0; min-height:52px; padding:7px; display:grid; grid-template-columns:20px minmax(0,1fr) auto; align-items:center; gap:3px 7px; color:var(--color-text); text-align:left; background:var(--color-surface); border:1px solid var(--color-border); border-radius:7px; cursor:pointer; }

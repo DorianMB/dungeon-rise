@@ -120,6 +120,14 @@ export function PageContainer({ children, size = 'standard', className = '' }: {
 }
 
 export type ResourceTone = 'gold' | 'experience' | 'talent' | 'success' | 'danger' | 'defense' | 'forge';
+export function CompactValue({ value, unit, className = '', label, tooltipContent }: { value: number; unit?: string; className?: string; label?: string; tooltipContent?: ReactNode }) {
+  const compact = formatCompactNumber(value);
+  const exact = formatExactNumber(value);
+  const exactLabel = `${exact}${unit ? ` ${unit}` : ''}`;
+  const content = <span className={className}>{compact}{unit ? ` ${unit}` : ''}</span>;
+  return compact === exact ? content : <Tooltip content={tooltipContent ?? exactLabel} label={label ?? exactLabel} className="ui-compact-value-tooltip">{content}</Tooltip>;
+}
+
 export function ResourceDisplay({ label, value, icon: Icon, tone = 'gold', exactLabel, compact = false, className = '' }: { label: string; value: number; icon: LucideIcon; tone?: ResourceTone; exactLabel?: string; compact?: boolean; className?: string }) {
   const exact = `${formatExactNumber(value)} ${exactLabel ?? label}`;
   return <Tooltip content={exact} label={exact} className={`ui-resource ui-resource-${tone}${compact ? ' is-compact' : ''}${className ? ` ${className}` : ''}`}>

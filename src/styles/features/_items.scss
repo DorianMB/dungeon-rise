@@ -38,7 +38,7 @@
 .loot-item-card.default .loot-item-info { min-width:0; }
 .loot-item-card.default .loot-item-info>strong { overflow-wrap:anywhere; }
 .loot-item-card.default { width:100%; font:inherit; text-align:left; cursor:default; }
-.loot-item-card-select-shell { position:relative; min-width:0; }
+.loot-item-card-select-shell { position:relative; min-width:0; height:100%; }
 .loot-item-card-select-shell > button.loot-item-card { cursor:pointer; }
 .loot-item-card-select-shell > button.loot-item-card:hover { background:var(--color-surface-elevated); }
 .loot-item-card-select-shell > button.loot-item-card:focus-visible { outline:none; box-shadow:var(--focus-ring); }
@@ -55,6 +55,15 @@
 .loot-item-card-tooltip { width:100%; display:block; }
 .loot-item-card-tooltip.is-compact { width:min(100%,320px); flex:1 1 260px; }
 .ui-tooltip-popup { max-height:calc(100vh - 24px); overflow:auto; overscroll-behavior:contain; }
-.loot-item-card.compact { min-width:0; padding:9px; display:grid; grid-template-columns:42px minmax(0,1fr) auto; align-items:center; gap:8px; color:var(--color-text); background:var(--color-surface-inset); border:1px solid var(--color-border); border-radius:9px; }.loot-item-card.compact .loot-item-icon { width:40px; height:40px; border-radius:7px; }.loot-item-card.compact .loot-item-copy { min-width:0; display:grid; gap:3px; }.loot-item-card.compact .loot-item-copy>strong { overflow:hidden; color:var(--color-text); font-size:13px; text-overflow:ellipsis; white-space:nowrap; }.loot-item-card.compact .loot-item-copy>small,.loot-item-card.compact .loot-item-copy>span { color:var(--color-text-secondary); font-size:11px; }.loot-item-card.compact .item-quantity-badge { position:static; }.loot-item-card.compact .loot-item-total { grid-column:2/-1; display:flex; align-items:center; gap:5px; color:var(--color-primary); font-size:12px; font-variant-numeric:tabular-nums; }
+.loot-item-card.compact { min-width:0; padding:9px; display:grid; grid-template-columns:42px minmax(0,1fr) auto; align-items:center; gap:8px; color:var(--color-text); background:var(--color-surface-inset); border:1px solid var(--color-border); border-radius:9px; }.loot-item-card.compact .loot-item-icon { width:40px; height:40px; border-radius:7px; }.loot-item-card.compact .loot-item-icon>.art-image { width:100%; height:100%; max-width:100%; }.loot-item-card.compact .loot-item-copy { min-width:0; display:grid; gap:3px; }.loot-item-card.compact .loot-item-copy>strong { overflow:hidden; color:var(--color-text); font-size:13px; text-overflow:ellipsis; white-space:nowrap; }.loot-item-card.compact .loot-item-copy>small,.loot-item-card.compact .loot-item-copy>span { color:var(--color-text-secondary); font-size:11px; }.loot-item-card.compact .item-quantity-badge { position:static; }.loot-item-card.compact .loot-item-total { grid-column:2/-1; display:flex; align-items:center; gap:5px; color:var(--color-primary); font-size:12px; font-variant-numeric:tabular-nums; }
+.loot-item-card.default,.loot-item-card-tooltip { height:100%; }
+.loot-item-card.default .loot-item-info { min-height:112px; }
+.loot-item-card.default .loot-item-info>strong { min-height:2.56em; }
+.loot-item-card.default .loot-item-info>b { min-height:1.35em; }
+.loot-item-info>.boss-trophy-badge { height:14px; min-height:14px; margin:0; display:block; color:var(--color-primary); font-size:10px; font-weight:650; line-height:14px; }
+.loot-item-info>.boss-trophy-badge:not(.is-visible) { visibility:hidden; }
+.loot-item-card.compact .loot-item-copy { grid-template-rows:17px 14px 14px; align-content:center; }
+.loot-item-card.compact .loot-item-copy>.boss-trophy-badge { height:14px; line-height:14px; font-size:10px; }
+.loot-item-card.compact .loot-item-copy>.boss-trophy-badge:not(.is-visible) { visibility:hidden; }
 @media (max-width: 700px) { .item-filters { gap:4px; }.item-filters button { min-height:32px; padding:5px 7px; font-size:11px; }.item-search { flex:1 1 100%; } }
 @media (prefers-reduced-motion: reduce) { .item-card { transition:none; } }
